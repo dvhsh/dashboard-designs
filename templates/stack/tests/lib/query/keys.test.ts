@@ -14,4 +14,9 @@ describe("query keys", () => {
     expect(queryKeys.search(" AB ")).toEqual(queryKeys.search("ab"));
     expect(queryKeys.search("ab")).not.toEqual(queryKeys.search("abc"));
   });
+
+  test("commandSearch normalizes and differs from search", () => {
+    expect(queryKeys.commandSearch(" AB ")).toEqual(queryKeys.commandSearch("ab"));
+    expect(queryKeys.commandSearch("ab")).not.toEqual(queryKeys.search("ab"));
+  });
 });
