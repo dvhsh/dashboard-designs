@@ -11,8 +11,7 @@ import { read, sourceFiles, stripComments, type Violation } from "./files";
 const EMPTY_CATCH = /catch\s*(?:\(\s*\w*\s*(?::\s*\w+)?\s*\))?\s*\{\s*\}/;
 const OPEN_CATCH = /catch\s*(?:\(\s*\w*\s*(?::\s*\w+)?\s*\))?\s*\{\s*$/;
 const OPEN_PROMISE_CATCH = /\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{\s*$/;
-const PROMISE_SWALLOW =
-  /\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*(?:null|undefined|\{\s*\})\s*\)/;
+const PROMISE_SWALLOW = /\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*(?:null|undefined|\{\s*\})\s*\)/;
 const TRAILING_COMMENT = /\/\/|\/\*/;
 
 /**
@@ -28,11 +27,9 @@ export function checkSwallowedErrors(root: string): Violation[] {
       const swallows =
         EMPTY_CATCH.test(line) ||
         PROMISE_SWALLOW.test(line) ||
-        ((OPEN_CATCH.test(line) || OPEN_PROMISE_CATCH.test(line)) &&
-          /^\s*\}/.test(next));
+        ((OPEN_CATCH.test(line) || OPEN_PROMISE_CATCH.test(line)) && /^\s*\}/.test(next));
       if (!swallows) return [];
-      if (TRAILING_COMMENT.test(line.replace(/["'`][^"'`]*["'`]/g, "")))
-        return [];
+      if (TRAILING_COMMENT.test(line.replace(/["'`][^"'`]*["'`]/g, ""))) return [];
       return [
         {
           rule: "swallowed-errors",
@@ -50,10 +47,7 @@ export function checkSwallowedErrors(root: string): Violation[] {
  */
 export function checkNoConsole(root: string): Violation[] {
   return sourceFiles(root).flatMap((file) => {
-    const code = stripComments(read(root, file)).replace(
-      /(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g,
-      '""',
-    );
+    const code = stripComments(read(root, file)).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
     return /\bconsole\.\w+/.test(code)
       ? [
           {

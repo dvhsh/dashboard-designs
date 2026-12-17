@@ -8,9 +8,7 @@
 "use client";
 
 /** Replaces the root layout, so it renders its own html and body. */
-const GlobalError = ({
-  error,
-}: Readonly<{ error: Error & { digest?: string } }>) => (
+const GlobalError = ({ error }: Readonly<{ error: Error & { digest?: string } }>) => (
   <html lang="en">
     <body>
       <h1>Something went wrong</h1>

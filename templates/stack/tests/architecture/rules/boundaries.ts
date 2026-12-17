@@ -31,9 +31,7 @@ const componentFolder = (p: string): string | undefined =>
 export function resolveImport(spec: string, fromPath: string): string {
   if (spec.startsWith("@/")) return `src/${spec.slice(2)}`;
   if (spec.startsWith("."))
-    return path.posix.normalize(
-      path.posix.join(path.posix.dirname(fromPath), spec),
-    );
+    return path.posix.normalize(path.posix.join(path.posix.dirname(fromPath), spec));
   return spec;
 }
 
@@ -60,8 +58,7 @@ export const HOUSE_BOUNDARIES: BoundaryRule[] = [
     from: /^src\/components\/ui\//,
     forbid: (target) =>
       /^src\/(lib|app)\//.test(target) ||
-      (target.startsWith("src/components/") &&
-        componentFolder(target) !== "ui"),
+      (target.startsWith("src/components/") && componentFolder(target) !== "ui"),
     fix: "ui/ holds primitives only: import from utils/ or constants/, never lib, app or other components",
   },
   {
@@ -69,10 +66,7 @@ export const HOUSE_BOUNDARIES: BoundaryRule[] = [
     from: /^src\/components\/shared\//,
     forbid: (target) => {
       const other = componentFolder(target);
-      return (
-        target.startsWith("src/app/") ||
-        (other !== undefined && !TIERS.has(other))
-      );
+      return target.startsWith("src/app/") || (other !== undefined && !TIERS.has(other));
     },
     fix: "shared/ may use ui/ and shared/ only: pass area data in as props",
   },

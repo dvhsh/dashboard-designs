@@ -24,26 +24,24 @@ export function applyAllowlist(
   allow: Allowlist = {},
 ): Violation[] {
   const kept = found.filter((v) => !(v.path in allow));
-  const problems = Object.entries(allow).flatMap(
-    ([path, reason]): Violation[] => {
-      if (!reason.trim())
-        return [
-          {
-            rule: "stale-allowlist",
-            path,
-            message: `${path} is allowlisted for ${rule} and needs a reason`,
-          },
-        ];
-      if (!found.some((v) => v.path === path))
-        return [
-          {
-            rule: "stale-allowlist",
-            path,
-            message: `${path} is allowlisted for ${rule} but no longer violates it: remove the entry`,
-          },
-        ];
-      return [];
-    },
-  );
+  const problems = Object.entries(allow).flatMap(([path, reason]): Violation[] => {
+    if (!reason.trim())
+      return [
+        {
+          rule: "stale-allowlist",
+          path,
+          message: `${path} is allowlisted for ${rule} and needs a reason`,
+        },
+      ];
+    if (!found.some((v) => v.path === path))
+      return [
+        {
+          rule: "stale-allowlist",
+          path,
+          message: `${path} is allowlisted for ${rule} but no longer violates it: remove the entry`,
+        },
+      ];
+    return [];
+  });
   return [...kept, ...problems];
 }
