@@ -35,6 +35,7 @@ const OverviewPage = () => (
         <CommandButton />
       </div>
     </div>
+    <SetupSection />
     <RefreshAction />
     <Suspense
       fallback={
@@ -45,7 +46,6 @@ const OverviewPage = () => (
         </div>
       }
     >
-      <SetupSection />
       <OverviewStats />
     </Suspense>
     <Suspense fallback={<CardSkeleton />}>

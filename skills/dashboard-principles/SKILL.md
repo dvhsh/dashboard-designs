@@ -10,7 +10,7 @@ Each principle ships as a component, an arch rule, or both. Where neither fits, 
 | Principle | Shipped | Enforced |
 |---|---|---|
 | Closure | `ScrollPeek` | none |
-| Zeigarnik | `SetupChecklist`, `setupSteps()` | none |
+| Zeigarnik | `SetupChecklist`, `GET /api/setup-steps` | none |
 | Empty states | `EmptyMessage` kinds | the type: each kind requires its way out |
 | Banner blindness | `InlineNotice` | `banner-blindness` |
 | Visual hierarchy | none | `one-primary` |
@@ -36,13 +36,13 @@ The eye completes a shape that is cut off. A row whose last visible card is cut 
 
 People remember unfinished tasks. Show what is left as "N of M done", open steps first, so finishing feels close.
 
-- **Shipped:** `src/components/shared/setup-checklist.tsx`, fed by `setupSteps()` in `src/lib/setup/steps.ts`. On `/overview` it renders inside the stats boundary.
+- **Shipped:** `src/components/shared/setup-checklist.tsx`, which `SetupSection` feeds on `/overview`. The browser reads the steps from `GET /api/setup-steps` (`src/lib/setup/load.ts`) after the page loads, so the page never waits on them. The bench blocks that route: its placeholder session cannot answer it.
   - A step is `{ id, label, href, done }`. **`done` comes from the data** (the invite exists, a passkey or two-factor is on), never from a stored tick, so it cannot lie.
   - Data apps ship two steps:
     - "Invite a teammate", for admins only.
     - "Secure your account", only when passkeys or TOTP are on.
   - Add a step in `stepsFor()`, with a db test.
-  - The stack tier has no accounts, so it has no steps and no checklist.
+  - The stack tier has no accounts: `SETUP_STEPS_URL` is `null` in `src/lib/setup/steps.ts`, so there is no request and no checklist.
   - When every step is done it says "All set". **Hide** is kept per browser in `localStorage`; when storage is blocked, it holds for the visit.
 - **Also:**
   - Multi-step flows show "Step N of M".
@@ -96,5 +96,5 @@ One thing leads. When everything is bold, nothing is.
 ## Check
 
 ```bash
-bun run test tests/architecture tests/components/shared tests/lib/setup
+bun run test tests/architecture tests/components/shared tests/lib/setup tests/bench
 ```

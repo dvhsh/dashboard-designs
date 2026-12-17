@@ -76,7 +76,13 @@ export const SetupChecklist = ({
       <ul className="flex flex-col gap-2 text-sm">
         {ordered.map((step) => (
           <li key={step.id} className={step.done ? "text-muted-fg line-through" : ""}>
-            {step.done ? step.label : <PrefetchLink href={step.href}>{step.label}</PrefetchLink>}
+            {step.done ? (
+              step.label
+            ) : (
+              <PrefetchLink href={step.href} className="inline-flex items-center">
+                {step.label}
+              </PrefetchLink>
+            )}
           </li>
         ))}
       </ul>

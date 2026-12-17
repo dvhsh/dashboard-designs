@@ -9,7 +9,7 @@
 
 import { createServer, type Server } from "node:net";
 import { describe, expect, test } from "vitest";
-import { freePort, prepareContext, STREAM_ROUTE } from "../../bench/lib/app";
+import { BLOCKED_ROUTE, freePort, prepareContext } from "../../bench/lib/app";
 
 const listen = (port: number) =>
   new Promise<Server>((resolve, reject) => {
@@ -29,7 +29,7 @@ describe("freePort", () => {
 });
 
 describe("prepareContext", () => {
-  test("adds the bench cookie and aborts stream routes only", async () => {
+  test("adds the bench cookie and aborts stream and session routes only", async () => {
     const calls: string[] = [];
     let pattern = /$^/;
     let handler: (r: { abort: () => Promise<void> }) => Promise<void> = async () => {};
@@ -46,7 +46,7 @@ describe("prepareContext", () => {
       "http://localhost:1",
     );
     expect(calls).toEqual(["cookies:better-auth.session_token"]);
-    expect(pattern).toBe(STREAM_ROUTE);
+    expect(pattern).toBe(BLOCKED_ROUTE);
     expect(
       [
         "/api/activity/stream",
@@ -54,8 +54,9 @@ describe("prepareContext", () => {
         "/api/activity",
         "/streams/x",
         "/docs/stream",
-      ].map((u) => STREAM_ROUTE.test(`http://localhost:1${u}`)),
-    ).toEqual([true, true, false, false, false]);
+        "/api/setup-steps",
+      ].map((u) => BLOCKED_ROUTE.test(`http://localhost:1${u}`)),
+    ).toEqual([true, true, false, false, false, true]);
     let aborted = false;
     await handler({
       abort: async () => {
