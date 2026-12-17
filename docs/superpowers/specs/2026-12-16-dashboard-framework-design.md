@@ -233,3 +233,31 @@ Each step is a release; each is verified by running it on an empty folder and ch
 - Exact cmdk component composition, skeleton designs, test helper shapes.
 - Which OpenTelemetry exporter is default (console in dev is fine).
 - Template file split within each stage folder.
+
+## Decisions 2026-12-16 (second session)
+
+### Component structure (enforced by architecture tests)
+
+- `src/components/ui/`: primitives (shadcn). No app knowledge, imports nothing from the app.
+- `src/components/shared/`: building blocks used by two or more areas. Generic names and plain props (`AvatarCard`, not `UserAvatarCard`). Imports `ui`.
+- `src/components/<area>/`: one folder per area of the app. Imports `ui` and `shared`, never another area. When a second area needs a component, it moves to `shared/` and is generalized.
+- One component per `.tsx` file, exported or private. File name matches the component (`invite-user-dialog.tsx` exports `InviteUserDialog`).
+- Route files (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `not-found.tsx`) define only their default export and compose imported components.
+
+### Caching (cps dash is the reference)
+
+- `cacheHandlers.default` in `.mjs`: Redis when `REDIS_URL` is set, in-memory LRU otherwise; keys namespaced by build id; tag stamps shared across replicas.
+- Default is scoped caching: every `"use cache"` function in `src/lib/**` takes a `CacheScope` (`org`, `user`, `platform`); `user` carries an HMAC of the user id. Scopes are built from the better-auth session and permissions.
+- Architecture test fails on a cached function without a scope parameter, or one that reads session, cookies or headers inside the cache boundary.
+- Named `cacheLife` profiles in `src/constants/cache/profiles.ts`, kept equal to `next.config` by a test. Tags from one `cacheTag(entity, scope)` builder. Invalidation: `updateTag` in server actions, `revalidateTag` in route handlers.
+
+### Performance measurement
+
+- `bench/` (from cps dash): Playwright LCP/CLS per key page against a committed baseline (LCP p25 regresses when >10% and >20 ms worse; CLS median grows); re-render counts per interaction with bippy (any growth fails); per-route JS bundle size from build output against the baseline (new).
+- `bench:compare` exits 1 on regression, locally and in CI. Baseline changes only in its own commit with the reason.
+- Field data: `web-vitals` reported to the observability log (lands with the observability stage).
+- Approved: `playwright`, `bippy` (dev), `web-vitals` (runtime).
+
+### Order
+
+David sets the order. The base comes first and is strengthened from his other projects before any UI skills.
