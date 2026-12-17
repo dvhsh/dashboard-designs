@@ -1,7 +1,7 @@
 /**
  * @file cartesian-chart-impl.tsx
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Line, area and bar charts on recharts with chart tokens, legend, keyboard tooltip and reduced motion. Loaded lazily.
  * @whererun [CLIENT]
  */
@@ -21,6 +21,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { SERIES_DASH } from "@/constants/charts";
 import { formatValue, formatX } from "@/lib/charts/format";
 import { type ChartSpec, seriesConfig } from "@/lib/charts/series";
 import { ChartTooltipImpl } from "./chart-tooltip-impl";
@@ -98,8 +99,9 @@ export const CartesianChartImpl = ({
           cursor={{ stroke: "var(--color-border)", fill: "var(--color-secondary)" }}
           content={<ChartTooltipImpl config={config} format={spec.format} xFormat={xFormat} />}
         />
-        {spec.series.map((key) => {
+        {spec.series.map((key, index) => {
           const color = config[key]?.color;
+          const dash = SERIES_DASH[index % SERIES_DASH.length] || undefined;
           const common = {
             dataKey: key,
             name: config[key]?.label,
@@ -115,6 +117,7 @@ export const CartesianChartImpl = ({
                 type="monotone"
                 stroke={color}
                 strokeWidth={2}
+                strokeDasharray={dash}
                 dot={false}
               />
             );
@@ -126,6 +129,7 @@ export const CartesianChartImpl = ({
                 type="monotone"
                 stroke={color}
                 strokeWidth={2}
+                strokeDasharray={dash}
                 fill={color}
                 fillOpacity={0.15}
               />
