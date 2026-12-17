@@ -194,7 +194,7 @@ The orchestrator's last step asks "anything you'd have changed?" and routes answ
 Avoid new dependencies. The base set is fixed in `references/dependencies.md`, each entry with a one-line reason:
 
 - Runtime: next, react, react-dom, zod, better-auth, the chosen DB driver (mongodb, or drizzle-orm + pg), redis, pino, cmdk, `@modelcontextprotocol/sdk` (approved by David: protocol correctness beats hand-rolling).
-- UI: whatever shadcn primitives pull in (radix-ui), sonner.
+- UI: whatever shadcn primitives pull in (radix-ui), sonner, motion (imported as `motion/react`, David's animation standard).
 - Dev: typescript, tailwindcss, @biomejs/biome, vitest, jsdom, @testing-library/react, the in-memory DB for tests, @google/design.md.
 
 Anything outside the list must be built in-house unless that is unreasonable, and then needs David's OK before it is added. The architecture tests fail on a `package.json` dependency missing from the list.

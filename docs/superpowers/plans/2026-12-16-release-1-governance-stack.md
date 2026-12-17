@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship plugin release 0.1.0: manifest, house rules, and the `dashboard-governance` and `dashboard-stack` skills, which together turn an empty folder into a governed Next.js repo that passes every gate.
+**Goal:** Build (not release) manifest, house rules, and the `dashboard-governance` and `dashboard-stack` skills, which together turn an empty folder into a governed Next.js repo that passes every gate.
 
 **Architecture:** The plugin is Markdown skills plus `templates/` files that skills copy into the target app. Architecture rules are plain functions in `templates/stack/tests/architecture/rules.ts`; the copied app runs them as Vitest tests, and the plugin repo tests the same functions against fixture folders.
 
@@ -77,7 +77,7 @@ tests/render.test.ts
 **Interfaces:**
 - Produces: the exact header block (Global Constraints), `@whererun` enum `SERVER|CLIENT|SHARED`, the allowed `src/` entries list, the dependency list from spec "Dependency budget" as a Markdown table `| package | kind (runtime/dev) | reason |`.
 
-- [ ] **Step 1:** Write the three files from the spec. `dependencies.md` table must be machine-readable: one package per row, first column in backticks. Rows: next, react, react-dom, zod, better-auth, mongodb, drizzle-orm, pg, redis, pino, cmdk, @modelcontextprotocol/sdk, radix-ui, sonner (runtime); typescript, tailwindcss, @tailwindcss/postcss, @types/node, @types/react, @types/react-dom, @biomejs/biome, vitest, jsdom, @testing-library/react, @vitejs/plugin-react, vite-tsconfig-paths, mongodb-memory-server, @electric-sql/pglite, @google/design.md (dev).
+- [ ] **Step 1:** Write the three files from the spec. `dependencies.md` table must be machine-readable: one package per row, first column in backticks. Rows: next, react, react-dom, zod, better-auth, mongodb, drizzle-orm, pg, redis, pino, cmdk, @modelcontextprotocol/sdk, radix-ui, sonner, motion (runtime; imported as `motion/react`); typescript, tailwindcss, @tailwindcss/postcss, @types/node, @types/react, @types/react-dom, @biomejs/biome, vitest, jsdom, @testing-library/react, @vitejs/plugin-react, vite-tsconfig-paths, mongodb-memory-server, @electric-sql/pglite, @google/design.md (dev).
 - [ ] **Step 2:** Run `bunx @biomejs/biome check references` (no-op for md) and proofread for em dashes: `grep -n '—' references/*.md`. Expected: no output.
 - [ ] **Step 3:** Commit `docs: house rules references`.
 
@@ -168,7 +168,7 @@ test("parses allowed deps table", () => {
   Audit mode: compare an existing app against the rules (run the architecture tests copied to a temp dir) and versions; report, propose moves, change nothing without approval.
 - [ ] **Step 4:** Commit `feat: dashboard-stack skill`.
 
-### Task 6: End-to-end verification and release 0.1.0
+### Task 6: End-to-end verification (no release)
 
 **Files:**
 - Modify: `CHANGELOG.md`, `.claude-plugin/plugin.json` (version stays `0.1.0`)
@@ -177,4 +177,4 @@ test("parses allowed deps table", () => {
 - [ ] **Step 2:** Run `bun run check` in the generated app. Expected: Biome clean, typecheck clean, Vitest passes (env tests + 4 architecture tests), `next build` succeeds.
 - [ ] **Step 3:** Confirm: `ls src` shows only allowed entries; `ls` shows LICENSE, AGENTS.md, CONTRIBUTORS.md, `.github/workflows/ci.yml`; no `eslint.config.*`.
 - [ ] **Step 4:** Fix any template drift found, rerun from Step 1 until clean.
-- [ ] **Step 5:** CHANGELOG `## [0.1.0] - <date>`, commit `chore: release 0.1.0`, tag `v0.1.0`, push, `gh release create v0.1.0 --notes-from-tag` (repo is public and David approved creating it).
+- [ ] **Step 5:** CHANGELOG entries stay under `## [Unreleased]`. Commit and push to `main`. No tag, no GitHub release: David will release after the UI/UX skills land.
