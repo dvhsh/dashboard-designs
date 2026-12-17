@@ -29,6 +29,9 @@ export const PRESS_SCALE = 0.97;
 /** Pixels an entering block rises from (spacing-2). */
 export const RISE_OFFSET = 8;
 
+/** Pixels a sliding panel travels as it enters or leaves (spacing-5). */
+export const SLIDE_OFFSET = 28;
+
 /** Seconds between consecutive staggered entrances. */
 export const STAGGER_STEP = 0.04;
 
