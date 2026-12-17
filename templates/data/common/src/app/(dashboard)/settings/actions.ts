@@ -59,7 +59,7 @@ const createInviteActionRun = action(
   async ({ role, email }, actor) => {
     const invite = await createInvite(actor, { role, email: email || null }, { db: await getDb() });
     return {
-      link: new URL(`/invite/${invite.token}`, env.APP_URL).toString(),
+      link: new URL(`/invite?token=${invite.token}`, env.APP_URL).toString(),
       expiresAt: invite.expiresAt,
     };
   },

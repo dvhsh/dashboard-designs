@@ -23,6 +23,7 @@ export const signInAction = async (_: FormState, form: FormData): Promise<FormSt
 /** Make the account, sign in, go to the overview. */
 export const registerAction = async (_: FormState, form: FormData): Promise<FormState> => {
   const state = await registerForm(form, await formDeps());
+  if (state.signIn) redirect("/sign-in");
   if (state.ok) redirect("/overview");
   return state;
 };

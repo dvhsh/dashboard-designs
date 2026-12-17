@@ -8,24 +8,12 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
-import { SignInForm } from "@/components/auth/sign-in-form";
+import { type Search, SignInBody } from "@/components/auth/sign-in-body";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
-import { signedIn } from "@/lib/auth/request-deps";
-import { safeNext } from "@/utils/safe-next";
 
 export const metadata: Metadata = { title: "Sign in" };
-
-type Search = Record<string, string | string[] | undefined>;
-
-/** The request-time part: the session check and `?next=`. */
-const SignInBody = async ({ searchParams }: { searchParams: Promise<Search> }) => {
-  if (await signedIn()) redirect("/overview");
-  const { next } = await searchParams;
-  return <SignInForm next={safeNext(typeof next === "string" ? next : "/overview")} />;
-};
 
 /** The sign-in page; `?next=` is where to return after. */
 const SignInPage = ({ searchParams }: { searchParams: Promise<Search> }) => (

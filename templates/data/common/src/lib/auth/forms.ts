@@ -20,6 +20,8 @@ import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
 /** What a form shows after a submit. `values` refills the fields that are safe to echo. */
 export type FormState = {
   ok?: boolean;
+  /** The account exists but signing in failed: send the user to the sign-in page. */
+  signIn?: boolean;
   error?: string;
   fields?: Record<string, string>;
   values?: Record<string, string>;
@@ -38,6 +40,7 @@ export const AUTH_FORM_LIMIT: RateLimitRule = { scope: "auth-form", limit: 10, w
 
 const WRONG = "Wrong email or password.";
 const SLOW_DOWN = "Too many tries. Wait a minute and try again.";
+const ENDED = "Your session ended. Sign in again.";
 
 const email = z.string().trim().toLowerCase().email("Enter an email address.").max(254);
 const password = z
@@ -106,11 +109,16 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
     throw error;
   }
   const { email: address, password: secret } = parsed.data;
-  await deps.auth.api.signInEmail({
-    body: { email: address, password: secret },
-    headers: deps.headers,
-  });
-  return { ok: true };
+  try {
+    await deps.auth.api.signInEmail({
+      body: { email: address, password: secret },
+      headers: deps.headers,
+    });
+    return { ok: true };
+  } catch {
+    // The account exists now; a resubmit would say "already exists". Let them sign in instead.
+    return { ok: true, signIn: true };
+  }
 };
 
 /**
@@ -129,6 +137,7 @@ export const changePasswordForm = async (form: FormData, deps: FormDeps): Promis
     return { ok: true };
   } catch (error) {
     if (status(error) === 400) return { fields: { currentPassword: "That is not your password." } };
+    if (status(error) === 401) return { error: ENDED };
     throw error;
   }
 };
@@ -141,7 +150,12 @@ export const changePasswordForm = async (form: FormData, deps: FormDeps): Promis
 export const renameForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
   const parsed = nameSchema.safeParse(read(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
-  await deps.auth.api.updateUser({ body: parsed.data, headers: deps.headers });
+  try {
+    await deps.auth.api.updateUser({ body: parsed.data, headers: deps.headers });
+  } catch (error) {
+    if (status(error) === 401) return { error: ENDED };
+    throw error;
+  }
   return { ok: true, values: parsed.data };
 };
 

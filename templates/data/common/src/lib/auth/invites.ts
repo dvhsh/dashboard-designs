@@ -187,8 +187,7 @@ const createAccount = async (
     });
     return made.user.id;
   } catch (error) {
-    const status = (error as { statusCode?: number; status?: string }).statusCode;
-    if (status === 400 || status === 422)
+    if ((error as { body?: { code?: string } }).body?.code?.startsWith("USER_ALREADY_EXISTS"))
       throw new AppError("CONFLICT", "An account with that email already exists.");
     throw error;
   }

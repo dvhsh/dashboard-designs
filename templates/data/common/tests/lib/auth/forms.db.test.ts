@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Auth } from "@/lib/auth/auth";
 import {
   changePasswordForm,
@@ -89,6 +89,29 @@ describe("registerForm", () => {
     expect(
       await registerForm(form({ name: "B", email: "b@x.dev", password, token }), deps),
     ).toEqual({ ok: true });
+  });
+});
+
+describe("registerForm sign-in", () => {
+  test("an account made but not signed in sends the user to sign in, not to an error", async () => {
+    vi.spyOn(auth.api, "signInEmail").mockRejectedValueOnce(new Error("kv down"));
+    const state = await registerForm(form({ name: "A", email: "a@x.dev", password }), deps);
+    expect(state).toEqual({ ok: true, signIn: true });
+  });
+});
+
+describe("signed out", () => {
+  test("rename and password change say the session ended instead of throwing", async () => {
+    const ended = "Your session ended. Sign in again.";
+    expect((await renameForm(form({ name: "Ada" }), deps)).error).toBe(ended);
+    expect(
+      (
+        await changePasswordForm(
+          form({ currentPassword: password, newPassword: "new password 1" }),
+          deps,
+        )
+      ).error,
+    ).toBe(ended);
   });
 });
 
