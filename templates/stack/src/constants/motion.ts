@@ -139,3 +139,12 @@ export const STACK_VISIBLE = 3;
 
 /** Scale of a lifted (dragged) row. */
 export const DRAG_LIFT_SCALE = 1.03;
+
+/** Pieces in one expressive confetti burst. */
+export const CONFETTI_COUNT = 24;
+
+/** Scale of the cards beside the active one in expressive `CarouselDepth`. */
+export const CAROUSEL_SIDE_SCALE = 0.85;
+
+/** Seconds an expressive organic shimmer takes for one slow drift. */
+export const SHIMMER_DRIFT = 8;
