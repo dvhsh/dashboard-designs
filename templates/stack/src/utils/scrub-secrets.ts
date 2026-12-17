@@ -3,7 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Masks credentials in free text: auth scheme values, secret JSON fields and secret query or form parameters.
- * @whererun [BOTH]
+ * @whererun [SHARED]
  */
 
 import {

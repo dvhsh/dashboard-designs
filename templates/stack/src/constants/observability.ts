@@ -3,7 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Redaction rules for logs and error reports: pino paths, keys censored at any depth, secret names scrubbed from text.
- * @whererun [BOTH]
+ * @whererun [SHARED]
  */
 
 /** Written in place of every redacted value. */
