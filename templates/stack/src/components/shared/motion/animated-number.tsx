@@ -13,20 +13,31 @@ import { useEffect } from "react";
 import { SPRING_LAYOUT } from "@/constants/motion";
 import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
-const whole = (n: number): string => Math.round(n).toLocaleString("en-US");
+/**
+ * `n` as text with separators, `decimals` places and a suffix.
+ * @param n The number.
+ * @param decimals Fraction digits.
+ * @param suffix Appended text, e.g. "%".
+ */
+export const formatNumber = (n: number, decimals = 0, suffix = ""): string =>
+  `${n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`;
 
 /**
  * A number that counts to `value`.
  * @param props.value The number to show.
- * @param props.format Turns the number into text; whole numbers with separators by default.
+ * @param props.decimals Fraction digits; 0 by default.
+ * @param props.suffix Unit after the number, e.g. "%".
  */
 export const AnimatedNumber = ({
   value,
-  format = whole,
+  decimals = 0,
+  suffix = "",
 }: {
   value: number;
-  format?: (n: number) => string;
+  decimals?: number;
+  suffix?: string;
 }) => {
+  const format = (n: number) => formatNumber(n, decimals, suffix);
   const reduce = usePrefersReducedMotion();
   const spring = useSpring(value, SPRING_LAYOUT);
   const text = useTransform(spring, format);

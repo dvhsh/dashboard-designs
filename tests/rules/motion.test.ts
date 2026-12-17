@@ -16,15 +16,18 @@ import {
 import { project } from "../_helpers/project";
 
 const rules = (v: { rule: string }[]) => v.map((x) => x.rule);
-const THEME = "@media (prefers-reduced-motion: reduce) { * { animation: none; } }";
+const THEME =
+  "@media (prefers-reduced-motion: reduce) { * { animation: none; } }";
 
 describe("motion rules", () => {
   test("motion tokens pass", () => {
     const root = project({
       "src/app/a.tsx":
         'export const X = () => <div className="duration-base ease-out transition-transform" transition={{ ...SPRING_SNAPPY, delay: stagger(2) }} />;',
-      "src/constants/motion.ts": "export const D = { duration: 0.12, stiffness: 500 };",
-      "src/components/shared/motion/press.tsx": 'import { motion } from "motion/react";',
+      "src/constants/motion.ts":
+        "export const D = { duration: 0.12, stiffness: 500 };",
+      "src/components/shared/motion/press.tsx":
+        'import { motion } from "motion/react";',
       "src/app/theme.css": THEME,
     });
     expect(checkMotionValues(root)).toEqual([]);
@@ -39,14 +42,17 @@ describe("motion rules", () => {
       "src/app/b.tsx":
         "export const t = { duration: 0.3 };\nexport const s = { type: 'spring', stiffness: 200, bounce: .2 };",
     });
-    expect(rules(checkMotionValues(root))).toEqual(Array(7).fill("motion-values"));
+    expect(rules(checkMotionValues(root))).toEqual(
+      Array(7).fill("motion-values"),
+    );
   });
 
   test("motion imports stay in shared/motion", () => {
     const root = project({
       "src/app/a.tsx": 'import { motion } from "motion/react";',
       "src/app/b.tsx": 'import { animate } from "motion";',
-      "src/components/shared/motion/x.tsx": 'import { motion } from "framer-motion";',
+      "src/components/shared/motion/x.tsx":
+        'import { motion } from "framer-motion";',
     });
     expect(checkMotionImports(root).map((v) => v.path)).toEqual([
       "src/app/a.tsx",
@@ -56,10 +62,13 @@ describe("motion rules", () => {
   });
 
   test("exactly one reduced-motion block, in theme.css", () => {
-    expect(rules(checkReducedMotion(project({ "src/app/theme.css": "a {}" })))).toEqual([
-      "reduced-motion",
-    ]);
-    const two = project({ "src/app/theme.css": THEME, "src/app/other.css": THEME });
+    expect(
+      rules(checkReducedMotion(project({ "src/app/theme.css": "a {}" }))),
+    ).toEqual(["reduced-motion"]);
+    const two = project({
+      "src/app/theme.css": THEME,
+      "src/app/other.css": THEME,
+    });
     expect(rules(checkReducedMotion(two))).toEqual(["reduced-motion"]);
   });
 });
