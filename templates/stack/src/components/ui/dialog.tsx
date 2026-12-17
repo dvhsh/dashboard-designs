@@ -1,0 +1,83 @@
+/**
+ * @file dialog.tsx
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Modal dialog on the native <dialog>: showModal traps focus and makes the page inert. Escape and a backdrop click close it; focus goes back to whatever opened it.
+ * @whererun [CLIENT]
+ */
+
+"use client";
+
+import { type ReactNode, useEffect, useId, useRef } from "react";
+
+/**
+ * A modal dialog. Its children mount only while open, so `autoFocus` inside sets the first focus.
+ * @param props.open Whether it shows.
+ * @param props.onClose Called on Escape or a backdrop click; set `open` to false in it.
+ * @param props.title Heading; names the dialog.
+ * @param props.description Text that describes it to screen readers.
+ */
+export const Dialog = ({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+}) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  const shown = useRef(false);
+  const returnTo = useRef<HTMLElement | null>(null);
+  const id = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !shown.current) {
+      returnTo.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      shown.current = true;
+      dialog.showModal();
+    } else if (!open && shown.current) {
+      shown.current = false;
+      dialog.close();
+      returnTo.current?.focus();
+    }
+  }, [open]);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the click is the backdrop; Escape closes through onCancel.
+    <dialog
+      ref={ref}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={description ? `${id}-desc` : undefined}
+      className="surface-3 frame rounded-3 text-fg m-auto w-full max-w-md p-6 backdrop:bg-black/50"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {open && (
+        <div className="flex flex-col gap-4">
+          <h2 id={`${id}-title`} className="text-lg font-semibold">
+            {title}
+          </h2>
+          {description && (
+            <p id={`${id}-desc`} className="text-muted-fg text-sm">
+              {description}
+            </p>
+          )}
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+};

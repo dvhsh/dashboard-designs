@@ -10,9 +10,10 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { announce } from "@/lib/feedback/announce";
 import { queryKeys } from "@/lib/query/keys";
 import { fetchSearch } from "@/lib/query/search";
 import { useDebouncedValue } from "./use-debounced-value";
@@ -32,13 +33,11 @@ export const SearchBox = () => {
   // Only the current text's results: a cleared box keeps no stale list.
   const results = q ? data : undefined;
   const status = results ? `${results.length} ${results.length === 1 ? "result" : "results"}` : "";
+  useEffect(() => (status ? announce(status) : undefined), [status]);
   return (
     <div className="flex flex-col gap-3">
       <Label htmlFor={id}>Search</Label>
       <Input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} />
-      <p aria-live="polite" className="sr-only">
-        {status}
-      </p>
       {q && isError && (
         <p role="alert" className="text-danger text-sm">
           Search failed. Try again.

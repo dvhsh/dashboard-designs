@@ -11,6 +11,7 @@
 import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { type ReactNode, useEffect, useId } from "react";
 import { DURATION, RISE_OFFSET } from "@/constants/motion";
+import { announce } from "@/lib/feedback/announce";
 import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
 /** Shake offsets in px: small, then smaller, back to rest. */
@@ -38,10 +39,13 @@ export const FieldFeedback = ({
     if (error && !reduce && scope.current)
       animate(scope.current, { x: SHAKE }, { duration: DURATION.slow });
   }, [error, reduce, animate, scope]);
+  // The visible text is for sighted users; the announcer reads it out once.
+  useEffect(() => (error ? announce(error, { assertive: true }) : undefined), [error]);
+  useEffect(() => (saved ? announce("Saved") : undefined), [saved]);
   return (
     <div className="flex flex-col gap-1">
       <div ref={scope}>{children(id)}</div>
-      <p id={id} aria-live="polite" className="h-lh text-sm">
+      <p id={id} className="h-lh text-sm">
         <AnimatePresence initial={false} mode="wait">
           {error ? (
             <motion.span

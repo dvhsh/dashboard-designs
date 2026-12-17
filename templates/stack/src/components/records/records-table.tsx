@@ -8,24 +8,31 @@
 
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ResetRecords } from "@/components/records/reset-records";
 import { type Column, DataTable } from "@/components/shared/data-table";
 import { Press } from "@/components/shared/motion/press";
 import { OffsetPager } from "@/components/shared/offset-pager";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { useDebouncedValue } from "@/components/shared/use-debounced-value";
+import { useUndoToast } from "@/components/shared/use-undo-toast";
 import { useUrlParams } from "@/components/shared/use-url-params";
 import { Input } from "@/components/ui/input";
 import { PAGE_PARAMS, PAGE_SIZES } from "@/constants/data-views";
 import { type ListQuery, parseListQuery } from "@/lib/data-views/paging";
 import { queryKeys } from "@/lib/query/keys";
-import { fetchRecords, RECORDS_LIST, type SampleRecord } from "@/lib/query/records";
+import {
+  deleteRecordRequest,
+  fetchRecords,
+  RECORDS_LIST,
+  type SampleRecord,
+} from "@/lib/query/records";
 
 const money = new Intl.NumberFormat("en", { style: "currency", currency: "USD" });
 const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
-const COLUMNS: Column<SampleRecord>[] = [
+const DATA_COLUMNS: Column<SampleRecord>[] = [
   { id: "title", header: "Title", cell: (r) => r.title, sortable: true, mobile: "primary" },
   { id: "kind", header: "Kind", cell: (r) => r.kind, mobile: "hide" },
   {
@@ -84,6 +91,36 @@ export const RecordsTable = () => {
     searching.current = true;
   }, [debounced]);
 
+  const client = useQueryClient();
+  const removal = useUndoToast<SampleRecord>({
+    getId: (r) => r.id,
+    getLabel: (r) => r.title,
+    onCommit: async (r) => {
+      await deleteRecordRequest(r.id);
+      await client.invalidateQueries({ queryKey: queryKeys.recordsAll() });
+    },
+  });
+  const { remove } = removal;
+  const columns = useMemo<Column<SampleRecord>[]>(
+    () => [
+      ...DATA_COLUMNS,
+      {
+        id: "actions",
+        header: "Actions",
+        cell: (r) => (
+          <Press
+            aria-label={`Delete ${r.title}`}
+            className="concentric text-danger px-2 py-1 text-sm"
+            onClick={() => remove(r)}
+          >
+            Delete
+          </Press>
+        ),
+      },
+    ],
+    [remove],
+  );
+
   const { data, isPlaceholderData, isError } = useQuery({
     ...recordsQuery(query),
     placeholderData: keepPreviousData,
@@ -118,20 +155,21 @@ export const RecordsTable = () => {
             </Press>
           ))}
         </fieldset>
+        <ResetRecords />
       </div>
       {isError && (
         <p role="alert" className="text-danger text-sm">
           Records could not load. Try again.
         </p>
       )}
-      {!data && !isError && <TableSkeleton rows={query.size} columns={COLUMNS.length} />}
+      {!data && !isError && <TableSkeleton rows={query.size} columns={columns.length} />}
       {data && (
         <>
           <DataTable
             sort={query.sort}
             dir={query.dir}
-            columns={COLUMNS}
-            rows={data.rows}
+            columns={columns}
+            rows={data.rows.filter((r) => !removal.isPending(r))}
             getRowKey={(r) => r.id}
             caption="Records"
             empty="No records yet"
