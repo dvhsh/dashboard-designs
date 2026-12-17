@@ -12,7 +12,7 @@ import { authDatabase, connectDb, migrateAuth } from "@/lib/db/adapter";
 import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
 import { memoryKv } from "@/lib/kv";
 import { dbContract, things } from "../../_helpers/db-contract";
-import { openTestDb, testDbUrl } from "../../_helpers/test-db";
+import { openTestDb, testDbName, testDbUrl } from "../../_helpers/test-db";
 
 dbContract(() => openTestDb([things as unknown as Collection<Doc>]));
 
@@ -46,6 +46,16 @@ describe("mongo adapter", () => {
     );
     expect(onError).toHaveBeenCalled();
     await again.close();
+  });
+});
+
+describe("test databases", () => {
+  test("each test file gets its own database, even if files share one module (isolate: false)", () => {
+    expect(testDbName("tests/a.db.test.ts")).not.toBe(testDbName("tests/b.db.test.ts"));
+    expect(testDbName("tests/a.db.test.ts")).toBe(testDbName("tests/a.db.test.ts"));
+    expect(testDbName()).toBe(testDbName(expect.getState().testPath));
+    expect(testDbName().length).toBeLessThanOrEqual(38);
+    expect(() => testDbName("")).toThrow(/test file/);
   });
 });
 

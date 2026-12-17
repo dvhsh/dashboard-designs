@@ -6,8 +6,11 @@
  * @whererun [SERVER]
  */
 
-import { describe, expect, test } from "vitest";
-import { type KvNamespaceLike, kvFromBinding } from "@/lib/kv-store";
+import { describe, expect, test, vi } from "vitest";
+import { getKv, type KvNamespaceLike, kvFromBinding } from "@/lib/kv-store";
+
+const context = vi.hoisted(() => ({ env: undefined as { KV: unknown } | undefined }));
+vi.mock("@/lib/cloudflare/env", () => ({ maybeBindings: () => context.env }));
 
 /** A fake KV namespace that records the TTL of each put. */
 const fakeNs = () => {
@@ -72,5 +75,26 @@ describe("kvFromBinding", () => {
       },
     };
     expect(await kvFromBinding(busy).incrBy("k", 1, 60)).toBe(5);
+  });
+});
+
+describe("getKv", () => {
+  test("a Kv taken outside a request uses the KV binding once a request has one", async () => {
+    context.env = undefined;
+    const kv = getKv();
+    await kv.set("early", "memory");
+    const stored = new Map<string, string>();
+    context.env = {
+      KV: {
+        get: async (k: string) => stored.get(k) ?? null,
+        put: async (k: string, v: string) => void stored.set(k, v),
+        delete: async (k: string) => void stored.delete(k),
+      },
+    };
+    await kv.set("late", "kv");
+    expect(stored.get("late")).toBe("kv");
+    expect(await kv.get("early")).toBeNull();
+    context.env = undefined;
+    expect(await kv.get("early")).toBe("memory");
   });
 });

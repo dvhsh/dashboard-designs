@@ -2,7 +2,7 @@
  * @file scrub-secrets.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Masks credentials in free text: auth scheme values, secret JSON fields, secret parameters and email addresses.
+ * @description Masks credentials in free text: auth scheme values, secret JSON fields, secret parameters and email addresses (except `git@` remotes).
  * @whererun [SHARED]
  */
 
@@ -28,8 +28,23 @@ const PARAM = new RegExp(
 
 /** `name=value` in a line (stack traces, logs): only the strict names, at the start or after a space, `,;([{` or a quote. */
 const INLINE = new RegExp(`(^|[\\s,;(\\[{"'])((?:${FIELDS})=)[^\\s&#,;)\\[\\]{}"']+`, "gi");
-/** An email address: browser text and error messages can carry them. Bounded parts keep it linear. */
+/**
+ * An email address: browser text and error messages can carry them. Bounded parts keep it linear.
+ * `git@host` (SSH remotes in stack traces) names no person and is kept; see {@link maskEmail}.
+ */
 const EMAIL = /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g;
+
+/** Characters that could continue a local part before the match (the pattern is ASCII only). `/` and `:` are absent so `ssh://git@host` is kept. */
+const LOCAL_BEFORE = /[\p{L}\p{N}._%+~!'*=?^`{|}#$&-]/u;
+
+/**
+ * Mask an address unless its local part is exactly `git`: the match starts with `git@` and is not
+ * the tail of a longer local part (`joségit@`, `ana~git@`).
+ */
+const maskEmail = (match: string, offset: number, text: string): string => {
+  const before = text.slice(0, offset).at(-1) ?? "";
+  return match.startsWith("git@") && !LOCAL_BEFORE.test(before) ? match : REDACT_CENSOR;
+};
 
 /**
  * `text` with credentials, secret JSON values and secret parameters masked. Names are kept.
@@ -41,7 +56,7 @@ export const scrubSecrets = (text: string): string =>
     .replace(JSON_FIELD, `$1"${REDACT_CENSOR}"`)
     .replace(PARAM, `$1$2${REDACT_CENSOR}`)
     .replace(INLINE, `$1$2${REDACT_CENSOR}`)
-    .replace(EMAIL, REDACT_CENSOR);
+    .replace(EMAIL, maskEmail);
 
 /**
  * A path or URL without its query string and fragment.
