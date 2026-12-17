@@ -5,7 +5,8 @@
  * @description Sample activity panel for the overview page: tabs with a sliding indicator and
  *   direction-aware panels, selectable rows that reflow, swipe to archive, a floating toolbar for
  *   the selection, and an undo window. Reads come from the query cache (prefetched on the server);
- *   archiving leaves the cache at once and rolls back if the server write fails.
+ *   archiving leaves the cache at once and rolls back if the server write fails. New events stream
+ *   into the same cache entry, with polling while the stream is down.
  * @whererun [CLIENT]
  */
 
@@ -22,11 +23,18 @@ import { SlideDirection } from "@/components/shared/motion/slide-direction";
 import { SwipeRow } from "@/components/shared/motion/swipe-row";
 import { TabIndicator, tabId } from "@/components/shared/motion/tab-indicator";
 import { useUndoableRemoval } from "@/components/shared/motion/use-undoable-removal";
+import { StreamStatus } from "@/components/shared/stream-status";
+import { STREAM_ITEMS_MAX } from "@/constants/streaming";
 import { fetchActivity } from "@/lib/query/activity";
 import { queryKeys } from "@/lib/query/keys";
 import { optimisticRemove, restore } from "@/lib/query/optimistic";
 import type { ActivityEvent as Event } from "@/lib/sample/activity-data";
+import { lastSeq, mergeBySeq } from "@/lib/streaming/merge";
+import { useEventStream } from "@/lib/streaming/use-event-stream";
 import { archiveEvent } from "./actions";
+
+const merge = (prev: Event[] | undefined, more: Event[]) =>
+  mergeBySeq(prev ?? [], more, { order: "desc", max: STREAM_ITEMS_MAX });
 
 const TABS = [
   { id: "all", label: "All" },
@@ -41,6 +49,16 @@ export const Activity = () => {
   const { data: events = [] } = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => fetchActivity(signal),
+  });
+  const { status } = useEventStream<Event[]>({
+    url: "/api/activity/stream",
+    queryKey: key,
+    cursor: (data) => lastSeq(data ?? []),
+    events: { activity: (prev, event) => merge(prev, [event as Event]) },
+    poll: {
+      url: "/api/activity",
+      apply: (prev, body) => merge(prev, (body as { items: Event[] }).items),
+    },
   });
   const archiveWrite = useMutation({
     mutationFn: archiveEvent,
@@ -69,7 +87,10 @@ export const Activity = () => {
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Activity</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-semibold">Activity</h2>
+          <StreamStatus status={status} />
+        </div>
         {pending.length > 0 && (
           <Press
             onClick={() => {

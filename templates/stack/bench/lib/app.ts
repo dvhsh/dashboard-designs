@@ -86,6 +86,30 @@ export const benchCookies = (url: string) => [
   { name: "better-auth.session_token", value: "bench", url },
 ];
 
+/** Stream routes (`/api/…/stream`, with or without a query string). */
+export const STREAM_ROUTE = /\/stream(?:\?|$)/;
+
+/** The parts of a Playwright browser context the bench sets up. */
+export type BenchContext = {
+  addCookies: (cookies: ReturnType<typeof benchCookies>) => Promise<void>;
+  route: (
+    url: RegExp,
+    handler: (route: { abort: () => Promise<void> }) => Promise<void>,
+  ) => Promise<unknown>;
+};
+
+/**
+ * Readies a fresh context: the bench cookies, and every stream request blocked. An open stream
+ * keeps the network busy forever (so `networkidle` never comes) and adds rows mid-audit; blocked,
+ * pages take their poll fallback and hold still.
+ * @param context A new browser context.
+ * @param url The app's base URL.
+ */
+export const prepareContext = async (context: BenchContext, url: string): Promise<void> => {
+  await context.addCookies(benchCookies(url));
+  await context.route(STREAM_ROUTE, (route) => route.abort());
+};
+
 /** A running app the bench can visit. */
 export type BenchApp = { url: string; stop: () => Promise<void> };
 
