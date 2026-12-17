@@ -28,7 +28,7 @@ export const CommandButton = () => {
     <Press
       activateOn="pointerdown"
       onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
-      className="flex items-center gap-3 rounded-2 border px-3 py-1 text-muted-fg text-sm"
+      className="rounded-2 text-muted-fg flex items-center gap-3 border px-3 py-1 text-sm"
     >
       <span>Search or jump to…</span>
       <kbd className="font-sans text-xs">{formatChord(KEYS, apple)}</kbd>

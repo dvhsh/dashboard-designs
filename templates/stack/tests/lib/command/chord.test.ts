@@ -9,7 +9,10 @@
 import { describe, expect, test } from "vitest";
 import { formatChord, isApple, matchesChord, normalizeChord } from "@/lib/command/chord";
 
-const ev = (key: string, mods: Partial<Record<"metaKey" | "ctrlKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
+const ev = (
+  key: string,
+  mods: Partial<Record<"metaKey" | "ctrlKey" | "altKey" | "shiftKey", boolean>> = {},
+) => ({
   key,
   metaKey: false,
   ctrlKey: false,
@@ -27,7 +30,9 @@ describe("matchesChord", () => {
   });
 
   test("extra modifier does not match", () => {
-    expect(matchesChord(ev("K", { metaKey: true, shiftKey: true }), ["Mod", "K"], true)).toBe(false);
+    expect(matchesChord(ev("K", { metaKey: true, shiftKey: true }), ["Mod", "K"], true)).toBe(
+      false,
+    );
     expect(matchesChord(ev("k"), ["Mod", "K"], true)).toBe(false);
   });
 
@@ -43,7 +48,9 @@ describe("matchesChord", () => {
 
   test("Alt on apple matches the physical key through code", () => {
     // Option+R types "®" on a Mac; the chord still matches.
-    expect(matchesChord({ ...ev("®", { altKey: true }), code: "KeyR" }, ["Alt", "R"], true)).toBe(true);
+    expect(matchesChord({ ...ev("®", { altKey: true }), code: "KeyR" }, ["Alt", "R"], true)).toBe(
+      true,
+    );
   });
 });
 

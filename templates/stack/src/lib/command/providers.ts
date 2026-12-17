@@ -50,6 +50,8 @@ export const runProviders = async (
   return providers.flatMap((p, i) => {
     const outcome = settled[i];
     if (outcome?.status !== "fulfilled" || outcome.value.length === 0) return [];
-    return [{ kind: p.kind, title: p.title, results: outcome.value.slice(0, PALETTE_RESULTS_PER_KIND) }];
+    return [
+      { kind: p.kind, title: p.title, results: outcome.value.slice(0, PALETTE_RESULTS_PER_KIND) },
+    ];
   });
 };

@@ -13,7 +13,10 @@ import type { ResultGroup } from "@/lib/command/providers";
  * @param q Search text.
  * @param signal The query function's signal; aborting it cancels the request.
  */
-export const fetchCommandSearch = async (q: string, signal: AbortSignal): Promise<ResultGroup[]> => {
+export const fetchCommandSearch = async (
+  q: string,
+  signal: AbortSignal,
+): Promise<ResultGroup[]> => {
   const res = await fetch(`/api/command-search?q=${encodeURIComponent(q)}`, { signal });
   if (!res.ok) throw new Error(`command search failed: ${res.status}`);
   return ((await res.json()) as { groups: ResultGroup[] }).groups;

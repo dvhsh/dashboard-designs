@@ -13,7 +13,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("fetchCommandSearch", () => {
   test("passes signal and encodes q", async () => {
-    const fetchMock = vi.fn(async () => Response.json({ groups: [{ kind: "k", title: "K", results: [] }] }));
+    const fetchMock = vi.fn(async () =>
+      Response.json({ groups: [{ kind: "k", title: "K", results: [] }] }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const { signal } = new AbortController();
     const groups = await fetchCommandSearch("a b&c", signal);

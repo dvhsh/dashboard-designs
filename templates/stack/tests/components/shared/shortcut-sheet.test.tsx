@@ -14,7 +14,9 @@ import { act, render } from "../../_helpers/render";
 
 const key = (target: EventTarget = document) =>
   act(() => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true, cancelable: true }));
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true, cancelable: true }),
+    );
   });
 
 beforeEach(() => {

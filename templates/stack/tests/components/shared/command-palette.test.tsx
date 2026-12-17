@@ -24,7 +24,9 @@ vi.mock("@/constants/nav", () => ({
 
 const { CommandPalette } = await import("@/components/shared/command-palette");
 const { CommandButton } = await import("@/components/shared/command-button");
-const { CommandActionsProvider, useCommandAction } = await import("@/components/shared/command-actions-provider");
+const { CommandActionsProvider, useCommandAction } = await import(
+  "@/components/shared/command-actions-provider"
+);
 const { getRecents } = await import("@/lib/command/recents");
 
 const archive = vi.fn();
@@ -59,7 +61,9 @@ const stubFetch = (fail = false) =>
 const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const key = (k: string, init: KeyboardEventInit = {}, target: EventTarget = document) =>
   act(() => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init }));
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init }),
+    );
   });
 const type = (value: string) =>
   act(() => {
@@ -70,7 +74,9 @@ const type = (value: string) =>
 const items = () => [...document.querySelectorAll("[cmdk-item]")].map((i) => i.textContent);
 const choose = (label: string) =>
   act(() => {
-    const item = [...document.querySelectorAll("[cmdk-item]")].find((i) => i.textContent?.includes(label));
+    const item = [...document.querySelectorAll("[cmdk-item]")].find((i) =>
+      i.textContent?.includes(label),
+    );
     item?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 const dialog = () => document.querySelector('[role="dialog"]');

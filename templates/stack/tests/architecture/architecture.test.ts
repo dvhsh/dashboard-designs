@@ -22,6 +22,7 @@ import {
 import { type Allowlist, applyAllowlist } from "./rules/allowlist";
 import { checkBoundaries } from "./rules/boundaries";
 import { checkCloudflareIsolation, checkNoNodeOnlyOnWorkers } from "./rules/cloudflare";
+import { checkKeydownListeners, checkNavRoutes, checkShortcutIds } from "./rules/commands";
 import {
   checkComponentFileNames,
   checkOneComponentPerFile,
@@ -37,7 +38,6 @@ import {
 import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import type { Violation } from "./rules/files";
-import { checkKeydownListeners, checkNavRoutes, checkShortcutIds } from "./rules/commands";
 import { checkTestMirror } from "./rules/mirror";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import {

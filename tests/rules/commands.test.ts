@@ -53,7 +53,8 @@ describe("command rules", () => {
     const root = project({
       ...base,
       "src/components/a.tsx": "window.addEventListener('keyup', on);",
-      "src/components/b.tsx": "document.addEventListener(`keydown`, on, { capture: true });",
+      "src/components/b.tsx":
+        "document.addEventListener(`keydown`, on, { capture: true });",
     });
     expect(checkKeydownListeners(root).map((v) => v.path)).toEqual([
       "src/components/a.tsx",
@@ -64,7 +65,8 @@ describe("command rules", () => {
   test("an unknown shortcut id fails", () => {
     const root = project({
       ...base,
-      "src/components/a.tsx": 'useShortcut("nope", on); useCommandAction({ shortcut: "gone" });',
+      "src/components/a.tsx":
+        'useShortcut("nope", on); useCommandAction({ shortcut: "gone" });',
     });
     expect(checkShortcutIds(root).map((v) => v.message)).toEqual([
       expect.stringContaining('"nope"'),
@@ -77,11 +79,16 @@ describe("command rules", () => {
       ...base,
       "src/constants/nav.ts": `export const NAV = [{ href: "/overview", label: "O" }, { href: "/missing", label: "M" }];`,
     });
-    expect(checkNavRoutes(root).map((v) => v.message)).toEqual([expect.stringContaining('"/missing"')]);
+    expect(checkNavRoutes(root).map((v) => v.message)).toEqual([
+      expect.stringContaining('"/missing"'),
+    ]);
   });
 
   test("other listeners are allowed", () => {
-    const root = project({ ...base, "src/components/a.tsx": 'window.addEventListener("resize", on);' });
+    const root = project({
+      ...base,
+      "src/components/a.tsx": 'window.addEventListener("resize", on);',
+    });
     expect(checkKeydownListeners(root)).toEqual([]);
   });
 });
