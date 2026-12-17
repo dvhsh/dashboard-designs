@@ -9,8 +9,13 @@
 "use client";
 
 import { animate, motion, useMotionValue } from "motion/react";
-import type { ReactNode } from "react";
-import { SPRING_SNAPPY, SWIPE_ACTION_WIDTH, SWIPE_OPEN_VELOCITY } from "@/constants/motion";
+import { type FocusEvent, type ReactNode, useRef, useState } from "react";
+import {
+  DRAG_ELASTIC,
+  SPRING_SNAPPY,
+  SWIPE_ACTION_WIDTH,
+  SWIPE_OPEN_VELOCITY,
+} from "@/constants/motion";
 import { Press } from "./press";
 
 /** One action revealed behind a row. */
@@ -42,19 +47,29 @@ export const SwipeRow = ({
 }) => {
   const width = actions.length * SWIPE_ACTION_WIDTH;
   const x = useMotionValue(0);
-  const to = (target: number) => animate(x, target, SPRING_SNAPPY);
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const to = (target: number) => {
+    setOpen(target !== 0);
+    animate(x, target, SPRING_SNAPPY);
+  };
+  // Focus moving out of the row (Tab past the actions) shuts it.
+  const onBlur = (event: FocusEvent) => {
+    if (!box.current?.contains(event.relatedTarget as Node | null)) to(0);
+  };
   return (
-    <div className="concentric relative overflow-hidden">
+    <div ref={box} data-open={open} className="concentric relative overflow-hidden">
       <div className="absolute inset-y-0 right-0 flex">
         {actions.map((action) => (
           <Press
             key={action.label}
             onFocus={() => to(-width)}
+            onBlur={onBlur}
             onClick={() => {
               to(0);
               action.onAction();
             }}
-            className={`w-7 text-sm ${action.tone === "danger" ? "bg-danger text-white" : "bg-secondary text-secondary-fg"}`}
+            className={`w-7 text-sm ${action.tone === "danger" ? "bg-danger text-danger-fg" : "bg-secondary text-secondary-fg"}`}
           >
             {action.label}
           </Press>
@@ -64,7 +79,7 @@ export const SwipeRow = ({
         drag="x"
         dragDirectionLock
         dragConstraints={{ left: -width, right: 0 }}
-        dragElastic={0.1}
+        dragElastic={DRAG_ELASTIC}
         style={{ x }}
         onDragEnd={(_, info) => to(settle(x.get(), info.velocity.x, width))}
         className="bg-surface-1 relative"

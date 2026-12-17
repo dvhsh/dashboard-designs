@@ -40,6 +40,9 @@ export const useUndoableRemoval = <T>({
   const timers = useRef(new Map<string, { item: T; timer: ReturnType<typeof setTimeout> }>());
   const commit = useRef(onCommit);
   commit.current = onCommit;
+  // Callers usually pass getId inline; a ref keeps remove and undo stable anyway.
+  const idOf = useRef(getId);
+  idOf.current = getId;
 
   const drop = useCallback((id: string) => {
     timers.current.delete(id);
@@ -52,7 +55,7 @@ export const useUndoableRemoval = <T>({
 
   const remove = useCallback(
     (item: T) => {
-      const id = getId(item);
+      const id = idOf.current(item);
       if (timers.current.has(id)) return;
       const timer = setTimeout(() => {
         drop(id);
@@ -61,18 +64,18 @@ export const useUndoableRemoval = <T>({
       timers.current.set(id, { item, timer });
       setPending((prev) => new Set(prev).add(id));
     },
-    [drop, getId, timeoutMs],
+    [drop, timeoutMs],
   );
 
   const undo = useCallback(
     (item: T) => {
-      const id = getId(item);
+      const id = idOf.current(item);
       const entry = timers.current.get(id);
       if (!entry) return;
       clearTimeout(entry.timer);
       drop(id);
     },
-    [drop, getId],
+    [drop],
   );
 
   useEffect(() => {

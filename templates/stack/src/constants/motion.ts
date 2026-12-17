@@ -54,6 +54,9 @@ export const LAYOUT_ROW_LIMIT = 100;
 /** Width in pixels of one revealed swipe action (spacing-7). */
 export const SWIPE_ACTION_WIDTH = 72;
 
+/** How far a dragged row stretches past its limits (0 is rigid, 1 is free). */
+export const DRAG_ELASTIC = 0.1;
+
 /** Leftward fling speed (px/s) that opens a swipe row whatever its offset. */
 export const SWIPE_OPEN_VELOCITY = 300;
 

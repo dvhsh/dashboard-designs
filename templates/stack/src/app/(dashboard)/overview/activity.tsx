@@ -18,7 +18,7 @@ import { MotionRows } from "@/components/shared/motion/motion-rows";
 import { Press } from "@/components/shared/motion/press";
 import { SlideDirection } from "@/components/shared/motion/slide-direction";
 import { SwipeRow } from "@/components/shared/motion/swipe-row";
-import { TabIndicator } from "@/components/shared/motion/tab-indicator";
+import { TabIndicator, tabId } from "@/components/shared/motion/tab-indicator";
 import { useUndoableRemoval } from "@/components/shared/motion/use-undoable-removal";
 
 type Event = { id: string; title: string; time: string; kind: "info" | "error" };
@@ -72,31 +72,33 @@ export const Activity = () => {
           </Press>
         )}
       </div>
-      <TabIndicator tabs={TABS} value={tab} onChange={setTab} />
-      <SlideDirection index={TABS.findIndex((t) => t.id === tab)}>
-        <EmptyState
-          empty={shown.length === 0}
-          fallback={<p className="text-muted-fg py-5 text-center text-sm">Nothing here.</p>}
-        >
-          <MotionRows
-            rows={shown}
-            getId={(e) => e.id}
-            className="flex flex-col gap-1"
-            render={(e) => (
-              <SwipeRow actions={[{ label: "Archive", onAction: () => archive.remove(e) }]}>
-                <Press
-                  aria-pressed={selected.has(e.id)}
-                  onClick={() => toggle(e.id)}
-                  className={`concentric flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors ${selected.has(e.id) ? "bg-accent/10" : "hover:bg-secondary"}`}
-                >
-                  <span className={e.kind === "error" ? "text-danger" : ""}>{e.title}</span>
-                  <span className="text-muted-fg text-xs">{e.time}</span>
-                </Press>
-              </SwipeRow>
-            )}
-          />
-        </EmptyState>
-      </SlideDirection>
+      <TabIndicator tabs={TABS} value={tab} onChange={setTab} panelId="activity-panel" />
+      <div id="activity-panel" role="tabpanel" aria-labelledby={tabId("activity-panel", tab)}>
+        <SlideDirection index={TABS.findIndex((t) => t.id === tab)}>
+          <EmptyState
+            empty={shown.length === 0}
+            fallback={<p className="text-muted-fg py-5 text-center text-sm">Nothing here.</p>}
+          >
+            <MotionRows
+              rows={shown}
+              getId={(e) => e.id}
+              className="flex flex-col gap-1"
+              render={(e) => (
+                <SwipeRow actions={[{ label: "Archive", onAction: () => archive.remove(e) }]}>
+                  <Press
+                    aria-pressed={selected.has(e.id)}
+                    onClick={() => toggle(e.id)}
+                    className={`concentric flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors ${selected.has(e.id) ? "bg-accent/10" : "hover:bg-secondary"}`}
+                  >
+                    <span className={e.kind === "error" ? "text-danger" : ""}>{e.title}</span>
+                    <span className="text-muted-fg text-xs">{e.time}</span>
+                  </Press>
+                </SwipeRow>
+              )}
+            />
+          </EmptyState>
+        </SlideDirection>
+      </div>
       <FloatingToolbar count={selected.size}>
         <Press
           onClick={archiveSelected}

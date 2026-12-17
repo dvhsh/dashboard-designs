@@ -23,6 +23,7 @@ Durations step by the golden ratio, like spacing.
 | `RISE_OFFSET`, `SLIDE_OFFSET` | | 8, 28 px | entering rise, sliding panel |
 | `stagger(i)` | | 40 ms steps, capped at 6 | list and section entrances |
 | `HOLD_TO_CONFIRM_MS` | | 1000 | destructive confirm |
+| `DRAG_ELASTIC` | | 0.1 | stretch past drag limits |
 | `UNDO_TIMEOUT_MS` | | 5000 | undo window |
 | `LAYOUT_ROW_LIMIT` | | 100 | rows above this skip layout animation |
 
@@ -31,13 +32,13 @@ Bare `transition-colors` and friends already use 190 ms and the curve. Springs a
 ## Rules
 
 1. **Purpose.** Every animation confirms an action, shows where something went, or keeps context while content changes. Nothing moves to decorate data.
-2. **Tokens only.** No `duration-300`, `ease-[…]`, `delay-75`, `transition-all`, or `{ duration: 0.3 }` / `{ stiffness: 200 }` outside `src/constants/motion.ts` (`motion-values`).
+2. **Tokens only.** No `duration-300`, `ease-in-out`, `ease-[…]`, `delay-75` or `transition-all` anywhere. In files that import `motion`, no non-zero number for a timing or spring key (`duration`, `delay`, `staggerChildren`, `stiffness`, `dragElastic={0.1}`, …) outside `src/constants/motion.ts` (`motion-values`). Domain data elsewhere (`{ duration: 30 }` minutes) is not motion and passes.
 3. **Interruptible.** Springs and motion values retarget mid-flight; nothing waits for an animation to end before taking input. Never chain `await animate(...)` before updating state.
 4. **Transform and opacity only.** Animate `x`, `y`, `scale`, `rotate`, `opacity`. Size and position changes go through `layout`, never `height`/`width`/`top`.
 5. **Reduced motion.** `MotionProvider` (root layout) sets `reducedMotion="user"`; one CSS rule in `theme.css` stops CSS motion (`reduced-motion` rule). Under it, things appear and fade; nothing travels. Components that do more (counters, pointer effects) check `usePrefersReducedMotion()`. Button spinners keep spinning.
-6. **One import site.** Only `src/components/shared/motion/` imports `motion`; `framer-motion` is banned (`motion-imports`). Feature code composes the shared components.
+6. **One import site.** Only `src/components/shared/motion/` imports `motion` (`import`, `export … from` or `require`); `framer-motion` is banned (`motion-imports`). Feature code composes the shared components.
 7. **Direction means something.** Forward enters from the right, back from the left; new items enter where they will rest; toolbars rise from the edge they live on.
-8. **Big lists stay still.** Above 100 rows, no per-row layout animation (`MotionRows` handles it).
+8. **Big lists stay still.** Above 100 rows, `MotionRows` renders plain rows: no layout, entrance or exit animation.
 
 ```tsx
 // wrong                                                   // right
@@ -53,7 +54,7 @@ All live in `src/components/shared/motion/`.
 | Pattern | Use | When / never |
 |---|---|---|
 | Button press | `Press` (any clickable) | every button; never on text links |
-| Tab indicator | `TabIndicator` | view switches; arrow keys move |
+| Tab indicator | `TabIndicator` | view switches; arrow keys move; pass `panelId` and give the panel `role="tabpanel"` and `aria-labelledby={tabId(panelId, value)}` |
 | Number counter | `AnimatedNumber` | KPIs that change; never tables of numbers |
 | Expanding cards | `ExpandingCard` | detail on demand; content around reflows |
 | Magnetic buttons | `Magnetic` | decorative, see limits |
@@ -69,7 +70,7 @@ All live in `src/components/shared/motion/`.
 | Skeleton transition | `FadeIn` (streamed), `Reveal` (client data) | every skeleton swap; no shift |
 | Input feedback | `FieldFeedback` | shake on a new error, tick on save |
 | Elastic overscroll | `Overscroll` | decorative, see limits |
-| Swipe actions | `SwipeRow` | touch lists; actions also reachable by Tab |
+| Swipe actions | `SwipeRow` | touch lists; Tab onto an action opens the row, Tab away shuts it |
 | Hold to confirm | `HoldToConfirm` | irreversible actions only |
 | Floating toolbar | `FloatingToolbar` | bulk actions for a selection |
 | Particle feedback | `useParticles` | decorative, see limits |

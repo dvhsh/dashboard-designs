@@ -36,14 +36,22 @@ export const MotionRows = <T,>({
   render: (row: T) => ReactNode;
   className?: string;
 }) => {
-  const layout = animatesLayout(rows.length);
+  // Long lists render plain rows: no layout, entrance or exit animation.
+  if (!animatesLayout(rows.length))
+    return (
+      <ul className={className}>
+        {rows.map((row) => (
+          <li key={getId(row)}>{render(row)}</li>
+        ))}
+      </ul>
+    );
   return (
     <ul className={className}>
       <AnimatePresence initial={false}>
         {rows.map((row) => (
           <motion.li
             key={getId(row)}
-            layout={layout ? "position" : false}
+            layout="position"
             initial={{ opacity: 0, y: RISE_OFFSET }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
