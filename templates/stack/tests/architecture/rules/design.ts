@@ -14,7 +14,13 @@ const UI = "src/components/ui/";
 const SHARED = "src/components/shared/";
 const THEME = "src/app/theme.css";
 // The web manifest needs literal colours; they live with the PWA constants.
-const COLOR_EXEMPT = new Set([THEME, "src/app/manifest.ts", "src/constants/pwa.ts"]);
+// The mail theme copies the light tokens for email clients; a test holds it to theme.css.
+const COLOR_EXEMPT = new Set([
+  THEME,
+  "src/app/manifest.ts",
+  "src/constants/pwa.ts",
+  "src/lib/mail/theme.ts",
+]);
 
 /** A string literal's text and the code just before it (for the attribute or key it sets). */
 type Literal = { text: string; before: string };

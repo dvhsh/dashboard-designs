@@ -21,6 +21,7 @@ import {
 } from "@/lib/db/adapter";
 import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
 import { memoryKv } from "@/lib/kv";
+import { memoryMailer } from "@/lib/mail/memory";
 import { dbContract, things } from "../../_helpers/db-contract";
 import { openTestDb, pglitePool } from "../../_helpers/test-db";
 
@@ -163,6 +164,7 @@ describe("auth database", () => {
       secret: "test-secret-test-secret-test-secret-00",
       baseURL: "http://localhost:3000",
       kv: memoryKv(),
+      mailer: memoryMailer(),
     });
     await migrateAuth(auth.options);
     await migrateAuth(auth.options);

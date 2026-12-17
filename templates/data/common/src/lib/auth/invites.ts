@@ -176,6 +176,10 @@ const claim = async (db: Db, key: string, now: Date): Promise<string | null> => 
   }
 };
 
+/** True when sign-in waits for a confirmed email (REQUIRE_EMAIL_VERIFICATION). */
+const verifying = (auth: Auth): boolean =>
+  Boolean(auth.options.emailAndPassword?.requireEmailVerification);
+
 const createAccount = async (
   auth: Auth,
   { name, email, password }: Registration,
@@ -193,6 +197,26 @@ const createAccount = async (
   }
 };
 
+/** A new account, and whether it must confirm its email before signing in. */
+export type Registered = { userId: string; role: string; verify: boolean };
+
+/** With verification on, mail a link to a new account; the first admin counts as confirmed. */
+const afterCreate = async (
+  auth: Auth,
+  { userId, role, email }: { userId: string; role: string; email: string },
+  trusted: boolean,
+): Promise<Registered> => {
+  if (!verifying(auth)) return { userId, role, verify: false };
+  if (trusted) {
+    await (await auth.$context).internalAdapter.updateUser(userId, { emailVerified: true });
+    return { userId, role, verify: false };
+  }
+  await auth.api.sendVerificationEmail({
+    body: { email: email.trim().toLowerCase(), callbackURL: "/overview" },
+  });
+  return { userId, role, verify: true };
+};
+
 /**
  * Make an account. With a token, the invite's role (used once); with no users yet, admin
  * (claimed once, so two racing first sign-ups make one admin); with open sign-up, user.
@@ -204,7 +228,7 @@ const createAccount = async (
 export const registerAccount = async (
   input: Registration,
   deps: RegisterDeps,
-): Promise<{ userId: string; role: string }> => {
+): Promise<Registered> => {
   const { auth, db, now = () => new Date(), openSignup = OPEN_SIGNUP } = deps;
   const at = now();
   if (input.token) {
@@ -230,19 +254,22 @@ export const registerAccount = async (
       targetId: invite.id,
       after: { role: invite.role },
     });
-    return { userId, role: invite.role };
+    return afterCreate(auth, { userId, role: invite.role, email: input.email }, false);
   }
   if ((await userCount(auth)) === 0) {
     const claimId = await claim(db, BOOTSTRAP, at);
     if (claimId) {
+      let userId: string;
       try {
-        return { userId: await createAccount(auth, input, "admin"), role: "admin" };
+        userId = await createAccount(auth, input, "admin");
       } catch (error) {
         await db.repo(inviteClaims).remove(claimId);
         throw error;
       }
+      return afterCreate(auth, { userId, role: "admin", email: input.email }, true);
     }
   }
   if (!openSignup) throw new AppError("FORBIDDEN", CLOSED);
-  return { userId: await createAccount(auth, input, "user"), role: "user" };
+  const userId = await createAccount(auth, input, "user");
+  return afterCreate(auth, { userId, role: "user", email: input.email }, false);
 };

@@ -2,7 +2,8 @@
  * @file auth.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The better-auth instance: email and password, roles, API keys, Redis-backed sessions.
+ * @description The better-auth instance: email and password, roles, API keys, Redis-backed sessions,
+ * password reset and optional email verification through the app's mailer.
  * @whererun [SERVER]
  */
 
@@ -10,14 +11,23 @@ import { apiKey } from "@better-auth/api-key";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
+import { after } from "next/server";
+import { REQUIRE_EMAIL_VERIFICATION } from "@/constants/auth";
+import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { ac, ROLES } from "@/lib/auth/permissions";
+import { getDb } from "@/lib/db";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
+import type { Db } from "@/lib/db/types";
 import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http/respond";
 import type { Kv } from "@/lib/kv";
 import { getKv } from "@/lib/kv-store";
+import { getMailer } from "@/lib/mail";
+import { passwordChangedMail, resetLink, resetPasswordMail, verifyMail } from "@/lib/mail/messages";
+import { type Mail, sendMail } from "@/lib/mail/send";
+import type { Mailer } from "@/lib/mail/types";
 
 /** The header an API key travels in. */
 export const API_KEY_HEADER = "x-api-key";
@@ -32,6 +42,17 @@ export type AuthConfig = {
   baseURL: string;
   /** Session cache and better-auth's own rate limits. */
   kv: Kv;
+  /** Sends reset, verification and password-changed emails. */
+  mailer: Mailer;
+  /** The database mail sends are audited in. Unset: not audited (tests). */
+  mailDb?: () => Promise<Db>;
+  /**
+   * Runs a send after the response, so forgot-password answers as fast for an unknown email as
+   * for a real one. Unset: sends are awaited (tests).
+   */
+  background?: (task: Promise<unknown>) => void;
+  /** Sign-in refuses unverified emails. Defaults to REQUIRE_EMAIL_VERIFICATION. */
+  requireVerification?: boolean;
 };
 
 /**
@@ -47,21 +68,49 @@ const storage = (kv: Kv): NonNullable<BetterAuthOptions["secondaryStorage"]> => 
 });
 
 /**
- * Build an auth instance. Email verification and password reset need a mailer and stay off
- * until the app adds one.
- * @param config Database, secret, base URL and Kv.
+ * Build an auth instance.
+ * @param config Database, secret, base URL, Kv, mailer and the verification switch.
  */
-export const createAuth = ({ database, secret, baseURL, kv }: AuthConfig) =>
-  betterAuth({
+export const createAuth = ({
+  database,
+  secret,
+  baseURL,
+  kv,
+  mailer,
+  mailDb,
+  background,
+  requireVerification = REQUIRE_EMAIL_VERIFICATION,
+}: AuthConfig) => {
+  const mail = async (message: Mail): Promise<void> => {
+    await sendMail(message, { mailer, db: mailDb ? await mailDb() : undefined });
+  };
+  return betterAuth({
     database,
     secret,
     baseURL,
     secondaryStorage: storage(kv),
+    advanced: background ? { backgroundTasks: { handler: background } } : undefined,
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
     session: { storeSessionInDatabase: true },
     // better-auth's public sign-up endpoint is off: every account is made server-side by
     // registerAccount (src/lib/auth/invites.ts), which applies OPEN_SIGNUP, invites and bootstrap.
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      requireEmailVerification: requireVerification,
+      resetPasswordTokenExpiresIn: RESET_TTL_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, token }) =>
+        mail(resetPasswordMail(user.email, resetLink(baseURL, token))),
+      onPasswordReset: ({ user }) => mail(passwordChangedMail(user.email, baseURL)),
+    },
+    emailVerification: {
+      sendVerificationEmail: ({ user, url }) => mail(verifyMail(user.email, url)),
+      // A blocked sign-in sends a fresh link, so the form needs no "resend" button.
+      sendOnSignIn: requireVerification,
+      autoSignInAfterVerification: true,
+      expiresIn: VERIFY_TTL_SECONDS,
+    },
     plugins: [
       admin({ ac, roles: ROLES, defaultRole: "user", adminRoles: ["admin"] }),
       // The plugin's own per-key limit defaults to 10 uses a day; defineRoute limits instead.
@@ -74,6 +123,7 @@ export const createAuth = ({ database, secret, baseURL, kv }: AuthConfig) =>
       nextCookies(),
     ],
   });
+};
 
 /** An auth instance. */
 export type Auth = ReturnType<typeof createAuth>;
@@ -89,6 +139,9 @@ const buildAuth = (): Auth =>
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.APP_URL,
     kv: getKv(),
+    mailer: getMailer(),
+    mailDb: getDb,
+    background: (task) => after(task),
   });
 
 /** Migrate once per process; a failure is forgotten so the next call retries. */

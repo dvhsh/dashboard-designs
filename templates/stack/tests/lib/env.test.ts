@@ -15,7 +15,8 @@ const base = {
   DATABASE_URL: "postgres://u@localhost/app",
   BETTER_AUTH_SECRET: "s".repeat(32),
 };
-const prod = { ...base, NODE_ENV: "production" };
+const mail = { RESEND_API_KEY: "re_test_key", MAIL_FROM: "App <noreply@x.dev>" };
+const prod = { ...base, ...mail, NODE_ENV: "production" };
 
 describe("parseEnv", () => {
   test("parses valid env", () => {
@@ -24,6 +25,7 @@ describe("parseEnv", () => {
       TRUST_REQUEST_ID: false,
       LOG_LEVEL: "info",
       STORAGE_DIR: "./storage",
+      MAIL_DISABLED: false,
     });
   });
 
@@ -50,7 +52,9 @@ describe("parseEnv", () => {
 
   test("Cloudflare needs neither REDIS_URL nor DATABASE_URL", () => {
     const { DATABASE_URL: _, ...rest } = base;
-    expect(() => parseEnv({ ...rest, NODE_ENV: "production" }, "cloudflare")).not.toThrow();
+    expect(() =>
+      parseEnv({ ...rest, ...mail, NODE_ENV: "production" }, "cloudflare"),
+    ).not.toThrow();
     expect(() => parseEnv({ ...rest }, "coolify")).toThrow(/DATABASE_URL: required/);
   });
 
@@ -60,6 +64,7 @@ describe("parseEnv", () => {
       TRUST_REQUEST_ID: false,
       LOG_LEVEL: "info",
       STORAGE_DIR: "./storage",
+      MAIL_DISABLED: false,
     });
   });
 
@@ -89,5 +94,21 @@ describe("LOG_LEVEL", () => {
   test("defaults to info and refuses unknown levels", () => {
     expect(parseEnv(base).LOG_LEVEL).toBe("info");
     expect(() => parseEnv({ ...base, LOG_LEVEL: "loud" })).toThrow(/LOG_LEVEL/);
+  });
+
+  test("a production server needs a mail key unless mail is disabled", () => {
+    const { RESEND_API_KEY: _, ...noKey } = prod;
+    const withRedis = { ...noKey, REDIS_URL: "redis://r:6379" };
+    expect(() => parseEnv(withRedis, "coolify")).toThrow(/RESEND_API_KEY: required in production/);
+    expect(parseEnv({ ...withRedis, MAIL_DISABLED: "true" }, "coolify").MAIL_DISABLED).toBe(true);
+    expect(() =>
+      parseEnv({ ...withRedis, NEXT_PHASE: "phase-production-build" }, "coolify"),
+    ).not.toThrow();
+  });
+
+  test("a mail key needs MAIL_FROM", () => {
+    expect(() => parseEnv({ ...base, RESEND_API_KEY: "re_test_key" })).toThrow(
+      /MAIL_FROM: required when RESEND_API_KEY is set/,
+    );
   });
 });

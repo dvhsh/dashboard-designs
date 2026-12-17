@@ -2,8 +2,8 @@
  * @file forms.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description What the default pages' forms do: sign in, register, change password, rename,
- * list and revoke sessions, list keys. Server actions in src/app call these with real deps.
+ * @description What the default pages' forms do: sign in, register, forgot and reset password,
+ * change password, rename, list and revoke sessions, list keys. Server actions in src/app call these with real deps.
  * @whererun [SERVER]
  */
 
@@ -16,12 +16,17 @@ import { AppError } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
 import { clientIp } from "@/lib/http/client-ip";
 import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
+import { passwordChangedMail } from "@/lib/mail/messages";
+import { sendMail } from "@/lib/mail/send";
+import type { Mailer } from "@/lib/mail/types";
 
 /** What a form shows after a submit. `values` refills the fields that are safe to echo. */
 export type FormState = {
   ok?: boolean;
   /** The account exists but signing in failed: send the user to the sign-in page. */
   signIn?: boolean;
+  /** The account exists and must confirm its email first. */
+  verify?: boolean;
   error?: string;
   fields?: Record<string, string>;
   values?: Record<string, string>;
@@ -33,14 +38,18 @@ export type FormDeps = {
   db: Db;
   headers: Headers;
   limiter?: RateLimiter;
+  /** Sends the password-changed notice. */
+  mailer: Mailer;
 };
 
-/** Sign-in and register attempts per IP per minute. */
+/** Sign-in, register and forgot-password attempts per IP per minute. */
 export const AUTH_FORM_LIMIT: RateLimitRule = { scope: "auth-form", limit: 10, windowSeconds: 60 };
 
 const WRONG = "Wrong email or password.";
 const SLOW_DOWN = "Too many tries. Wait a minute and try again.";
 const ENDED = "Your session ended. Sign in again.";
+const UNVERIFIED = "Confirm your email first. We sent you a new link.";
+const RESET_INVALID = "This reset link has expired or was used. Ask for a new one.";
 
 const email = z.string().trim().toLowerCase().email("Enter an email address.").max(254);
 const password = z
@@ -56,6 +65,8 @@ const passwordSchema = z.object({
   newPassword: password,
 });
 const nameSchema = z.object({ name });
+const forgotSchema = z.object({ email });
+const resetSchema = z.object({ token: z.string().min(1, RESET_INVALID), newPassword: password });
 
 const read = (form: FormData): Record<string, string> =>
   Object.fromEntries(
@@ -67,6 +78,9 @@ const limited = async ({ limiter, headers }: FormDeps): Promise<boolean> =>
 
 const status = (error: unknown): number | undefined =>
   (error as { statusCode?: number }).statusCode;
+
+const code = (error: unknown): string | undefined =>
+  (error as { body?: { code?: string } }).body?.code;
 
 /**
  * Sign in with email and password. The same message for an unknown email and a wrong password.
@@ -83,9 +97,10 @@ export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormSt
     await deps.auth.api.signInEmail({ body: parsed.data, headers: deps.headers });
     return { ok: true };
   } catch (error) {
-    const code = status(error);
-    if (code === 401 || code === 400) return { error: WRONG, values };
-    if (code === 403) return { error: "This account is blocked.", values };
+    const http = status(error);
+    if (http === 401 || http === 400) return { error: WRONG, values };
+    if (http === 403 && code(error) === "EMAIL_NOT_VERIFIED") return { error: UNVERIFIED, values };
+    if (http === 403) return { error: "This account is blocked.", values };
     throw error;
   }
 };
@@ -101,13 +116,18 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
   if (await limited(deps)) return { error: SLOW_DOWN, values };
   const parsed = registerSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  let verify = false;
   try {
-    await registerAccount({ ...parsed.data, token: parsed.data.token || undefined }, deps);
+    ({ verify } = await registerAccount(
+      { ...parsed.data, token: parsed.data.token || undefined },
+      deps,
+    ));
   } catch (error) {
     if (error instanceof AppError && (error.code === "FORBIDDEN" || error.code === "CONFLICT"))
       return { error: error.message, values };
     throw error;
   }
+  if (verify) return { ok: true, verify: true };
   const { email: address, password: secret } = parsed.data;
   try {
     await deps.auth.api.signInEmail({
@@ -122,6 +142,42 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
 };
 
 /**
+ * Ask for a reset link. Always the same answer, whether or not the email has an account; the
+ * send runs after the response, so the timing does not tell either.
+ * @param form `email`.
+ * @param deps Auth, headers and the limiter.
+ */
+export const forgotPasswordForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const raw = read(form);
+  const values = { email: raw.email ?? "" };
+  if (await limited(deps)) return { error: SLOW_DOWN, values };
+  const parsed = forgotSchema.safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  await deps.auth.api.requestPasswordReset({ body: { email: parsed.data.email } });
+  return { ok: true };
+};
+
+/**
+ * Set a new password from a reset link. Every session of the account is signed out.
+ * @param form `token` (from the link) and `newPassword`.
+ * @param deps Auth.
+ */
+export const resetPasswordForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const parsed = resetSchema.safeParse(read(form));
+  if (!parsed.success) {
+    const fields = fieldErrors(parsed.error);
+    return fields.token ? { error: RESET_INVALID } : { fields };
+  }
+  try {
+    await deps.auth.api.resetPassword({ body: parsed.data });
+    return { ok: true };
+  } catch (error) {
+    if (status(error) === 400) return { error: RESET_INVALID };
+    throw error;
+  }
+};
+
+/**
  * Change the signed-in user's password and sign out every other session.
  * @param form `currentPassword` and `newPassword`.
  * @param deps Auth and the request headers (the session cookie).
@@ -130,9 +186,13 @@ export const changePasswordForm = async (form: FormData, deps: FormDeps): Promis
   const parsed = passwordSchema.safeParse(read(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   try {
-    await deps.auth.api.changePassword({
+    const { user } = await deps.auth.api.changePassword({
       body: { ...parsed.data, revokeOtherSessions: true },
       headers: deps.headers,
+    });
+    await sendMail(passwordChangedMail(user.email, deps.auth.options.baseURL as string), {
+      mailer: deps.mailer,
+      db: deps.db,
     });
     return { ok: true };
   } catch (error) {

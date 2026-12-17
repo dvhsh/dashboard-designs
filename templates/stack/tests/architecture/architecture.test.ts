@@ -42,6 +42,7 @@ import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rul
 import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
 import type { Violation } from "./rules/files";
 import { checkNoDashes, checkReachability } from "./rules/governance";
+import { checkMailImports } from "./rules/mail";
 import { checkTestMirror } from "./rules/mirror";
 import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
@@ -130,6 +131,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["thin text", () => checkThinText(root)],
   ["preview image", () => checkPreviewImage(root)],
   ["default pages", () => checkDefaultPages(root)],
+  ["mail imports", () => checkMailImports(root)],
   ["focus ring", () => checkFocusRing(root)],
 ];
 
