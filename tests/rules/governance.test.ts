@@ -7,7 +7,10 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { checkNoDashes } from "../../templates/stack/tests/architecture/rules/governance";
+import {
+  checkNoDashes,
+  checkReachability,
+} from "../../templates/stack/tests/architecture/rules/governance";
 import { project } from "../_helpers/project";
 
 const messages = (vs: { message: string }[]) => vs.map((v) => v.message);
@@ -16,7 +19,8 @@ describe("no-dashes rule", () => {
   test("a dash in JSX text or a string fails, with its line", () => {
     const vs = checkNoDashes(
       project({
-        "src/app/a/page.tsx": "const P = () => (\n  <p>Fast — and cheap</p>\n);",
+        "src/app/a/page.tsx":
+          "const P = () => (\n  <p>Fast — and cheap</p>\n);",
         "src/components/b.tsx": 'export const label = "one – two";',
       }),
     );
@@ -31,5 +35,60 @@ describe("no-dashes rule", () => {
       "src/lib/charts/table.ts": 'export const EMPTY = "x – y";',
     });
     expect(checkNoDashes(root)).toEqual([]);
+  });
+});
+
+const NAV_FILE = (extra = "") => `export const NAV: NavItem[] = [
+  { href: "/overview", label: "Overview" },
+];
+
+export const PARENT_LINKED: Record<string, ParentLink> = {${extra}
+};`;
+
+const page = "const P = () => null;\nexport default P;";
+
+describe("reachability rule", () => {
+  test("the root, nav pages and parent-linked pages pass; groups are stripped", () => {
+    const root = project({
+      "src/constants/nav.ts": NAV_FILE(`
+  "/overview/export": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx" },
+  "/records/[id]": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx", link: "href={\`/records/\${" },`),
+      "src/app/page.tsx": page,
+      "src/app/(dashboard)/overview/page.tsx":
+        'const P = () => <><a href="/overview/export">x</a><a href={`/records/${id}`}>r</a></>;',
+      "src/app/(dashboard)/overview/export/page.tsx": page,
+      "src/app/(dashboard)/records/[id]/page.tsx": page,
+    });
+    expect(checkReachability(root)).toEqual([]);
+  });
+
+  test("an orphan page and a dynamic page with no entry fail", () => {
+    const root = project({
+      "src/constants/nav.ts": NAV_FILE(),
+      "src/app/(dashboard)/overview/page.tsx": page,
+      "src/app/(dashboard)/lost/page.tsx": page,
+      "src/app/(dashboard)/records/[id]/page.tsx": page,
+    });
+    expect(messages(checkReachability(root))).toEqual([
+      expect.stringMatching(/\/lost/),
+      expect.stringMatching(/\/records\/\[id\]/),
+    ]);
+  });
+
+  test("a lost link, a missing file and a stale entry fail", () => {
+    const root = project({
+      "src/constants/nav.ts": NAV_FILE(`
+  "/overview/export": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx" },
+  "/overview/csv": { parent: "/overview", file: "src/app/gone.tsx" },
+  "/old": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx" },`),
+      "src/app/(dashboard)/overview/page.tsx": page,
+      "src/app/(dashboard)/overview/export/page.tsx": page,
+      "src/app/(dashboard)/overview/csv/page.tsx": page,
+    });
+    expect(messages(checkReachability(root))).toEqual([
+      expect.stringMatching(/\/overview\/export.*no link/),
+      expect.stringMatching(/\/overview\/csv.*gone\.tsx/),
+      expect.stringMatching(/\/old.*no page/),
+    ]);
   });
 });
