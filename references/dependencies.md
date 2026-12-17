@@ -23,6 +23,8 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `radix-ui`                  | runtime | Pulled in by shadcn primitives             |
 | `sonner`                    | runtime | Toasts                                     |
 | `motion`                    | runtime | Animation, imported as `motion/react`      |
+| `@tanstack/react-query` | runtime | Client cache: cached data first, cancellation, optimistic updates |
+| `@tanstack/react-virtual` | runtime | Virtualized long lists |
 | `typescript`                | dev     | Types                                      |
 | `tailwindcss`               | dev     | Styles                                     |
 | `@tailwindcss/turbopack` | dev | Tailwind v4 Turbopack loader (create-next-app default) |

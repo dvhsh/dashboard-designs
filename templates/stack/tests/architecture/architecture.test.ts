@@ -40,6 +40,13 @@ import type { Violation } from "./rules/files";
 import { checkTestMirror } from "./rules/mirror";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import {
+  checkEffectFetch,
+  checkFontLoading,
+  checkImgSizes,
+  checkQuerySignal,
+  checkRawImg,
+} from "./rules/performance";
+import {
   checkBoundaryInventory,
   checkLoadingFiles,
   checkMetadata,
@@ -91,6 +98,11 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["motion values", () => checkMotionValues(root)],
   ["motion imports", () => checkMotionImports(root)],
   ["reduced motion", () => checkReducedMotion(root)],
+  ["effect fetch", () => checkEffectFetch(root)],
+  ["raw img", () => checkRawImg(root)],
+  ["query signal", () => checkQuerySignal(root)],
+  ["img sizes", () => checkImgSizes(root)],
+  ["font loading", () => checkFontLoading(root)],
 ];
 
 describe("architecture", () => {
