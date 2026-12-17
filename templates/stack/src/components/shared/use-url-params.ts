@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * @file use-url-params.ts
  * @author {{owner}} (@{{github}})
@@ -7,6 +5,8 @@
  * @description Reads and writes the current route's query string, keeping unrelated keys. The one place list state is written to the URL.
  * @whererun [CLIENT]
  */
+
+"use client";
 
 import {
   type ReadonlyURLSearchParams,
