@@ -18,10 +18,10 @@ export type PwaApp = {
   color: string;
 };
 
-/** This app. The design stage sets the color to the theme's page background. */
+/** This app. The color matches the light theme's page background (`--color-surface-0` in theme.css). */
 export const PWA_APP: PwaApp = {
   name: "{{name}}",
   shortName: "{{name}}".slice(0, 12),
   description: "{{description}}",
-  color: "#0a0a0a",
+  color: "#f9fafb",
 };

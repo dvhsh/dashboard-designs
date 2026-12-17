@@ -47,17 +47,17 @@ Run the steps in this order. Each one names its check.
 
    Keep the scaffold's `packageManager` field (`bun@<installed>`). For a private repo, set `"license": "UNLICENSED"`.
 
-5. **Copy the stack templates** (never overwrites; it stops and lists clashes). The house `biome.json` and `next.config.ts` replace the scaffold's, so remove those first:
+5. **Copy the stack templates** (never overwrites; it stops and lists clashes). The house `biome.json`, `next.config.ts` and `src/app/globals.css` replace the scaffold's, so remove those first:
 
    ```bash
-   rm biome.json next.config.ts
+   rm biome.json next.config.ts src/app/globals.css
    bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/stack" . \
      --name "<name>" --description "<description>" --visibility <public|private> \
      --owner "<owner>" --github <handle>
    mkdir -p docs && cp "${CLAUDE_PLUGIN_ROOT}/references/dependencies.md" docs/dependencies.md
    ```
 
-   This adds `biome.json` (strict house config), `vitest.config.ts` (with the coverage floor), `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/` (`rules/`, `config.ts`, `architecture.test.ts`), `src/lib/env.ts`, the server edge (`src/lib/errors.ts`, `src/lib/kv.ts`, `src/lib/http/` for responses, JSON bodies, cross-site guard, client IP, rate limiter and bearer guard, `src/utils/safe-next.ts`) with their tests, the structural route files (`loading.tsx`, `not-found.tsx`, `global-error.tsx`), `src/components/shared/route-skeleton.tsx`, and `.gitkeep` in `src/constants`.
+   This adds `biome.json` (strict house config), `vitest.config.ts` (with the coverage floor), `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/` (`rules/`, `config.ts`, `architecture.test.ts`), `src/lib/env.ts`, the server edge (`src/lib/errors.ts`, `src/lib/kv.ts`, `src/lib/http/` for responses, JSON bodies, cross-site guard, client IP, rate limiter and bearer guard, `src/utils/safe-next.ts`) with their tests, the structural route files (`loading.tsx`, `not-found.tsx`, `global-error.tsx`), the design tokens (`src/app/globals.css`, `src/app/theme.css`) and shared surfaces (`surface`, `card`, `skeleton`, `card-skeleton`, `route-skeleton` in `src/components/shared/`; rules in the `dashboard-design` skill), a sample `/overview` page, and `.gitkeep` in `src/constants`.
 
    It also adds security and deploy: `next.config.ts` (standalone output, Cache Components, the security headers on every path, `BUILD_VERSION` from `SOURCE_COMMIT`), `src/constants/security-headers.ts` (one static CSP: nonces would break prerendering), the PWA (`src/app/manifest.ts`, `src/app/sw.js/route.ts`, `src/app/icon.svg`, `src/lib/pwa/service-worker.ts`, `src/constants/pwa.ts`, `ServiceWorkerRegister`). Deploy files come with the target in step 6b.
 

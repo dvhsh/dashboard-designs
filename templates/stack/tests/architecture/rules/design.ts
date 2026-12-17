@@ -13,7 +13,8 @@ import { read, sourceFiles, stripComments, type Violation } from "./files";
 const UI = "src/components/ui/";
 const SHARED = "src/components/shared/";
 const THEME = "src/app/theme.css";
-const COLOR_EXEMPT = new Set([THEME, "src/app/manifest.ts"]);
+// The web manifest needs literal colours; they live with the PWA constants.
+const COLOR_EXEMPT = new Set([THEME, "src/app/manifest.ts", "src/constants/pwa.ts"]);
 
 /** Contents of every string literal in a source file (quotes and template literals). */
 const strings = (source: string): string[] =>
