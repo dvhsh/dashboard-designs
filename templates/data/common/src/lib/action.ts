@@ -13,6 +13,7 @@ import type { Actor } from "@/lib/auth/actor";
 import { getAuth } from "@/lib/auth/auth";
 import { can, type Permission } from "@/lib/auth/permissions";
 import { actorFrom } from "@/lib/auth/session";
+import { TOTP_REQUIRED } from "@/constants/auth";
 import { AppError, type AppErrorCode, toErrorBody } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
 import { reportError } from "@/lib/observability/report-error";
@@ -54,6 +55,8 @@ export const action =
       const who = await actor();
       // API keys are for routes: an action is a person at a page.
       if (!who || who.kind === "apiKey") throw new AppError("UNAUTHORIZED");
+      // The TOTP policy wants this account set up first: only /setup-2fa may act for it.
+      if (who.kind === "user" && who.needsTotp) throw new AppError("FORBIDDEN", TOTP_REQUIRED);
       if (permission && !can(who, permission)) throw new AppError("FORBIDDEN");
       const parsed = input.safeParse(raw);
       if (!parsed.success) throw new AppError("VALIDATION", undefined, fieldErrors(parsed.error));

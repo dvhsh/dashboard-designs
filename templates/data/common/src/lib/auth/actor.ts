@@ -11,7 +11,13 @@
  * is what the audit log records.
  */
 export type Actor =
-  | { kind: "user"; id: string; role: string }
+  | {
+      kind: "user";
+      id: string;
+      role: string;
+      /** The TOTP policy wants this account to set up TOTP first: only /setup-2fa lets it in. */
+      needsTotp?: true;
+    }
   | {
       kind: "apiKey";
       id: string;

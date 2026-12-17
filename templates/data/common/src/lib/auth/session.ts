@@ -3,18 +3,29 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Who is calling: session cookie or API key. requireUser throws; requirePageUser redirects.
+ * An account the TOTP policy wants set up gets only /setup-2fa (requireSetupUser).
  * @whererun [SERVER]
  */
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { TOTP_REQUIRED, totpRequired } from "@/constants/auth";
 import type { Actor } from "@/lib/auth/actor";
-import { API_KEY_HEADER, type Auth, getAuth } from "@/lib/auth/auth";
+import { API_KEY_HEADER, type Auth, getAuth, signInMethods } from "@/lib/auth/auth";
 import { AppError } from "@/lib/errors";
 import { safeNext } from "@/utils/safe-next";
 
 /** The admin plugin's fields on a user. */
-type Owner = { role?: string | null; banned?: boolean | null; banExpires?: Date | null };
+type Owner = {
+  role?: string | null;
+  banned?: boolean | null;
+  banExpires?: Date | null;
+  twoFactorEnabled?: boolean | null;
+};
+
+/** The policy wants TOTP on this account and it is not set up yet. */
+const missingTotp = (auth: Auth, user: Owner): boolean =>
+  totpRequired(signInMethods(auth).totp, user.role ?? "user") && !user.twoFactorEnabled;
 
 const isBanned = (user: Owner): boolean =>
   user.banned === true && (!user.banExpires || new Date(user.banExpires) > new Date());
@@ -34,7 +45,8 @@ export const actorFrom = async (requestHeaders: Headers, auth: Auth): Promise<Ac
     const owner = (await (
       await auth.$context
     ).internalAdapter.findUserById(result.key.referenceId)) as Owner | null;
-    if (!owner || isBanned(owner)) return null;
+    // A key cannot set up TOTP: under a required policy it waits for its owner to.
+    if (!owner || isBanned(owner) || missingTotp(auth, owner)) return null;
     return {
       kind: "apiKey",
       id: result.key.id,
@@ -45,7 +57,8 @@ export const actorFrom = async (requestHeaders: Headers, auth: Auth): Promise<Ac
   }
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) return null;
-  return { kind: "user", id: session.user.id, role: session.user.role ?? "user" };
+  const user = { kind: "user", id: session.user.id, role: session.user.role ?? "user" } as const;
+  return missingTotp(auth, session.user) ? { ...user, needsTotp: true } : user;
 };
 
 /** Where requireUser and requirePageUser read the request; injectable for tests. */
@@ -57,15 +70,29 @@ export type SessionDeps = {
 const defaults: SessionDeps = { headers, auth: getAuth };
 
 /**
- * The signed-in user, for server actions and route code.
+ * The signed-in user, even one that must set up TOTP first. Only for /setup-2fa and its actions.
  * @param deps Overrides for tests.
  * @throws AppError UNAUTHORIZED when nobody is signed in.
  */
-export const requireUser = async (
+export const requireSetupUser = async (
   deps: SessionDeps = defaults,
 ): Promise<Extract<Actor, { kind: "user" }>> => {
   const actor = await actorFrom(await deps.headers(), await deps.auth());
   if (actor?.kind !== "user") throw new AppError("UNAUTHORIZED");
+  return actor;
+};
+
+/**
+ * The signed-in user, for server actions and route code.
+ * @param deps Overrides for tests.
+ * @throws AppError UNAUTHORIZED when nobody is signed in; FORBIDDEN (TOTP_REQUIRED) when the
+ * TOTP policy wants the account to set up TOTP first.
+ */
+export const requireUser = async (
+  deps: SessionDeps = defaults,
+): Promise<Extract<Actor, { kind: "user" }>> => {
+  const actor = await requireSetupUser(deps);
+  if (actor.needsTotp) throw new AppError("FORBIDDEN", TOTP_REQUIRED);
   return actor;
 };
 
@@ -83,6 +110,7 @@ export const requirePageUser = async (
   } catch (error) {
     if (error instanceof AppError && error.code === "UNAUTHORIZED")
       redirect(`/sign-in?next=${encodeURIComponent(safeNext(next))}`);
+    if (error instanceof AppError && error.message === TOTP_REQUIRED) redirect("/setup-2fa");
     throw error;
   }
 };

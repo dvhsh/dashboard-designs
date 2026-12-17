@@ -17,6 +17,7 @@ import { admin, magicLink, twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import {
   BACKUP_CODES,
+  totpRequired,
   MAGIC_LINK_TTL_MS,
   REQUIRE_EMAIL_VERIFICATION,
   SIGN_IN,
@@ -246,6 +247,13 @@ export const createAuth = ({
         if (PASSKEY_MANAGED.has(ctx.path)) throw new APIError("NOT_FOUND");
         // Passwords off: no reset mail, and no way to give a passkey-only account a password.
         if (!signIn.password && PASSWORD_PATHS.has(ctx.path)) throw new APIError("NOT_FOUND");
+        // A policy that requires TOTP for this account keeps it on.
+        if (ctx.path === "/two-factor/disable") {
+          const session = await getSessionFromCtx(ctx);
+          const role = (session?.user as { role?: string | null } | undefined)?.role ?? "user";
+          if (session && totpRequired(signIn.totp, role))
+            throw new APIError("FORBIDDEN", { message: "Two-factor is required for this account." });
+        }
         // requireSession is off for enrol tokens, which also drops the plugin's fresh-session
         // check; a signed-in add keeps it, so an old stolen cookie cannot plant a passkey.
         if (ctx.path === "/passkey/generate-register-options") {
