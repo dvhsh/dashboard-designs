@@ -13,6 +13,12 @@ import { API_KEY_HEADER, type Auth, getAuth } from "@/lib/auth/auth";
 import { AppError } from "@/lib/errors";
 import { safeNext } from "@/utils/safe-next";
 
+/** The admin plugin's fields on a user. */
+type Owner = { role?: string | null; banned?: boolean | null; banExpires?: Date | null };
+
+const isBanned = (user: Owner): boolean =>
+  user.banned === true && (!user.banExpires || new Date(user.banExpires) > new Date());
+
 /**
  * The actor behind a request. An `x-api-key` header wins over a cookie; a bad key is no actor
  * at all, never a fall-back to the cookie.
@@ -24,10 +30,16 @@ export const actorFrom = async (requestHeaders: Headers, auth: Auth): Promise<Ac
   if (key) {
     const result = await auth.api.verifyApiKey({ body: { key } });
     if (!result.valid || !result.key) return null;
+    // The plugin never looks at the owner: a banned or deleted owner's keys must stop too.
+    const owner = (await (
+      await auth.$context
+    ).internalAdapter.findUserById(result.key.referenceId)) as Owner | null;
+    if (!owner || isBanned(owner)) return null;
     return {
       kind: "apiKey",
       id: result.key.id,
       userId: result.key.referenceId,
+      role: owner.role ?? "user",
       permissions: result.key.permissions ?? {},
     };
   }

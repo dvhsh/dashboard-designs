@@ -21,6 +21,8 @@ Sits on the 2b-1 data layer. Covers harvest #18 (`action()`), #19 (`defineRoute`
 
 - Auth code is DB-agnostic and tested against better-auth's memory adapter; each variant's adapter test runs `authDatabase` + `migrateAuth` against PGlite or the in-memory replica set.
 - Keys use the header `x-api-key` and prefix `dk_`. Cost if wrong: a rename in two constants.
-- API key permission is the key's list only, checked against its creator at creation, not on every request. Cost if wrong: a demoted user's old keys keep their scope until revoked.
+- Review fixes (one pass, tests first): the api-key plugin's own per-key limit (10 uses a day by default) is off, `defineRoute` limits instead; a key's owner is loaded on every request, so a banned or deleted owner's keys stop, and `can()` requires both the key's permission and the owner's current role.
+- Sign-up stays open (new users get `user`). Invite-only is one line, `disableSignUp: true`, noted in `auth.ts`. Cost if wrong: a public deploy accepts strangers who can make keys with `user` rights only.
+- Deferred minors: better-auth's own `/api-key/create|update|delete` HTTP endpoints bypass the audit log (they cannot grant permissions); API keys may call server actions; `migrateAuth` retries any error once and drops the first.
 - No browser auth client or sign-in page yet; those land with the UI tier.
 - Email verification and password reset need a mailer, which the base does not ship; both stay off.
