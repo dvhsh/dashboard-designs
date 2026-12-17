@@ -10,6 +10,7 @@ import { connectDb } from "@/lib/db/adapter";
 import { COLLECTIONS } from "@/lib/db/collections";
 import type { Db } from "@/lib/db/types";
 import { env } from "@/lib/env";
+import { reportError } from "@/lib/observability/report-error";
 
 const store = globalThis as typeof globalThis & { __db?: Promise<Db> };
 
@@ -17,7 +18,7 @@ const store = globalThis as typeof globalThis & { __db?: Promise<Db> };
 export type GetDbOptions = {
   url?: string;
   connect?: typeof connectDb;
-  /** Index build failures. They never stop start-up. Wire this to the logger. */
+  /** Index build failures. They never stop start-up. Reported at warn by default. */
   onError?: (error: unknown) => void;
 };
 
@@ -28,7 +29,7 @@ export type GetDbOptions = {
 export const getDb = ({
   url = env.DATABASE_URL,
   connect = connectDb,
-  onError = () => {},
+  onError = (error) => reportError("warn", error, { kind: "dbIndex" }),
 }: GetDbOptions = {}): Promise<Db> => {
   store.__db ??= connect(url, COLLECTIONS, onError).catch((error: unknown) => {
     store.__db = undefined;
