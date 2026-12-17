@@ -1,0 +1,86 @@
+/**
+ * @file records-data.test.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Tests the sample records: offset pages, clamping, search, stable sort on ties, and keyset walks.
+ * @whererun [SERVER]
+ */
+
+import { describe, expect, test } from "vitest";
+import { type ListQuery, parseListQuery } from "@/lib/data-views/paging";
+import {
+  listRecords,
+  listRecordsByCursor,
+  RECORD_SORTS,
+  type SampleRecord,
+} from "@/lib/sample/records-data";
+
+const q = (raw: Record<string, string> = {}): ListQuery =>
+  parseListQuery(raw, { sorts: RECORD_SORTS, defaultSort: "createdAt", defaultDir: "desc" });
+const live = () => new AbortController().signal;
+
+describe("listRecords", () => {
+  test("first page of 2,000", () => {
+    const page = listRecords(q(), live());
+    expect(page.rows).toHaveLength(25);
+    expect(page.total).toBe(2000);
+    expect(page.page).toBe(1);
+  });
+  test("a page past the end is clamped to the last page", () => {
+    const page = listRecords(q({ page: "999" }), live());
+    expect(page.page).toBe(80);
+    expect(page.rows.length).toBeGreaterThan(0);
+  });
+  test("q filters titles, case ignored, and the total follows", () => {
+    const page = listRecords(q({ q: "INVOICE" }), live());
+    expect(page.total).toBe(400);
+    for (const r of page.rows) expect(r.title.toLowerCase()).toContain("invoice");
+  });
+  test("no matches is an empty first page", () => {
+    expect(listRecords(q({ q: "zzz", page: "3" }), live())).toMatchObject({ rows: [], total: 0, page: 1 });
+  });
+  test("ties sort by id, so pages never overlap", () => {
+    const a = listRecords(q({ sort: "amount", dir: "asc" }), live()).rows;
+    const b = listRecords(q({ sort: "amount", dir: "asc", page: "2" }), live()).rows;
+    const ids = new Set(a.map((r) => r.id));
+    for (const r of b) expect(ids.has(r.id)).toBe(false);
+    expect(a[0].amount).toBe(a[1].amount);
+    expect(a[0].id < a[1].id).toBe(true);
+  });
+  test("aborted signal throws", () => {
+    const c = new AbortController();
+    c.abort();
+    expect(() => listRecords(q(), c.signal)).toThrow();
+  });
+});
+
+describe("listRecordsByCursor", () => {
+  test("walking next visits every row once, across ties", () => {
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    let pages = 0;
+    do {
+      const raw: Record<string, string> = { sort: "amount", size: "100" };
+      if (cursor) raw.cursor = cursor;
+      const page = listRecordsByCursor(q(raw), live());
+      for (const r of page.rows as SampleRecord[]) {
+        expect(seen.has(r.id)).toBe(false);
+        seen.add(r.id);
+      }
+      cursor = page.nextCursor;
+      pages++;
+    } while (cursor && pages < 100);
+    expect(seen.size).toBe(2000);
+  });
+  test("before from page 2 returns page 1", () => {
+    const one = listRecordsByCursor(q({ sort: "amount" }), live());
+    expect(one.prevCursor).toBeNull();
+    const two = listRecordsByCursor(q({ sort: "amount", cursor: one.nextCursor ?? "" }), live());
+    const back = listRecordsByCursor(q({ sort: "amount", before: two.prevCursor ?? "" }), live());
+    expect(back.rows.map((r) => r.id)).toEqual(one.rows.map((r) => r.id));
+  });
+  test("a bad cursor gives the first page", () => {
+    const first = listRecordsByCursor(q(), live());
+    expect(listRecordsByCursor(q({ cursor: "%%%" }), live()).rows).toEqual(first.rows);
+  });
+});

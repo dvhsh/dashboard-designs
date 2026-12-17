@@ -1,0 +1,80 @@
+/**
+ * @file records-data.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Sample records for the records list. A data tier replaces listRecords with a database query that takes the same ListQuery and AbortSignal (SKILL.md shows Postgres, Mongo and D1).
+ * @whererun [SERVER]
+ */
+
+import { type Cursor, type CursorPage, decodeCursor, encodeCursor, type ListQuery, type OffsetPage } from "@/lib/data-views/paging";
+import type { SampleRecord } from "@/lib/query/records";
+
+export { RECORD_SORTS, type SampleRecord } from "@/lib/query/records";
+
+const KINDS = ["Invoice", "Deploy", "Report", "Ticket", "Alert"];
+const START = Date.UTC(2026, 0, 1);
+const HOUR = 3_600_000;
+
+/** 2,000 rows. Amounts repeat every 50 rows, so sorting by amount has ties. */
+const ROWS: SampleRecord[] = Array.from({ length: 2000 }, (_, i) => ({
+  id: `rec-${String(i).padStart(4, "0")}`,
+  title: `${KINDS[i % KINDS.length]} record ${i}`,
+  kind: KINDS[i % KINDS.length],
+  amount: ((i * 37) % 50) * 10,
+  createdAt: new Date(START + i * HOUR).toISOString(),
+}));
+
+const valueOf = (row: SampleRecord, sort: string): string | number =>
+  sort === "amount" ? row.amount : sort === "title" ? row.title : row.createdAt;
+
+/** Compares by sort value, then id, both in `dir`: a total order, so keyset pages never skip ties. */
+const compareKey = (a: Cursor, b: Cursor, dir: ListQuery["dir"]): number => {
+  const order = a.v < b.v ? -1 : a.v > b.v ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return dir === "asc" ? order : -order;
+};
+
+const keyOf = (row: SampleRecord, sort: string): Cursor => ({ v: valueOf(row, sort), id: row.id });
+
+const matching = (query: ListQuery, signal: AbortSignal): SampleRecord[] => {
+  signal.throwIfAborted();
+  const needle = query.q.toLowerCase();
+  const rows = needle ? ROWS.filter((r) => r.title.toLowerCase().includes(needle)) : [...ROWS];
+  return rows.sort((a, b) => compareKey(keyOf(a, query.sort), keyOf(b, query.sort), query.dir));
+};
+
+/**
+ * One offset page. A page past the end is clamped to the last page.
+ * @param signal Stops the read: throws `signal.reason` once aborted.
+ */
+export const listRecords = (query: ListQuery, signal: AbortSignal): OffsetPage<SampleRecord> => {
+  const rows = matching(query, signal);
+  const last = Math.max(1, Math.ceil(rows.length / query.size));
+  const page = Math.min(query.page, last);
+  const from = (page - 1) * query.size;
+  return { rows: rows.slice(from, from + query.size), total: rows.length, page, size: query.size };
+};
+
+/**
+ * One keyset page: after `cursor`, or before `before`. A bad cursor reads the first page.
+ * @param signal Stops the read: throws `signal.reason` once aborted.
+ */
+export const listRecordsByCursor = (query: ListQuery, signal: AbortSignal): CursorPage<SampleRecord> => {
+  const rows = matching(query, signal);
+  const after = decodeCursor(query.cursor);
+  const before = after ? null : decodeCursor(query.before);
+  let start = 0;
+  if (after) start = rows.findIndex((r) => compareKey(keyOf(r, query.sort), after, query.dir) > 0);
+  else if (before) {
+    const end = rows.findIndex((r) => compareKey(keyOf(r, query.sort), before, query.dir) >= 0);
+    start = Math.max(0, (end === -1 ? rows.length : end) - query.size);
+  }
+  if (start === -1) start = rows.length;
+  const page = rows.slice(start, start + query.size);
+  const firstRow = page[0];
+  const lastRow = page.at(-1);
+  return {
+    rows: page,
+    nextCursor: lastRow && start + query.size < rows.length ? encodeCursor(keyOf(lastRow, query.sort)) : null,
+    prevCursor: firstRow && start > 0 ? encodeCursor(keyOf(firstRow, query.sort)) : null,
+  };
+};
