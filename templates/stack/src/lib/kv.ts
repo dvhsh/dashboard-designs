@@ -1,0 +1,107 @@
+/**
+ * @file kv.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Short-lived key-value store: Redis in production, memory in dev and tests.
+ * @whererun [SERVER]
+ */
+
+import { createClient } from "redis";
+import { env } from "@/lib/env";
+
+/** The one Redis seam. Rate limits and misc keys go through this; never import redis elsewhere. */
+export type Kv = {
+  get: (key: string) => Promise<string | null>;
+  set: (key: string, value: string, ttlSeconds?: number) => Promise<void>;
+  del: (key: string) => Promise<void>;
+  /** Add `by` to a counter and return the new value. The TTL is set only when the key is new. */
+  incrBy: (key: string, by: number, ttlSeconds: number) => Promise<number>;
+  ping: () => Promise<void>;
+};
+
+type Entry = { value: string; expiresAt: number };
+
+/**
+ * In-process store with TTLs. Not shared between instances: dev and tests only.
+ * @param now Clock in ms, injectable for tests.
+ * @param maxEntries Oldest keys are dropped past this.
+ */
+export const memoryKv = (now: () => number = Date.now, maxEntries = 10_000): Kv => {
+  const map = new Map<string, Entry>();
+  const live = (key: string): Entry | undefined => {
+    const entry = map.get(key);
+    if (entry && entry.expiresAt <= now()) map.delete(key);
+    return map.get(key);
+  };
+  const put = (key: string, value: string, ttlSeconds?: number) => {
+    map.delete(key);
+    map.set(key, {
+      value,
+      expiresAt: ttlSeconds ? now() + ttlSeconds * 1000 : Number.POSITIVE_INFINITY,
+    });
+    if (map.size > maxEntries) map.delete(map.keys().next().value as string);
+  };
+  return {
+    get: async (key) => live(key)?.value ?? null,
+    set: async (key, value, ttlSeconds) => put(key, value, ttlSeconds),
+    del: async (key) => {
+      map.delete(key);
+    },
+    incrBy: async (key, by, ttlSeconds) => {
+      const entry = live(key);
+      const next = Number(entry?.value ?? 0) + by;
+      if (entry) entry.value = String(next);
+      else put(key, String(next), ttlSeconds);
+      return next;
+    },
+    ping: async () => {},
+  };
+};
+
+/** A node-redis client. */
+export type RedisClient = ReturnType<typeof createClient>;
+
+/**
+ * Kv on Redis. Connects on first use; INCRBY and EXPIRE NX run in one MULTI.
+ * @param client An unconnected node-redis client.
+ */
+export const redisKv = (client: RedisClient): Kv => {
+  let ready: Promise<unknown> | undefined;
+  const conn = async (): Promise<RedisClient> => {
+    ready ??= client.isOpen ? Promise.resolve() : client.connect();
+    await ready;
+    return client;
+  };
+  return {
+    get: async (key) => (await conn()).get(key),
+    set: async (key, value, ttlSeconds) => {
+      const c = await conn();
+      await (ttlSeconds ? c.set(key, value, { EX: ttlSeconds }) : c.set(key, value));
+    },
+    del: async (key) => {
+      await (await conn()).del(key);
+    },
+    incrBy: async (key, by, ttlSeconds) => {
+      const [count] = await (await conn())
+        .multi()
+        .incrBy(key, by)
+        .expire(key, ttlSeconds, "NX")
+        .exec();
+      return Number(count);
+    },
+    ping: async () => {
+      await (await conn()).ping();
+    },
+  };
+};
+
+const globalKv = globalThis as typeof globalThis & { __kv?: Kv };
+
+/**
+ * The app's Kv: one per process, kept across dev hot reloads.
+ * @param url Redis URL. Defaults to env.REDIS_URL; memory when unset (never in production, env enforces it).
+ */
+export const getKv = (url: string | undefined = env.REDIS_URL): Kv => {
+  globalKv.__kv ??= url ? redisKv(createClient({ url })) : memoryKv();
+  return globalKv.__kv;
+};

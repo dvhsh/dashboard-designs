@@ -39,7 +39,7 @@ Run the steps in this order. Each one names its check.
 4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
 
    ```bash
-   bun add next@latest react@latest react-dom@latest zod@latest
+   bun add next@latest react@latest react-dom@latest zod@latest redis@latest
    bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
      @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest
    bunx biome migrate --write
@@ -57,7 +57,7 @@ Run the steps in this order. Each one names its check.
    mkdir -p docs && cp "${CLAUDE_PLUGIN_ROOT}/references/dependencies.md" docs/dependencies.md
    ```
 
-   This adds `biome.json` (strict house config), `vitest.config.ts` (with the coverage floor), `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/` (`rules/`, `config.ts`, `architecture.test.ts`), `src/lib/env.ts`, the structural route files (`loading.tsx`, `not-found.tsx`, `global-error.tsx`), `src/components/shared/route-skeleton.tsx`, and `.gitkeep` in `src/constants`, `src/utils`.
+   This adds `biome.json` (strict house config), `vitest.config.ts` (with the coverage floor), `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/` (`rules/`, `config.ts`, `architecture.test.ts`), `src/lib/env.ts`, the server edge (`src/lib/errors.ts`, `src/lib/kv.ts`, `src/lib/http/` for responses, JSON bodies, cross-site guard, client IP, rate limiter and bearer guard, `src/utils/safe-next.ts`) with their tests, the structural route files (`loading.tsx`, `not-found.tsx`, `global-error.tsx`), `src/components/shared/route-skeleton.tsx`, and `.gitkeep` in `src/constants`.
 
    Allowlists live in `tests/architecture/config.ts`. Never add an entry to get a check green: fix the code. An entry needs a reason a reviewer would accept.
 

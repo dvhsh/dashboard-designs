@@ -2,23 +2,51 @@
  * @file env.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Env parsing accepts valid config and names every bad key.
+ * @description Env parsing: valid config, every bad key named, production-only keys, the build-time skip.
  * @whererun [SERVER]
  */
 
 import { describe, expect, test } from "vitest";
 import { parseEnv } from "@/lib/env";
 
+const base = { NODE_ENV: "test", APP_URL: "http://localhost:3000" };
+const prod = { ...base, NODE_ENV: "production" };
+
 describe("parseEnv", () => {
   test("parses valid env", () => {
-    expect(
-      parseEnv({ NODE_ENV: "test", APP_URL: "http://localhost:3000" }),
-    ).toEqual({ NODE_ENV: "test", APP_URL: "http://localhost:3000" });
+    expect(parseEnv(base)).toEqual(base);
   });
 
   test("throws naming every bad key", () => {
     expect(() => parseEnv({ NODE_ENV: "x" })).toThrow(
       /NODE_ENV[\s\S]*APP_URL|APP_URL[\s\S]*NODE_ENV/,
     );
+  });
+
+  test("blank values count as missing", () => {
+    expect(() => parseEnv({ ...base, APP_URL: "  " })).toThrow(/APP_URL/);
+  });
+
+  test("production servers need REDIS_URL", () => {
+    expect(() => parseEnv(prod)).toThrow(/REDIS_URL: required in production/);
+    expect(parseEnv({ ...prod, REDIS_URL: "redis://r:6379" }).REDIS_URL).toBe("redis://r:6379");
+  });
+
+  test("next build does not need production-only keys", () => {
+    expect(parseEnv({ ...prod, NEXT_PHASE: "phase-production-build" })).toEqual(prod);
+  });
+
+  test("short CRON_SECRET is refused", () => {
+    expect(() => parseEnv({ ...base, CRON_SECRET: "short" })).toThrow(/CRON_SECRET/);
+  });
+
+  test("SKIP_ENV_VALIDATION fills placeholders during build", () => {
+    expect(
+      parseEnv({ SKIP_ENV_VALIDATION: "true", NEXT_PHASE: "phase-production-build" }).APP_URL,
+    ).toBe("http://localhost:3000");
+  });
+
+  test("SKIP_ENV_VALIDATION is refused on a production server", () => {
+    expect(() => parseEnv({ ...prod, SKIP_ENV_VALIDATION: "true" })).toThrow(/production server/);
   });
 });
