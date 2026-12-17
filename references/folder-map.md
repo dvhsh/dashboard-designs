@@ -24,3 +24,7 @@ Tests live in top-level `tests/`, mirroring `src/`. `src/lib/env.ts` is tested b
 ## Import direction
 
 `app` may import anything. `components` may import `lib`, `constants`, `utils`, `hooks`, `types`. `lib` never imports from `app` or `components`. `utils` and `constants` import nothing from the app.
+
+## Route props
+
+Declare layout and page props locally (`Readonly<{ children: React.ReactNode }>`, a local `PageProps` interface). Next's generated global `LayoutProps` and `PageProps` do not resolve under TypeScript 7.
