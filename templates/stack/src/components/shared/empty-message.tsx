@@ -2,30 +2,63 @@
  * @file empty-message.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The message an empty list shows: what is missing and the next thing to do.
- * @whererun [SHARED]
+ * @description The message an empty place shows. Its kind says why it is empty, and the type
+ *   requires the way out: first-run names the action, no-matches clears, error retries.
+ * @whererun [CLIENT]
  */
 
+"use client";
+
 import type { ReactNode } from "react";
+import { Press } from "@/components/shared/motion/press";
+
+type Base = {
+  /** What is missing, in one line. */
+  title: ReactNode;
+  /** Why, or what fills it. */
+  body?: ReactNode;
+};
+
+/** Why it is empty, and what the user can do. */
+export type EmptyMessageProps = Base &
+  (
+    | { kind?: "none" | "cleared" }
+    | { kind: "first-run"; action: ReactNode }
+    | { kind: "no-matches"; onClear: () => void }
+    | { kind: "error"; onRetry: () => void }
+  );
+
+const BUTTON = "rounded-2 border px-3 py-2 text-sm";
+
+const actionOf = (props: EmptyMessageProps): ReactNode => {
+  switch (props.kind) {
+    case "first-run":
+      return props.action;
+    case "no-matches":
+      return (
+        <Press className={BUTTON} onClick={props.onClear}>
+          Clear filters
+        </Press>
+      );
+    case "error":
+      return (
+        <Press className={BUTTON} onClick={props.onRetry}>
+          Try again
+        </Press>
+      );
+    default:
+      return null;
+  }
+};
 
 /**
  * A centred empty message.
- * @param props.title What is missing, in one line.
- * @param props.body Why, or what fills it.
- * @param props.action The next step, usually a button.
+ * @param props See EmptyMessageProps.
  */
-export const EmptyMessage = ({
-  title,
-  body,
-  action,
-}: {
-  title: ReactNode;
-  body?: ReactNode;
-  action?: ReactNode;
-}) => (
+export const EmptyMessage = (props: EmptyMessageProps) => (
   <div className="flex flex-col items-center gap-3 px-5 py-7 text-center">
-    <p className="text-base font-medium">{title}</p>
-    {body && <p className="text-muted-fg text-sm">{body}</p>}
-    {action}
+    <p className="text-base font-medium">{props.title}</p>
+    {props.body && <p className="text-muted-fg text-sm">{props.body}</p>}
+    {actionOf(props)}
   </div>
 );

@@ -102,13 +102,10 @@ export const DataTable = <T,>({
   const fallback = filtered ? (
     (noMatches ?? (
       <EmptyMessage
+        kind="no-matches"
         title="No matches"
         body="Nothing matches these filters."
-        action={
-          <Press className="rounded-2 border px-3 py-2 text-sm" onClick={clearFilters}>
-            Clear filters
-          </Press>
-        }
+        onClear={clearFilters}
       />
     ))
   ) : typeof empty === "string" ? (
