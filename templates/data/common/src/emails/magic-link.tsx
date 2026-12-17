@@ -24,8 +24,8 @@ export const MagicLinkEmail = ({ url, minutes }: { url: string; minutes: number 
     <Text style={mailText.body}>Someone asked to sign in to the account for this email.</Text>
     <EmailAction href={url} label="Sign in" />
     <Text style={mailText.muted}>
-      The link works once, for {minutes} minutes. If you did not ask, ignore this email: nobody
-      can sign in without it.
+      The link works once, for {minutes} minutes. If you did not ask, ignore this email: nobody can
+      sign in without it.
     </Text>
   </EmailLayout>
 );

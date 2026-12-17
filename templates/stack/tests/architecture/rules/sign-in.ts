@@ -31,10 +31,16 @@ export const checkSignInMethods = (root: string): Violation[] => {
   const on = (key: string) => new RegExp(`\\b${key}\\s*:\\s*(true|"[a-z]+")`).test(body);
   const found: Violation[] = [];
   if (!["password", "passkey", "magicLink"].some(on))
-    found.push(violation("sign-in-methods", FILE, "every way in is off in SIGN_IN: nobody can sign in"));
+    found.push(
+      violation("sign-in-methods", FILE, "every way in is off in SIGN_IN: nobody can sign in"),
+    );
   if (on("totp") && !on("password"))
     found.push(
-      violation("sign-in-methods", FILE, "totp needs password on: better-auth enables TOTP with a password"),
+      violation(
+        "sign-in-methods",
+        FILE,
+        "totp needs password on: better-auth enables TOTP with a password",
+      ),
     );
   return found;
 };

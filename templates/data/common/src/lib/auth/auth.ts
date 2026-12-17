@@ -17,12 +17,12 @@ import { admin, magicLink, twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import {
   BACKUP_CODES,
-  totpRequired,
   MAGIC_LINK_TTL_MS,
   REQUIRE_EMAIL_VERIFICATION,
   SIGN_IN,
   type SignInMethods,
   TRUST_DEVICE_DAYS,
+  totpRequired,
 } from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
@@ -252,7 +252,9 @@ export const createAuth = ({
           const session = await getSessionFromCtx(ctx);
           const role = (session?.user as { role?: string | null } | undefined)?.role ?? "user";
           if (session && totpRequired(signIn.totp, role))
-            throw new APIError("FORBIDDEN", { message: "Two-factor is required for this account." });
+            throw new APIError("FORBIDDEN", {
+              message: "Two-factor is required for this account.",
+            });
         }
         // requireSession is off for enrol tokens, which also drops the plugin's fresh-session
         // check; a signed-in add keeps it, so an old stolen cookie cannot plant a passkey.

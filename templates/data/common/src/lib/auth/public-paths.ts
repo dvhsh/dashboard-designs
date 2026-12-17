@@ -17,6 +17,8 @@ export const PUBLIC_PATHS: readonly string[] = [
   // Passkey recovery: the visitor lost their way in.
   "/lost-passkey",
   "/add-passkey",
+  // The two-factor code comes before the session exists.
+  "/verify-2fa",
   // Invite links: the visitor has no account yet.
   "/invite",
   // defineRoute authenticates every route itself, and API-key callers send no cookie.

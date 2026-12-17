@@ -15,9 +15,9 @@ import type { Auth } from "@/lib/auth/auth";
 import { issueEnrolment } from "@/lib/auth/passkeys";
 import { auditLog } from "@/lib/db/collections/audit-log";
 import type { Db } from "@/lib/db/types";
+import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
-import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
 
 const on: SignInMethods = { password: true, passkey: true, magicLink: true, totp: "optional" };
 
@@ -146,7 +146,9 @@ const codeFor = (uri: string): Promise<string> => {
 /** Sign up, turn TOTP on and confirm it; returns the backup codes. */
 const withTotp = async (auth: Auth) => {
   const { headers, userId } = await signUp(auth, "t@x.dev");
-  const enabled = (await (await call(auth, "/two-factor/enable", headers, { password: PASSWORD })).json()) as {
+  const enabled = (await (
+    await call(auth, "/two-factor/enable", headers, { password: PASSWORD })
+  ).json()) as {
     totpURI: string;
     backupCodes: string[];
   };
@@ -171,21 +173,31 @@ describe("two-factor", () => {
   test("answers 404 while totp is off", async () => {
     const { auth } = await withDb({ ...on, totp: false });
     const { headers } = await signUp(auth, "a@x.dev");
-    expect((await call(auth, "/two-factor/enable", headers, { password: PASSWORD })).status).toBe(404);
+    expect((await call(auth, "/two-factor/enable", headers, { password: PASSWORD })).status).toBe(
+      404,
+    );
   });
 
   test("enable gives an otpauth URI and turns on only after a code is confirmed", async () => {
     const { auth, db } = await withDb();
     const { headers, userId } = await signUp(auth, "t@x.dev");
     const res = await call(auth, "/two-factor/enable", headers, { password: PASSWORD });
-    const { totpURI, backupCodes } = (await res.json()) as { totpURI: string; backupCodes: string[] };
+    const { totpURI, backupCodes } = (await res.json()) as {
+      totpURI: string;
+      backupCodes: string[];
+    };
     expect(totpURI).toMatch(/^otpauth:\/\/totp\//);
     expect(backupCodes).toHaveLength(10);
     const ctx = await auth.$context;
-    expect((await ctx.internalAdapter.findUserById(userId))?.twoFactorEnabled).toBeFalsy();
-    const ok = await call(auth, "/two-factor/verify-totp", headers, { code: await codeFor(totpURI) });
+    const enabled = async () =>
+      ((await ctx.internalAdapter.findUserById(userId)) as { twoFactorEnabled?: boolean } | null)
+        ?.twoFactorEnabled;
+    expect(await enabled()).toBeFalsy();
+    const ok = await call(auth, "/two-factor/verify-totp", headers, {
+      code: await codeFor(totpURI),
+    });
     expect(ok.status).toBe(200);
-    expect((await ctx.internalAdapter.findUserById(userId))?.twoFactorEnabled).toBe(true);
+    expect(await enabled()).toBe(true);
     const page = await db.repo(auditLog).findMany({});
     expect(page.items.map((e) => e.action)).toContain("2fa.enable");
   });
@@ -203,13 +215,23 @@ describe("two-factor", () => {
   test("a backup code works once", async () => {
     const { auth } = await withDb();
     const { backupCodes } = await withTotp(auth);
-    const first = await call(auth, "/two-factor/verify-backup-code", cookieOf(await signInPassword(auth)), {
-      code: backupCodes[0],
-    });
+    const first = await call(
+      auth,
+      "/two-factor/verify-backup-code",
+      cookieOf(await signInPassword(auth)),
+      {
+        code: backupCodes[0],
+      },
+    );
     expect(first.status).toBe(200);
-    const again = await call(auth, "/two-factor/verify-backup-code", cookieOf(await signInPassword(auth)), {
-      code: backupCodes[0],
-    });
+    const again = await call(
+      auth,
+      "/two-factor/verify-backup-code",
+      cookieOf(await signInPassword(auth)),
+      {
+        code: backupCodes[0],
+      },
+    );
     expect(again.status).toBeGreaterThanOrEqual(400);
   });
 });
@@ -217,7 +239,10 @@ describe("two-factor", () => {
 describe("magic links", () => {
   /** Ask for a link server-side (as magicLinkForm does) and return its verify URL. */
   const linkFor = async (auth: Auth, mailer: MemoryMailer, email: string): Promise<string> => {
-    await auth.api.signInMagicLink({ body: { email, callbackURL: "/overview" }, headers: new Headers() });
+    await auth.api.signInMagicLink({
+      body: { email, callbackURL: "/overview" },
+      headers: new Headers(),
+    });
     const url = /http:\/\/localhost:3000\/api\/auth\/magic-link\/verify\?\S+/.exec(
       mailer.sent.at(-1)?.text ?? "",
     )?.[0];
@@ -233,7 +258,9 @@ describe("magic links", () => {
 
   test("answer 404 while magic links are off", async () => {
     const { auth } = await magic({ ...on, magicLink: false });
-    expect((await call(auth, "/sign-in/magic-link", new Headers(), { email: "a@x.dev" })).status).toBe(404);
+    expect(
+      (await call(auth, "/sign-in/magic-link", new Headers(), { email: "a@x.dev" })).status,
+    ).toBe(404);
     const verify = await auth.handler(
       new Request("http://localhost:3000/api/auth/magic-link/verify?token=x"),
     );

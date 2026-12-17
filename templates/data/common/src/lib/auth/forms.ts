@@ -32,6 +32,12 @@ export type FormState = {
   verify?: boolean;
   /** Passwords off: the one-time token the browser registers the first passkey with. */
   enrol?: string;
+  /** Signed in with a password; TOTP is on, so the code comes next (/verify-2fa). */
+  twoFactor?: boolean;
+  /** TOTP setup: the otpauth:// URI for the QR code. */
+  totpURI?: string;
+  /** Backup codes, shown once. */
+  backupCodes?: string[];
   error?: string;
   fields?: Record<string, string>;
   values?: Record<string, string>;
@@ -78,6 +84,11 @@ const passwordSchema = z.object({
   newPassword: password,
 });
 const nameSchema = z.object({ name });
+const currentSchema = z.object({ password: z.string().min(1, "Enter your password.") });
+const codeSchema = z.object({
+  code: z.string().trim().min(6, "Enter the code.").max(32),
+  trust: z.string().optional(),
+});
 const forgotSchema = z.object({ email });
 const resetSchema = z.object({ token: z.string().min(1, RESET_INVALID), newPassword: password });
 
@@ -113,7 +124,10 @@ export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormSt
   const parsed = signInSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   try {
-    await deps.auth.api.signInEmail({ body: parsed.data, headers: deps.headers });
+    const signedIn = await deps.auth.api.signInEmail({ body: parsed.data, headers: deps.headers });
+    // TOTP on: no session yet, only the two_factor cookie; the code comes next.
+    if ("twoFactorRedirect" in signedIn && signedIn.twoFactorRedirect)
+      return { ok: true, twoFactor: true };
     return { ok: true };
   } catch (error) {
     const http = status(error);
@@ -264,6 +278,110 @@ export const magicLinkForm = async (form: FormData, deps: FormDeps): Promise<For
   await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
   return { ok: true };
 };
+
+const NOT_YOURS = { fields: { password: "That is not your password." } };
+const BAD_CODE = "That code did not work.";
+
+/** Runs a password-checked two-factor call; a wrong password is a field error, not a throw. */
+const withPassword = async (
+  form: FormData,
+  run: (password: string) => Promise<FormState>,
+): Promise<FormState> => {
+  const parsed = currentSchema.safeParse(read(form));
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  try {
+    return await run(parsed.data.password);
+  } catch (error) {
+    if (status(error) === 400 || code(error) === "INVALID_PASSWORD") return NOT_YOURS;
+    if (status(error) === 401) return { error: ENDED };
+    if (status(error) === 403) return { error: (error as Error).message };
+    throw error;
+  }
+};
+
+/**
+ * Start TOTP setup: a new secret and backup codes. TOTP stays off until confirmTotpForm.
+ * @param form `password`.
+ * @param deps Auth and the request headers.
+ */
+export const enableTotpForm = async (form: FormData, deps: FormDeps): Promise<FormState> =>
+  withPassword(form, async (password) => {
+    const made = await deps.auth.api.enableTwoFactor({
+      body: { password, method: "totp" },
+      headers: deps.headers,
+    });
+    if (made.method !== "totp") throw new Error("two-factor enable did not start TOTP");
+    return { ok: true, totpURI: made.totpURI, backupCodes: made.backupCodes };
+  });
+
+/**
+ * Finish TOTP setup with a code from the app. Starts a new session (cookie set by nextCookies).
+ * @param form `code`.
+ * @param deps Auth and the request headers.
+ */
+export const confirmTotpForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const parsed = codeSchema.safeParse(read(form));
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  try {
+    await deps.auth.api.verifyTOTP({ body: { code: parsed.data.code }, headers: deps.headers });
+    return { ok: true };
+  } catch (error) {
+    if (status(error) === 401 && code(error) !== "INVALID_CODE") return { error: ENDED };
+    if (status(error) === 400 || status(error) === 401) return { fields: { code: BAD_CODE } };
+    throw error;
+  }
+};
+
+/**
+ * Answer the sign-in challenge with a 6-digit code or a backup code. `trust` skips the challenge
+ * on this device for TRUST_DEVICE_DAYS.
+ * @param form `code` and `trust`.
+ * @param deps Auth, headers (with the two_factor cookie) and the limiter.
+ */
+export const verifyTotpForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  if (await limited(deps)) return { error: SLOW_DOWN };
+  const parsed = codeSchema.safeParse(read(form));
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  const body = { code: parsed.data.code, trustDevice: parsed.data.trust === "on" };
+  try {
+    if (/^\d{6}$/.test(parsed.data.code))
+      await deps.auth.api.verifyTOTP({ body, headers: deps.headers });
+    else await deps.auth.api.verifyBackupCode({ body, headers: deps.headers });
+    return { ok: true };
+  } catch (error) {
+    const http = status(error);
+    if (http === 400 || http === 401) return { fields: { code: BAD_CODE } };
+    throw error;
+  }
+};
+
+/**
+ * Turn TOTP off. Refused while the TOTP policy requires it for this account.
+ * @param form `password`.
+ * @param deps Auth and the request headers.
+ */
+export const disableTotpForm = async (form: FormData, deps: FormDeps): Promise<FormState> =>
+  withPassword(form, async (password) => {
+    await deps.auth.api.disableTwoFactor({ body: { password }, headers: deps.headers });
+    return { ok: true };
+  });
+
+/**
+ * New backup codes; the old ones stop working.
+ * @param form `password`.
+ * @param deps Auth and the request headers.
+ */
+export const regenerateBackupCodesForm = async (
+  form: FormData,
+  deps: FormDeps,
+): Promise<FormState> =>
+  withPassword(form, async (password) => {
+    const made = await deps.auth.api.generateBackupCodes({
+      body: { password },
+      headers: deps.headers,
+    });
+    return { ok: true, backupCodes: made.backupCodes };
+  });
 
 /**
  * Set a new password from a reset link. Every session of the account is signed out.

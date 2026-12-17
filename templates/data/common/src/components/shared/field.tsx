@@ -14,8 +14,9 @@ import { Label } from "@/components/ui/label";
 export type FieldProps = ComponentProps<"input"> & { name: string; label: string; error?: string };
 
 /** One form field. The error is announced with the field and marks it invalid. */
-export const Field = ({ name, label, error, ...props }: FieldProps) => {
-  const id = `field-${name}`;
+export const Field = ({ name, label, error, id: given, ...props }: FieldProps) => {
+  // Two forms on one page may share a field name; give one of them its own id.
+  const id = given ?? `field-${name}`;
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
