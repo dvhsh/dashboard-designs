@@ -34,21 +34,27 @@ describe("sign-in-methods rule", () => {
   test("a magic link alone is a way in", () => {
     expect(
       checkSignInMethods(
-        with_('{ password: false, passkey: false, magicLink: true, totp: false }'),
+        with_(
+          "{ password: false, passkey: false, magicLink: true, totp: false }",
+        ),
       ),
     ).toEqual([]);
   });
 
   test("totp is not a way in", () => {
     const found = checkSignInMethods(
-      with_('{ password: false, passkey: false, magicLink: false, totp: "required" }'),
+      with_(
+        '{ password: false, passkey: false, magicLink: false, totp: "required" }',
+      ),
     );
     expect(found.map((v) => v.rule)).toContain("sign-in-methods");
   });
 
   test("totp with passwords off fails", () => {
     const found = checkSignInMethods(
-      with_('{ password: false, passkey: true, magicLink: false, totp: "optional" }'),
+      with_(
+        '{ password: false, passkey: true, magicLink: false, totp: "optional" }',
+      ),
     );
     expect(found.map((v) => v.message).join()).toMatch(/password/);
   });
@@ -56,7 +62,9 @@ describe("sign-in-methods rule", () => {
   test("totp with passwords on passes", () => {
     expect(
       checkSignInMethods(
-        with_('{ password: true, passkey: false, magicLink: false, totp: "admins" }'),
+        with_(
+          '{ password: true, passkey: false, magicLink: false, totp: "admins" }',
+        ),
       ),
     ).toEqual([]);
   });
