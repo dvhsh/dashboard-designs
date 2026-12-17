@@ -88,3 +88,11 @@ Exact column set of the sample, skeleton row count, check regexes, page window w
 ## Verification
 
 Plugin check; the four generated apps: typecheck, lint, tests, `next build` (pg) and OpenNext build (d1). One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: the records client table and its server prefetch live in `src/components/records/` (route files may not declare components); jsdom tests sit under `tests/components/` and the pager tests split per component (test mirror); `SampleRecord`, `RECORD_SORTS` and `RECORDS_LIST` live in `src/lib/query/records.ts` so the client never imports the 2,000-row sample; stacked cell captions use a `cell-label` utility in `theme.css`; an empty or no-matches list replaces the whole table through the motion `EmptyState`; `table-labels` matches `header:` anywhere on a line.
+
+Fixed after review, each with a test that failed first: the search box follows the URL, so Clear filters, Back and Forward change it without the box writing its old text back; a new search pushes one history entry and refining it replaces that entry; `DataTable` takes the parsed `sort` and `dir`, so the default sort shows as active and its first click flips the right way; a page past the end rewrites `?page=` to the clamped page; pager links are labelled ("Previous page", "Page 3"); a cursor whose value has the wrong type for the sort reads the first page.
+
+No deferred minors.
