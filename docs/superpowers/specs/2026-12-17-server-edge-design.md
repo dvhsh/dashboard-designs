@@ -21,4 +21,5 @@ Approved 2026-12-17: Tier 2 split into 2a (request edge, no database) and 2b (da
 
 - Redis client is `redis` (node-redis), already approved, not Bun's built-in `RedisClient`: `next dev` and `next start` run on Node unless started with `bun --bun`, so `import "bun"` would break.
 - No logger yet (Tier 3): failure hooks are callbacks (`onError`) so the logger wires in later without changing callers.
-- Verified in a generated app: lint, typecheck, 73 tests, coverage floor, build, and `redisKv` against a live Redis.
+- Review fixes: `safeNext` rechecks the normalised path (`/.//evil.com`); bodies are read as a stream and cancelled past the cap; `clientIp` uses X-Real-IP, else the last X-Forwarded-For entry; a failed Redis connect is retried; the Redis client gets an `error` listener (`getKv(url, onError)`) so an outage cannot crash Node. `EXPIRE NX` needs Redis 7+.
+- Verified in a generated app: lint, typecheck, 79 tests, coverage floor, build, and `redisKv` against a live Redis.

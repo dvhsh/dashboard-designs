@@ -24,6 +24,9 @@ describe("safeNext", () => {
     "/\tevil",
     "javascript:alert(1)",
     "orgs",
+    "/.//evil.com",
+    "/a/..//evil.com",
+    "/./\\evil.com",
   ])("refuses %s", (next) => {
     expect(safeNext(next)).toBe("/");
   });

@@ -16,6 +16,28 @@ export const MAX_BODY_BYTES = 16_384;
 export type ParsedBody<T> = { ok: true; data: T } | { ok: false; response: Response };
 
 /**
+ * Read a body as text, stopping as soon as it passes the cap (chunked bodies have no length).
+ * @param request Incoming request.
+ * @param maxBytes Byte cap.
+ * @returns The text, or null when too large.
+ */
+const readCapped = async (request: Request, maxBytes: number): Promise<string | null> => {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let part = await reader.read(); !part.done; part = await reader.read()) {
+    size += part.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(part.value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+};
+
+/**
  * Read and validate a JSON body without trusting Content-Length.
  * @param request Incoming request.
  * @param schema Body schema.
@@ -32,9 +54,8 @@ export const parseJsonBody = async <T extends z.ZodType>(
     return { ok: false, response: jsonError("UNSUPPORTED_MEDIA") };
   if (Number(request.headers.get("content-length") ?? 0) > maxBytes)
     return { ok: false, response: jsonError("TOO_LARGE") };
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > maxBytes)
-    return { ok: false, response: jsonError("TOO_LARGE") };
+  const text = await readCapped(request, maxBytes);
+  if (text === null) return { ok: false, response: jsonError("TOO_LARGE") };
   let body: unknown;
   try {
     body = JSON.parse(text);

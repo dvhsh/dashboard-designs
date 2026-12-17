@@ -19,5 +19,8 @@ export const safeNext = (next: string | null | undefined): string => {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
   if (/[\u0000-\u001f\u007f]/.test(next)) return "/";
   const url = URL.parse(next, BASE);
-  return url?.origin === BASE ? url.pathname + url.search + url.hash : "/";
+  if (url?.origin !== BASE) return "/";
+  const path = url.pathname + url.search + url.hash;
+  // Dot segments can collapse "/.//host" into "//host": check the normalised result too.
+  return path.startsWith("//") || path.startsWith("/\\") ? "/" : path;
 };

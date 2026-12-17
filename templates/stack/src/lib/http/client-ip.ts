@@ -7,12 +7,14 @@
  */
 
 /**
- * The caller's IP, as set by the reverse proxy in front of the app.
- * Only safe behind a proxy that overwrites X-Forwarded-For; never key authorization on it.
+ * The caller's IP, as seen by the reverse proxy in front of the app.
+ * Uses X-Real-IP, else the last X-Forwarded-For entry (the one the proxy appended; earlier
+ * entries are client-supplied). Behind more than one proxy, set X-Real-IP at the edge.
+ * Never key authorization on it.
  * @param headers Request headers.
  * @returns The IP, or "unknown" (all unknown callers share one bucket).
  */
 export const clientIp = (headers: Headers): string =>
-  headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
   headers.get("x-real-ip")?.trim() ||
+  headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
   "unknown";
