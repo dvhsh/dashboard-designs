@@ -23,8 +23,10 @@ describe("auth-client-imports rule", () => {
   test("any other file importing them fails", () => {
     const found = checkAuthClientImports(
       project({
-        "src/components/auth/a.tsx": 'import { createAuthClient } from "better-auth/client";\n',
-        "src/components/auth/b.tsx": 'import { passkeyClient } from "@better-auth/passkey/client";\n',
+        "src/components/auth/a.tsx":
+          'import { createAuthClient } from "better-auth/client";\n',
+        "src/components/auth/b.tsx":
+          'import { passkeyClient } from "@better-auth/passkey/client";\n',
         "src/app/c.tsx": 'const x = await import("better-auth/react");\n',
       }),
     );
@@ -38,7 +40,9 @@ describe("auth-client-imports rule", () => {
   test("server imports of better-auth pass", () => {
     expect(
       checkAuthClientImports(
-        project({ "src/lib/auth/auth.ts": 'import { betterAuth } from "better-auth";\n' }),
+        project({
+          "src/lib/auth/auth.ts": 'import { betterAuth } from "better-auth";\n',
+        }),
       ),
     ).toEqual([]);
   });
