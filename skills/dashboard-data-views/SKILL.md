@@ -1,6 +1,6 @@
 ---
 name: dashboard-data-views
-description: Use when adding or reviewing a list, table, filter, sort, search box or pager in a dashboard-designs app - anything that shows many records - or when a filter is lost on reload, a link opens the wrong page, a table flashes empty between pages, digits jitter, or an empty table gives no way out. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-polish and dashboard-pages. Triggers on "table", "data table", "list page", "pagination", "pager", "next page", "cursor", "offset", "sort", "filter", "search params", "query string", "empty state", "no results", "tabular-nums".
+description: Use when adding or reviewing a list, table, filter, sort, search box or pager in a dashboard-designs app - anything that shows many records - or when a filter is lost on reload, a link opens the wrong page, a table flashes empty between pages, digits jitter, or an empty table gives no way out. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-polish, dashboard-pages and dashboard-email. Triggers on "table", "data table", "list page", "pagination", "pager", "next page", "cursor", "offset", "sort", "filter", "search params", "query string", "empty state", "no results", "tabular-nums".
 ---
 
 # Dashboard data views
