@@ -14,7 +14,9 @@ describe("sample search", () => {
   test("matches case-insensitively and caps the results", () => {
     const all = searchSample("item", new AbortController().signal);
     expect(all).toHaveLength(SEARCH_RESULT_LIMIT);
-    expect(searchSample("ITEM 7", new AbortController().signal).every((r) => /item 7/i.test(r.title))).toBe(true);
+    expect(
+      searchSample("ITEM 7", new AbortController().signal).every((r) => /item 7/i.test(r.title)),
+    ).toBe(true);
     expect(searchSample("zzz-none", new AbortController().signal)).toEqual([]);
   });
 
