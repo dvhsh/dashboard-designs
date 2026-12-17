@@ -16,6 +16,7 @@ import {
   forgotPasswordForm,
   listKeys,
   listSessions,
+  lostPasskeyForm,
   registerForm,
   renameForm,
   resetPasswordForm,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/auth/forms";
 import { createInvite } from "@/lib/auth/invites";
 import { createServiceKey } from "@/lib/auth/keys";
+import { resolveEnrolment } from "@/lib/auth/passkeys";
 import type { Db } from "@/lib/db/types";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { memoryKv } from "@/lib/kv";
@@ -406,5 +408,37 @@ describe("review fixes", () => {
       expect(state.error).toMatch(/Confirm your email first/);
     }
     expect(mailer.sent.filter((m) => m.to === "bo@x.dev")).toHaveLength(3);
+  });
+});
+
+describe("lostPasskeyForm", () => {
+  const passkeyDeps = (): FormDeps => ({
+    ...deps,
+    auth: testAuth({ mailer, signIn: { password: false, passkey: true }, mailDb: async () => db }),
+  });
+
+  test("an account gets an add-a-passkey link that resolves to it; an unknown email gets nothing", async () => {
+    const d = passkeyDeps();
+    const { user } = await d.auth.api.createUser({
+      body: { name: "A", email: "a@x.dev", role: "user" },
+    });
+    expect(await lostPasskeyForm(form({ email: "A@x.dev" }), d)).toEqual({ ok: true });
+    expect(await lostPasskeyForm(form({ email: "nobody@x.dev" }), d)).toEqual({ ok: true });
+    expect(mailer.sent.map((m) => m.to)).toEqual(["a@x.dev"]);
+    const token = /add-passkey\?token=([\w%-]+)/.exec(mailer.sent[0]?.text ?? "")?.[1] ?? "";
+    expect((await resolveEnrolment(decodeURIComponent(token), { db, auth: d.auth })).id).toBe(
+      user.id,
+    );
+  });
+
+  test("mails one address at most 3 times an hour, and never answers early", async () => {
+    const d = { ...passkeyDeps(), limiter: createRateLimiter({ kv: memoryKv() }) };
+    await d.auth.api.createUser({ body: { name: "A", email: "a@x.dev", role: "user" } });
+    for (let i = 0; i < 5; i++)
+      expect(await lostPasskeyForm(form({ email: "a@x.dev" }), d)).toEqual({ ok: true });
+    expect(mailer.sent).toHaveLength(3);
+    const started = Date.now();
+    await lostPasskeyForm(form({ email: "nobody@x.dev" }), { ...d, minResponseMs: 60 });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(55);
   });
 });
