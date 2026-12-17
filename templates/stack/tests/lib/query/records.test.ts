@@ -8,7 +8,13 @@
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { parseListQuery } from "@/lib/data-views/paging";
-import { fetchRecords, RECORDS_LIST, recordsSearch } from "@/lib/query/records";
+import {
+  deleteRecordRequest,
+  fetchRecords,
+  RECORDS_LIST,
+  recordsSearch,
+  resetRecordsRequest,
+} from "@/lib/query/records";
 
 describe("recordsSearch", () => {
   test("defaults are left out", () => {
@@ -34,5 +40,27 @@ describe("fetchRecords", () => {
     const signal = new AbortController().signal;
     expect(await fetchRecords(parseListQuery({ q: "a" }, RECORDS_LIST), signal)).toEqual(page);
     expect(fetchMock).toHaveBeenCalledWith("/api/records?q=a", { signal });
+  });
+});
+
+describe("deleteRecordRequest and resetRecordsRequest", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("send DELETE and POST to the record routes", async () => {
+    const f = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", f);
+    await deleteRecordRequest("rec-0001");
+    await resetRecordsRequest();
+    expect(f).toHaveBeenNthCalledWith(1, "/api/records/rec-0001", { method: "DELETE" });
+    expect(f).toHaveBeenNthCalledWith(2, "/api/records/reset", { method: "POST" });
+  });
+
+  test("a failed answer throws", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 500 })),
+    );
+    await expect(deleteRecordRequest("x")).rejects.toThrow();
+    await expect(resetRecordsRequest()).rejects.toThrow();
   });
 });

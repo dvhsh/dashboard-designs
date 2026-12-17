@@ -9,9 +9,11 @@
 import { describe, expect, test } from "vitest";
 import { encodeCursor, type ListQuery, parseListQuery } from "@/lib/data-views/paging";
 import {
+  deleteRecord,
   listRecords,
   listRecordsByCursor,
   RECORD_SORTS,
+  resetRecords,
   type SampleRecord,
 } from "@/lib/sample/records-data";
 
@@ -93,5 +95,21 @@ describe("listRecordsByCursor", () => {
   test("a bad cursor gives the first page", () => {
     const first = listRecordsByCursor(q(), live());
     expect(listRecordsByCursor(q({ cursor: "%%%" }), live()).rows).toEqual(first.rows);
+  });
+});
+
+describe("deleteRecord and resetRecords", () => {
+  test("delete removes the row and lowers the total; reset brings it back", () => {
+    expect(deleteRecord("rec-0000")).toBe(true);
+    expect(deleteRecord("rec-0000")).toBe(false);
+    const after = listRecords(q({ q: "record 0", sort: "title", dir: "asc" }), live());
+    expect(after.rows.map((r) => r.id)).not.toContain("rec-0000");
+    expect(listRecords(q(), live()).total).toBe(1999);
+    resetRecords();
+    expect(listRecords(q(), live()).total).toBe(2000);
+  });
+
+  test("an unknown id is false", () => {
+    expect(deleteRecord("nope")).toBe(false);
   });
 });
