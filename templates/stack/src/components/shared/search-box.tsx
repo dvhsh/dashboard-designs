@@ -11,6 +11,8 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { queryKeys } from "@/lib/query/keys";
 import { fetchSearch } from "@/lib/query/search";
 import { useDebouncedValue } from "./use-debounced-value";
@@ -28,17 +30,9 @@ export const SearchBox = () => {
   });
   return (
     <div className="flex flex-col gap-3" aria-busy={isFetching}>
-      <label htmlFor={id} className="text-sm text-muted-fg">
-        Search
-      </label>
-      <input
-        id={id}
-        type="search"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="rounded-2 border bg-surface-1 px-3 py-2 text-base"
-      />
-      {q && data?.length === 0 && <p className="text-sm text-muted-fg">No results</p>}
+      <Label htmlFor={id}>Search</Label>
+      <Input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} />
+      {q && data?.length === 0 && <p className="text-muted-fg text-sm">No results</p>}
       {data && data.length > 0 && (
         <ul aria-label="Search results" className="flex flex-col">
           {data.map((item) => (

@@ -10,6 +10,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { OverviewStats } from "@/components/shared/overview-stats";
+import { Prefetched } from "@/components/shared/prefetched";
+import { queryKeys } from "@/lib/query/keys";
+import { listActivity } from "@/lib/sample/activity-data";
 import { Activity } from "./activity";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -29,7 +32,11 @@ const OverviewPage = () => (
     >
       <OverviewStats />
     </Suspense>
-    <Activity />
+    <Suspense fallback={<CardSkeleton />}>
+      <Prefetched queries={[{ queryKey: queryKeys.activity(), queryFn: listActivity }]}>
+        <Activity />
+      </Prefetched>
+    </Suspense>
   </main>
 );
 
