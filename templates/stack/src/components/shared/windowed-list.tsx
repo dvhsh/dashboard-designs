@@ -22,7 +22,7 @@ export type ListProps<T> = {
   renderItem: (item: T) => ReactNode;
   /** Accessible name of the list. */
   label: string;
-  /** Classes for the scroll box, e.g. its height. */
+  /** Classes for the scroll box, e.g. its height; `max-h-screen` when absent. */
   className?: string;
 };
 
@@ -51,7 +51,7 @@ export const WindowedList = <T,>({
     getItemKey: (i) => getKey(items[i] as T),
   });
   return (
-    <div ref={scroller} className={`max-h-screen overflow-y-auto ${className}`}>
+    <div ref={scroller} className={`overflow-y-auto ${className}`}>
       <ul aria-label={label} className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((row) => (
           <li

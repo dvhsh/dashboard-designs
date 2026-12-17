@@ -89,4 +89,39 @@ describe("SearchBox", () => {
     expect(error).not.toHaveBeenCalled();
     r.unmount();
   });
+
+  test("clearing the box clears the results", async () => {
+    stubFetch();
+    const r = mount();
+    await type(r.input, "inv");
+    await wait(300);
+    await act(async () => pending[0]?.resolve(["inv result"]));
+    await wait(0);
+    expect(r.container.textContent).toContain("inv result");
+    await type(r.input, "");
+    await wait(300);
+    expect(r.container.textContent).not.toContain("inv result");
+    r.unmount();
+  });
+
+  test("announces the result count and shows a failed search", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 500 })),
+    );
+    const r = mount();
+    await type(r.input, "x");
+    await wait(300);
+    await wait(50);
+    expect(r.container.querySelector('[role="alert"]')?.textContent).toContain("Search failed");
+    r.unmount();
+    stubFetch();
+    const r2 = mount();
+    await type(r2.input, "y");
+    await wait(300);
+    await act(async () => pending[0]?.resolve(["y1", "y2"]));
+    await wait(0);
+    expect(r2.container.querySelector('[aria-live="polite"]')?.textContent).toBe("2 results");
+    r2.unmount();
+  });
 });

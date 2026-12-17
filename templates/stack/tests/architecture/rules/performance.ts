@@ -66,6 +66,13 @@ export const checkRawImg = (root: string): Violation[] =>
     .filter((file) => /<img[\s/>]/.test(bare(read(root, file))))
     .map((file) => violation("raw-img", file, "raw <img>: use <Img> from @/components/shared/img"));
 
+/** True when the function reads `signal`, or forwards its whole context: `(ctx) => get(ctx)`. */
+const usesSignal = (fn: string): boolean => {
+  if (/\bsignal\b/.test(fn)) return true;
+  const ctx = /^(?:async\s*)?\(?\s*([\w$]+)\s*\)?\s*=>/.exec(fn)?.[1];
+  return ctx !== undefined && new RegExp(`[(,]\\s*${ctx}\\s*[,)]`).test(fn.slice(fn.indexOf("=>")));
+};
+
 /**
  * An inline `queryFn` passes its `signal` on, so a replaced or unmounted query cancels its
  * request. A function passed by name (a server prefetch) is not checked.
@@ -79,7 +86,7 @@ export const checkQuerySignal = (root: string): Violation[] =>
         const start = (m.index as number) + m[0].length;
         return text.slice(start, expressionEnd(text, start)).trim();
       })
-      .filter((fn) => /^(?:async\b|\(|function\b|[\w$]+\s*=>)/.test(fn) && !/\bsignal\b/.test(fn))
+      .filter((fn) => /^(?:async\b|\(|function\b|[\w$]+\s*=>)/.test(fn) && !usesSignal(fn))
       .map(() =>
         violation("query-signal", file, "queryFn ignores its signal: pass ({ signal }) to fetch"),
       );
@@ -107,7 +114,10 @@ const imgTags = (text: string): string[] =>
 export const checkImgSizes = (root: string): Violation[] =>
   sourceFiles(root, "src", /\.tsx$/).flatMap((file) =>
     imgTags(bare(read(root, file)))
-      .filter((attrs) => /(?:^|\s)fill(?=[\s/=]|$)/.test(attrs) && !/\bsizes\s*=/.test(attrs))
+      .filter(
+        (attrs) =>
+          /(?:^|\s)fill(?=[\s/]|$|=\{\s*true\s*\})/.test(attrs) && !/\bsizes\s*=/.test(attrs),
+      )
       .map(() => violation("img-sizes", file, '<Img fill> needs sizes, e.g. sizes="100vw"')),
   );
 
@@ -118,10 +128,13 @@ export const checkImgSizes = (root: string): Violation[] =>
  */
 export const checkFontLoading = (root: string): Violation[] =>
   sourceFiles(root, "src", /\.(tsx?|css)$/).flatMap((file) => {
-    const text = read(root, file);
-    const css = file.endsWith(".css") && /@font-face\b/.test(text);
+    const raw = read(root, file);
+    const css = file.endsWith(".css");
+    // Comments never count; in TS the host only counts inside code and strings.
+    const text = css ? raw.replace(/\/\*[\s\S]*?\*\//g, "") : stripComments(raw);
+    const face = css && /@font-face\b/.test(text);
     const google = /fonts\.(?:googleapis|gstatic)\.com/.test(text);
-    return css || google
+    return face || google
       ? [violation("font-loading", file, "load fonts with next/font in src/app/fonts.ts")]
       : [];
   });

@@ -45,13 +45,13 @@ export const Activity = () => {
   const archiveWrite = useMutation({
     mutationFn: archiveEvent,
     onMutate: (id: string) => optimisticRemove<Event>(client, key, (e) => e.id === id),
-    onError: (_error, _id, context) => restore(client, key, context?.previous),
+    onError: (_error, _id, removal) => restore(client, key, removal),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const archive = useUndoableRemoval<Event>({
     getId: (e) => e.id,
-    onCommit: (e) => archiveWrite.mutate(e.id),
+    onCommit: (e) => archiveWrite.mutateAsync(e.id),
   });
   const shown = events.filter((e) => !archive.isPending(e) && (tab === "all" || e.kind === tab));
   const pending = events.filter(archive.isPending);
@@ -73,6 +73,7 @@ export const Activity = () => {
         {pending.length > 0 && (
           <Press
             onClick={() => {
+              archiveWrite.reset();
               for (const e of pending) archive.undo(e);
             }}
             className="concentric bg-secondary text-secondary-fg px-3 py-1 text-sm"

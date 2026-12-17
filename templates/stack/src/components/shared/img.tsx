@@ -9,6 +9,7 @@
  */
 
 import Image, { type ImageProps } from "next/image";
+import { placeholderFor } from "@/utils/image-placeholder";
 
 type ImgProps = Omit<ImageProps, "fill" | "sizes"> &
   (
@@ -20,15 +21,15 @@ type ImgProps = Omit<ImageProps, "fill" | "sizes"> &
   );
 
 /**
- * next/image with blur by default: static imports blur from their own data, remote images
- * when given `blurDataURL`, others render without a placeholder.
+ * next/image with blur whenever blur data exists: raster static imports, or remote images given
+ * `blurDataURL`. Others (SVG, GIF, remote without a preview) render without a placeholder.
  * @param props next/image props; `fill` requires `sizes`.
  */
 export const Img = ({ placeholder, blurDataURL, src, ...props }: ImgProps) => (
   <Image
     src={src}
     blurDataURL={blurDataURL}
-    placeholder={placeholder ?? (typeof src === "object" || blurDataURL ? "blur" : "empty")}
+    placeholder={placeholder ?? placeholderFor(src, blurDataURL)}
     {...props}
   />
 );

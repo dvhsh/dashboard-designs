@@ -65,3 +65,11 @@ Query key shape, sample search data, Cloudflare loader URL format, exact check r
 ## Verification
 
 Plugin check; the four generated apps: typecheck, lint, tests, `next build` (pg) and OpenNext build (d1). One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: `Prefetched` lives in `src/components/shared/`; `useDebouncedValue` next to its user in `shared/` (jsdom tests run only under `tests/components`); reads go through GET routes (`/api/activity`, `/api/search`) and writes through a server action, because Next runs server actions one at a time; the template gained `ui/input.tsx` and `ui/label.tsx` (raw form elements are allowed only in `ui/`); `VirtualList` splits out `WindowedList`; the Cloudflare image loader lives in the Cloudflare target, so pgcf gets it too. Builds caught two bugs that unit tests could not: `Prefetched` and `/api/activity` read time during prerender or were frozen at build, so both call `connection()`. The sample `getStats` stays plain: Cloudflare turns Cache Components off and `"use cache"` fails its build, so SKILL.md shows the directive for Coolify only.
+
+Fixed after review, each with a test that failed first: pointer-down activation is mouse-only (a finger may be starting a scroll), and a click with no pointerdown before it still fires; the undo window keeps a row hidden until its write settles, so it no longer flashes back; a failed archive restores only its own rows; clearing the search clears its results; search announces its count and shows failures; the loader serves originals under `next dev`; `<Img>` blurs only when blur data exists (not SVG or GIF imports); the checks accept a forwarded query context and `fill={false}` and ignore comments; `getQueryClient` is request-scoped with React `cache()`; the archive alert clears on undo; a caller's scroll-box height replaces the default.
+
+No deferred minors.

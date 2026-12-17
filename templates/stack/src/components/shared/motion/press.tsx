@@ -3,15 +3,16 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Button press: a pressed control scales down on a snappy spring and springs back, interrupted mid-press if released.
- *   With activateOn="pointerdown" it acts the moment the pointer goes down, about 100 ms before a
- *   click would; use that only for instant, reversible UI such as tabs, toggles and menus.
+ *   With activateOn="pointerdown" a mouse press acts the moment the button goes down, about 100 ms
+ *   before a click would; touch, pen and keyboard keep click. Only for instant, reversible UI such
+ *   as tabs, toggles and menus.
  * @whererun [CLIENT]
  */
 
 "use client";
 
 import { type HTMLMotionProps, motion } from "motion/react";
-import type { MouseEvent, PointerEvent } from "react";
+import { type MouseEvent, type PointerEvent, useRef } from "react";
 import { PRESS_SCALE, SPRING_SNAPPY } from "@/constants/motion";
 
 type PressProps = HTMLMotionProps<"button"> & {
@@ -32,14 +33,20 @@ export const Press = ({
   ...props
 }: PressProps) => {
   const early = activateOn === "pointerdown";
+  // Set when a mouse press already acted, so the click that follows it is skipped.
+  const acted = useRef(false);
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     onPointerDown?.(event);
-    if (!early || event.button !== 0 || props.disabled) return;
+    // Mouse only: a finger landing may be the start of a scroll, so touch and pen wait for the tap.
+    if (!early || event.pointerType !== "mouse" || event.button !== 0 || props.disabled) return;
+    acted.current = true;
     onClick?.(event as unknown as MouseEvent<HTMLButtonElement>);
   };
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    // detail 0 is a keyboard or programmatic click; pointer clicks already acted on pointerdown.
-    if (early && event.detail !== 0) return;
+    if (acted.current) {
+      acted.current = false;
+      return;
+    }
     onClick?.(event);
   };
   return (
