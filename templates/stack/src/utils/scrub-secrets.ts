@@ -6,11 +6,7 @@
  * @whererun [SHARED]
  */
 
-import {
-  REDACT_CENSOR,
-  SECRET_FIELD_NAMES,
-  SECRET_PARAM_EXTRAS,
-} from "@/constants/observability";
+import { REDACT_CENSOR, SECRET_FIELD_NAMES, SECRET_PARAM_EXTRAS } from "@/constants/observability";
 
 const FIELDS = SECRET_FIELD_NAMES.join("|");
 const PARAMS = [...SECRET_FIELD_NAMES, ...SECRET_PARAM_EXTRAS].join("|");

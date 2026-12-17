@@ -70,3 +70,12 @@ describe("toStatements", () => {
     expect(toStatements(list)).toEqual({ audit: ["read"], apiKey: ["read", "revoke"] });
   });
 });
+
+describe("metrics:read", () => {
+  test("admins and admin-made keys with it read metrics; users never", () => {
+    expect(can(user("admin"), "metrics:read")).toBe(true);
+    expect(can(user("user"), "metrics:read")).toBe(false);
+    expect(can(key({ metrics: ["read"] }), "metrics:read")).toBe(true);
+    expect(can(key({ metrics: ["read"] }, "user"), "metrics:read")).toBe(false);
+  });
+});

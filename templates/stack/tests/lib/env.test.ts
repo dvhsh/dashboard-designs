@@ -42,7 +42,10 @@ describe("parseEnv", () => {
   });
 
   test("next build does not need production-only keys", () => {
-    expect(parseEnv({ ...prod, NEXT_PHASE: "phase-production-build" })).toEqual({ ...prod, LOG_LEVEL: "info" });
+    expect(parseEnv({ ...prod, NEXT_PHASE: "phase-production-build" })).toEqual({
+      ...prod,
+      LOG_LEVEL: "info",
+    });
   });
 
   test("short CRON_SECRET is refused", () => {

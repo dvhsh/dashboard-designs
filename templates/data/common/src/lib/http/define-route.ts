@@ -17,8 +17,12 @@ import { MAX_BODY_BYTES, parseJsonBody } from "@/lib/http/body";
 import { clientIp } from "@/lib/http/client-ip";
 import { refuseCrossSite } from "@/lib/http/cross-site";
 import { createRateLimiter, type RateLimiter, type RateLimitRule } from "@/lib/http/rate-limit";
-import { errorResponse, noStore } from "@/lib/http/respond";
+import { errorResponse, noStore, withHeaders } from "@/lib/http/respond";
 import { getKv } from "@/lib/kv";
+import { logger } from "@/lib/observability/logger";
+import { type Metrics, metrics } from "@/lib/observability/metrics";
+import { reportError } from "@/lib/observability/report-error";
+import { newRequestId, REQUEST_ID_HEADER } from "@/lib/observability/request-id";
 
 /**
  * Who may call: anyone, a signed-in user (cookie), an API key, or either.
@@ -29,6 +33,8 @@ export type RouteAuth = "public" | "user" | "key" | "any";
 /** A route's rules. */
 export type RouteOptions<S extends z.ZodType | undefined> = {
   auth: RouteAuth;
+  /** Metrics and error label, e.g. "projects.list". Never the raw path: ids would explode it. */
+  name?: string;
   permission?: Permission;
   /** Counted per actor, or per client IP when nobody is signed in. */
   limit?: RateLimitRule;
@@ -43,6 +49,10 @@ export type RouteContext<B> = {
   actor: Actor | null;
   body: B;
   params: Record<string, string | string[]>;
+  /** Echoed in the x-request-id response header. */
+  requestId: string;
+  /** A child logger bound to the request id and route name. */
+  log: typeof logger;
 };
 
 /** What defineRoute talks to; the defaults are the app's. Injectable for tests. */
@@ -50,6 +60,10 @@ export type RouteDeps = {
   appUrl: string;
   actor: (request: Request) => Promise<Actor | null>;
   limiter: () => RateLimiter;
+  /** Error sink for unexpected throws. Defaults to reportError. */
+  report?: typeof reportError;
+  /** Request metrics. Defaults to the process registry. */
+  metrics?: Pick<Metrics, "recordRequest">;
 };
 
 let limiter: RateLimiter | undefined;
@@ -58,7 +72,11 @@ const defaults: RouteDeps = {
   appUrl: env.APP_URL,
   actor: async (request) => actorFrom(request.headers, await getAuth()),
   limiter: () => {
-    limiter ??= createRateLimiter({ kv: getKv() });
+    limiter ??= createRateLimiter({
+      kv: getKv(),
+      onError: (error, rule) =>
+        reportError("warn", error, { kind: "rateLimit", scope: rule.scope }),
+    });
     return limiter;
   },
 };
@@ -75,51 +93,68 @@ const allowed = (mode: RouteAuth, actor: Actor | null): boolean => {
 /**
  * Build a route handler. Order: cross-site (unsafe methods without a key), actor (401),
  * permission (403), rate limit (429), body (415/413/400), handler. Errors go through
- * errorResponse and every response is no-store. A handler may return a Response or JSON.
+ * errorResponse and every response is no-store and carries x-request-id. Throws other than
+ * AppError are reported with the request id. Every request is counted under `name`.
+ * A handler may return a Response or JSON.
  * @param options Auth mode, permission, limit and body schema.
  * @param handler The work.
  * @param deps Overrides for tests.
  */
-export const defineRoute =
-  <S extends z.ZodType | undefined = undefined>(
-    options: RouteOptions<S>,
-    handler: (
-      context: RouteContext<S extends z.ZodType ? z.output<S> : undefined>,
-    ) => Promise<Response | unknown>,
-    deps: RouteDeps = defaults,
-  ) =>
-  async (
+export const defineRoute = <S extends z.ZodType | undefined = undefined>(
+  options: RouteOptions<S>,
+  handler: (
+    context: RouteContext<S extends z.ZodType ? z.output<S> : undefined>,
+  ) => Promise<Response | unknown>,
+  deps: RouteDeps = defaults,
+) => {
+  const run = async (
+    request: Request,
+    segment: { params?: Promise<Record<string, string | string[]>> } | undefined,
+    requestId: string,
+    route: string,
+  ): Promise<Response> => {
+    if (!SAFE_METHODS.has(request.method) && !request.headers.has(API_KEY_HEADER)) {
+      const refused = refuseCrossSite(request, deps.appUrl);
+      if (refused) return refused;
+    }
+    const actor = options.auth === "public" ? null : await deps.actor(request);
+    if (!allowed(options.auth, actor)) throw new AppError("UNAUTHORIZED");
+    if (options.permission && !can(actor, options.permission)) throw new AppError("FORBIDDEN");
+    if (options.limit) {
+      const over = await deps
+        .limiter()
+        .refuseOverLimit(options.limit, actor?.id ?? clientIp(request.headers));
+      if (over) return over;
+    }
+    let body: unknown;
+    if (options.body) {
+      const parsed = await parseJsonBody(request, options.body, options.maxBytes ?? MAX_BODY_BYTES);
+      if (!parsed.ok) return parsed.response;
+      body = parsed.data;
+    }
+    const params = (await segment?.params) ?? {};
+    const log = logger.child({ requestId, route });
+    const result = await handler({ request, actor, body: body as never, params, requestId, log });
+    return result instanceof Response ? result : Response.json(result);
+  };
+  return async (
     request: Request,
     segment?: { params?: Promise<Record<string, string | string[]>> },
   ): Promise<Response> => {
-    try {
-      if (!SAFE_METHODS.has(request.method) && !request.headers.has(API_KEY_HEADER)) {
-        const refused = refuseCrossSite(request, deps.appUrl);
-        if (refused) return noStore(refused);
-      }
-      const actor = options.auth === "public" ? null : await deps.actor(request);
-      if (!allowed(options.auth, actor)) throw new AppError("UNAUTHORIZED");
-      if (options.permission && !can(actor, options.permission)) throw new AppError("FORBIDDEN");
-      if (options.limit) {
-        const over = await deps
-          .limiter()
-          .refuseOverLimit(options.limit, actor?.id ?? clientIp(request.headers));
-        if (over) return noStore(over);
-      }
-      let body: unknown;
-      if (options.body) {
-        const parsed = await parseJsonBody(
-          request,
-          options.body,
-          options.maxBytes ?? MAX_BODY_BYTES,
-        );
-        if (!parsed.ok) return noStore(parsed.response);
-        body = parsed.data;
-      }
-      const params = (await segment?.params) ?? {};
-      const result = await handler({ request, actor, body: body as never, params });
-      return noStore(result instanceof Response ? result : Response.json(result));
-    } catch (error) {
-      return noStore(errorResponse(error));
-    }
+    const started = performance.now();
+    const requestId = newRequestId(request.headers);
+    const route = options.name ?? "unnamed";
+    const response = await run(request, segment, requestId, route).catch((error: unknown) => {
+      if (!(error instanceof AppError))
+        (deps.report ?? reportError)("error", error, { requestId, route, method: request.method });
+      return errorResponse(error);
+    });
+    (deps.metrics ?? metrics).recordRequest(
+      route,
+      request.method,
+      response.status,
+      (performance.now() - started) / 1000,
+    );
+    return withHeaders(noStore(response), { [REQUEST_ID_HEADER]: requestId });
   };
+};

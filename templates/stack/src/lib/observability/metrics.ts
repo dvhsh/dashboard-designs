@@ -25,12 +25,12 @@ export type Metrics = {
 
 type Histogram = { buckets: number[]; sum: number; count: number };
 
-const escape = (value: string): string =>
+const escapeLabel = (value: string): string =>
   value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
 
 const labels = (pairs: Record<string, string>): string =>
   `{${Object.entries(pairs)
-    .map(([key, value]) => `${key}="${escape(value)}"`)
+    .map(([key, value]) => `${key}="${escapeLabel(value)}"`)
     .join(",")}}`;
 
 /** A fresh, empty registry. */
@@ -62,7 +62,8 @@ export const createMetrics = (): Metrics => {
         "# HELP http_requests_total Finished requests by route, method and status class.",
         "# TYPE http_requests_total counter",
         ...[...requests.values()].map(
-          (r) => `http_requests_total${labels({ route: r.route, method: r.method, status: r.status })} ${r.n}`,
+          (r) =>
+            `http_requests_total${labels({ route: r.route, method: r.method, status: r.status })} ${r.n}`,
         ),
         "# HELP http_request_duration_seconds Request latency by route.",
         "# TYPE http_request_duration_seconds histogram",
@@ -86,5 +87,7 @@ export const createMetrics = (): Metrics => {
 
 const store = globalThis as typeof globalThis & { __metrics?: Metrics };
 
+store.__metrics ??= createMetrics();
+
 /** The process's registry, kept across dev hot reloads. */
-export const metrics: Metrics = (store.__metrics ??= createMetrics());
+export const metrics: Metrics = store.__metrics;

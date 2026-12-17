@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { action } from "@/lib/action";
 import type { Actor } from "@/lib/auth/actor";
@@ -64,5 +64,28 @@ describe("action", () => {
     const result = await act({ name: "ok" });
     expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL" } });
     expect(JSON.stringify(result)).not.toContain("hunter2");
+  });
+});
+
+describe("action observability", () => {
+  test("an unexpected throw is reported; an AppError is not", async () => {
+    const report = vi.fn();
+    const boom = new Error("db down");
+    const failing = action(
+      { input, permission: null, actor: async () => plain, report },
+      async () => {
+        throw boom;
+      },
+    );
+    await failing({ name: "ok" });
+    expect(report).toHaveBeenCalledWith("error", boom, { kind: "action" });
+    const refusing = action(
+      { input, permission: null, actor: async () => plain, report },
+      async () => {
+        throw new AppError("CONFLICT");
+      },
+    );
+    await refusing({ name: "ok" });
+    expect(report).toHaveBeenCalledTimes(1);
   });
 });
