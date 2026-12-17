@@ -2,7 +2,7 @@
  * @file mobile.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Mobile checks: heights use dynamic viewport units (dvh), and nothing is shown only on hover.
+ * @description Mobile checks: heights use small or dynamic viewport units (svh, dvh), and nothing is shown only on hover.
  * @whererun [SERVER]
  */
 
@@ -13,14 +13,21 @@ import { read, stripComments, type Violation } from "./files";
 const STATIC_VIEWPORT = /(?:^|[\s"'`])(?:min-|max-)?h-screen\b|\b100vh\b/;
 
 /**
- * Heights follow the visible viewport: `100vh` and `h-screen` jump when a phone's browser bars
- * show or hide. Use `h-dvh`, `min-h-dvh`, `max-h-dvh` or `100dvh`.
+ * Heights fit the visible viewport: `100vh` and `h-screen` are taller than it while a phone's
+ * browser bars show. Page frames use `svh` (stable as the bars move); overlays pinned to the
+ * visible area use `dvh`.
  * @param root Project root.
  */
 export const checkViewportUnits = (root: string): Violation[] =>
   code(root).flatMap((file) =>
     STATIC_VIEWPORT.test(stripComments(read(root, file)))
-      ? [violation("viewport-units", file, "static viewport height: use dvh (h-dvh, min-h-dvh)")]
+      ? [
+          violation(
+            "viewport-units",
+            file,
+            "static viewport height: use svh for a page frame, dvh for an overlay",
+          ),
+        ]
       : [],
   );
 
