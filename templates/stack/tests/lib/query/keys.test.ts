@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
+import { parseListQuery } from "@/lib/data-views/paging";
 import { queryKeys } from "@/lib/query/keys";
 
 describe("query keys", () => {
@@ -18,5 +19,15 @@ describe("query keys", () => {
   test("commandSearch normalizes and differs from search", () => {
     expect(queryKeys.commandSearch(" AB ")).toEqual(queryKeys.commandSearch("ab"));
     expect(queryKeys.commandSearch("ab")).not.toEqual(queryKeys.search("ab"));
+  });
+
+  test("records keys come from the parsed query, so page 1 and no page share one entry", () => {
+    const opts = { sorts: ["title"], defaultSort: "title" };
+    expect(queryKeys.records(parseListQuery({}, opts))).toEqual(
+      queryKeys.records(parseListQuery({ page: "1", q: " " }, opts)),
+    );
+    expect(queryKeys.records(parseListQuery({ page: "2" }, opts))).not.toEqual(
+      queryKeys.records(parseListQuery({}, opts)),
+    );
   });
 });
