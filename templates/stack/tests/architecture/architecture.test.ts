@@ -48,6 +48,7 @@ import { checkTestMirror } from "./rules/mirror";
 import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import { checkExpressiveFence } from "./rules/motion-expressive";
+import { checkBannerBlindness, checkOnePrimary } from "./rules/principles";
 import { checkDefaultPages } from "./rules/pages";
 import {
   checkEffectFetch,
@@ -112,6 +113,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["motion imports", () => checkMotionImports(root)],
   ["reduced motion", () => checkReducedMotion(root)],
   ["motion expressive", () => checkExpressiveFence(root)],
+  ["one primary", () => checkOnePrimary(root)],
+  ["banner blindness", () => checkBannerBlindness(root)],
   ["effect fetch", () => checkEffectFetch(root)],
   ["raw img", () => checkRawImg(root)],
   ["query signal", () => checkQuerySignal(root)],
