@@ -49,18 +49,19 @@ export const shortcutAllowed = (shortcut: Shortcut, e: KeyboardEvent): boolean =
 
 /**
  * Runs `handler` when the registered shortcut `id` is pressed; the key's default is prevented.
- * @param id A SHORTCUTS id; an unknown id throws.
+ * @param id A SHORTCUTS id; an unknown id throws, `undefined` binds nothing (for optional shortcuts).
  * @param handler Called with the keydown event.
  */
-export const useShortcut = (id: string, handler: (e: KeyboardEvent) => void): void => {
-  const shortcut = SHORTCUTS.find((s) => s.id === id);
-  if (!shortcut) throw new Error(`Unknown shortcut "${id}"`);
+export const useShortcut = (id: string | undefined, handler: (e: KeyboardEvent) => void): void => {
+  const shortcut = id === undefined ? undefined : SHORTCUTS.find((s) => s.id === id);
+  if (id !== undefined && !shortcut) throw new Error(`Unknown shortcut "${id}"`);
   const handlerRef = useRef(handler);
   useEffect(() => {
     handlerRef.current = handler;
   });
 
   useEffect(() => {
+    if (!shortcut) return;
     const apple = isApple(navigator);
     const onKey = (e: KeyboardEvent): void => {
       if (!matchesChord(e, shortcut.keys, apple) || !shortcutAllowed(shortcut, e)) return;
