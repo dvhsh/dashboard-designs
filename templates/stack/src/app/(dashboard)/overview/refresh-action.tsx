@@ -10,7 +10,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCommandAction } from "@/components/shared/command-actions";
+import { useCommandAction } from "@/components/shared/command-actions-provider";
 import { queryKeys } from "@/lib/query/keys";
 
 /** Registers "Refresh activity" in the command palette. */

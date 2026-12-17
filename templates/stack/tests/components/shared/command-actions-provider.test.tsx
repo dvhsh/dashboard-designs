@@ -1,5 +1,5 @@
 /**
- * @file command-actions.test.tsx
+ * @file command-actions-provider.test.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Tests page actions: they register while mounted, leave on unmount, never
@@ -13,7 +13,7 @@ import {
   CommandActionsProvider,
   useCommandAction,
   useCommandActions,
-} from "@/components/shared/command-actions";
+} from "@/components/shared/command-actions-provider";
 import { render } from "../../_helpers/render";
 
 vi.mock("@/constants/shortcuts", () => ({
