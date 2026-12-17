@@ -44,4 +44,11 @@ describe("assertMailReady", () => {
     expect(() => assertMailReady({ ...base, mailer: "resend" })).not.toThrow();
     expect(() => assertMailReady({ ...base, mailer: "log", password: true })).not.toThrow();
   });
+
+  test("refuses magic links in production without a real mailer", () => {
+    const base = { requireVerification: false, production: true, magicLink: true };
+    expect(() => assertMailReady({ ...base, mailer: "log" })).toThrow(/magicLink/);
+    expect(() => assertMailReady({ ...base, mailer: "resend" })).not.toThrow();
+    expect(() => assertMailReady({ ...base, mailer: "log", production: false })).not.toThrow();
+  });
 });

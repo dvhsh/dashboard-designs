@@ -33,7 +33,10 @@ let auth: Auth;
 let db: Db;
 beforeEach(async () => {
   db = await openTestDb();
-  auth = testAuth({ signIn: { password: true, passkey: true }, mailDb: async () => db });
+  auth = testAuth({
+    signIn: { password: true, passkey: true, magicLink: false, totp: false },
+    mailDb: async () => db,
+  });
 });
 
 const makeUser = async (

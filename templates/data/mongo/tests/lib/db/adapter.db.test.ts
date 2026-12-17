@@ -68,7 +68,7 @@ describe("auth database", () => {
       baseURL: "http://localhost:3000",
       kv: memoryKv(),
       mailer: memoryMailer(),
-      signIn: { password: true, passkey: true },
+      signIn: { password: true, passkey: true, magicLink: true, totp: "optional" },
     });
     await migrateAuth(auth.options);
     const body = { email: `m${Date.now()}@x.dev`, password: "correct horse battery", name: "M" };

@@ -77,7 +77,7 @@ Run the steps in this order. Each one names its check.
 
    Then install auth, the driver and its in-memory test database:
 
-   - Both: `bun add better-auth@latest @better-auth/api-key@latest @better-auth/passkey@latest resend@latest @react-email/components@latest`
+   - Both: `bun add better-auth@latest @better-auth/api-key@latest @better-auth/passkey@latest uqr@latest resend@latest @react-email/components@latest`
 
    - MongoDB: `bun add mongodb@latest && bun add -d mongodb-memory-server@latest`
    - Postgres: `bun add pg@latest && bun add -d @types/pg@latest @electric-sql/pglite@latest`

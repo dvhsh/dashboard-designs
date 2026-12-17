@@ -7,10 +7,11 @@
  */
 
 import { createElement } from "react";
-import { RECOVER_TTL_MS } from "@/constants/auth";
+import { MAGIC_LINK_TTL_MS, RECOVER_TTL_MS } from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { ADD_PASSKEY_SUBJECT, AddPasskeyEmail } from "@/emails/add-passkey";
 import { INVITE_SUBJECT, InviteEmail } from "@/emails/invite";
+import { MAGIC_LINK_SUBJECT, MagicLinkEmail } from "@/emails/magic-link";
 import { PASSWORD_CHANGED_SUBJECT, PasswordChangedEmail } from "@/emails/password-changed";
 import { RESET_SUBJECT, ResetPasswordEmail } from "@/emails/reset-password";
 import { VERIFY_SUBJECT, VerifyEmail } from "@/emails/verify-email";
@@ -31,6 +32,18 @@ export const resetLink = (appUrl: string, token: string): string =>
  */
 export const addPasskeyLink = (appUrl: string, token: string): string =>
   new URL(`/add-passkey?token=${encodeURIComponent(token)}`, appUrl).toString();
+
+/**
+ * The sign-in link email.
+ * @param to Recipient.
+ * @param url better-auth's verify link.
+ */
+export const magicLinkMail = (to: string, url: string): Mail => ({
+  template: "magic-link",
+  to,
+  subject: MAGIC_LINK_SUBJECT,
+  react: createElement(MagicLinkEmail, { url, minutes: MAGIC_LINK_TTL_MS / 60_000 }),
+});
 
 /**
  * The lost-passkey email.
@@ -118,4 +131,5 @@ export const sampleMails = (appUrl: string): Mail[] => [
   }),
   passwordChangedMail("ada@example.com", appUrl),
   addPasskeyMail("ada@example.com", addPasskeyLink(appUrl, "sample-token")),
+  magicLinkMail("ada@example.com", `${appUrl}/api/auth/magic-link/verify?token=sample-token`),
 ];

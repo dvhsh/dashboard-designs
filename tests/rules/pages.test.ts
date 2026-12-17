@@ -22,6 +22,8 @@ const ALL = {
   "src/app/(auth)/reset-password/page.tsx": page,
   "src/app/(auth)/lost-passkey/page.tsx": page,
   "src/app/(auth)/add-passkey/page.tsx": page,
+  "src/app/(auth)/verify-2fa/page.tsx": page,
+  "src/app/(auth)/setup-2fa/page.tsx": page,
   "src/app/(dashboard)/settings/page.tsx": page,
   "src/app/(dashboard)/settings/security/page.tsx": page,
 };

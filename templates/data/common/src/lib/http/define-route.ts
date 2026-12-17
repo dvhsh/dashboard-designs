@@ -8,6 +8,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
+import { TOTP_REQUIRED } from "@/constants/auth";
 import type { Actor } from "@/lib/auth/actor";
 import { API_KEY_HEADER, getAuth } from "@/lib/auth/auth";
 import { can, type Permission } from "@/lib/auth/permissions";
@@ -129,6 +130,7 @@ export const defineRoute = <S extends z.ZodType | undefined = undefined>(
     }
     const actor = options.auth === "public" ? null : await deps.actor(request);
     if (!allowed(options.auth, actor)) throw new AppError("UNAUTHORIZED");
+    if (actor?.kind === "user" && actor.needsTotp) throw new AppError("FORBIDDEN", TOTP_REQUIRED);
     if (options.permission && !can(actor, options.permission)) throw new AppError("FORBIDDEN");
     if (options.limit) {
       const over = await deps

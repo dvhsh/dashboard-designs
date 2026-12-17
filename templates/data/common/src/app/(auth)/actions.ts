@@ -2,7 +2,8 @@
  * @file actions.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Server actions behind the sign-in, register, invite, forgot and reset password forms.
+ * @description Server actions behind the sign-in, register, invite, forgot and reset password,
+ * sign-in link and two-factor code forms.
  * @whererun [SERVER]
  */
 "use server";
@@ -13,9 +14,11 @@ import {
   type FormState,
   forgotPasswordForm,
   lostPasskeyForm,
+  magicLinkForm,
   registerForm,
   resetPasswordForm,
   signInForm,
+  verifyTotpForm,
 } from "@/lib/auth/forms";
 import { formDeps } from "@/lib/auth/request-deps";
 import { safeNext } from "@/utils/safe-next";
@@ -23,7 +26,9 @@ import { safeNext } from "@/utils/safe-next";
 /** Sign in, then go to `next` (same-site only) or the overview. */
 export const signInAction = async (_: FormState, form: FormData): Promise<FormState> => {
   const state = await signInForm(form, await formDeps());
-  if (state.ok) redirect(safeNext(String(form.get("next") ?? "")) as Route);
+  const next = safeNext(String(form.get("next") ?? ""));
+  if (state.twoFactor) redirect(`/verify-2fa?next=${encodeURIComponent(next)}` as Route);
+  if (state.ok) redirect(next as Route);
   return state;
 };
 
@@ -52,3 +57,14 @@ export const resetPasswordAction = async (_: FormState, form: FormData): Promise
 /** Ask for a link to add a passkey; the answer is the same for every email. */
 export const lostPasskeyAction = async (_: FormState, form: FormData): Promise<FormState> =>
   lostPasskeyForm(form, await formDeps());
+
+/** Ask for a sign-in link; the answer is the same for every email. */
+export const magicLinkAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  magicLinkForm(form, await formDeps());
+
+/** Answer the two-factor challenge, then go to `next` (same-site only). */
+export const verifyTotpAction = async (_: FormState, form: FormData): Promise<FormState> => {
+  const state = await verifyTotpForm(form, await formDeps());
+  if (state.ok) redirect(safeNext(String(form.get("next") ?? "")) as Route);
+  return state;
+};
