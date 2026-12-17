@@ -62,10 +62,7 @@ const CACHED_FN =
  * @param root Project root.
  * @param sensitive Paths that must never cache.
  */
-export function checkCacheScope(
-  root: string,
-  sensitive: RegExp = SENSITIVE,
-): Violation[] {
+export function checkCacheScope(root: string, sensitive: RegExp = SENSITIVE): Violation[] {
   return sourceFiles(root)
     .filter((f) => f.startsWith("src/lib/"))
     .flatMap((file): Violation[] => {

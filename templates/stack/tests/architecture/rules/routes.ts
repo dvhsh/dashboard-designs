@@ -15,11 +15,7 @@ function topLevelTitle(code: string): string | undefined {
   const start = /export\s+const\s+metadata\b[^=]*=\s*\{/.exec(code);
   if (!start) return undefined;
   let depth = 1;
-  for (
-    let i = start.index + start[0].length;
-    i < code.length && depth > 0;
-    i++
-  ) {
+  for (let i = start.index + start[0].length; i < code.length && depth > 0; i++) {
     const ch = code[i];
     if (ch === "{") depth++;
     else if (ch === "}") depth--;
@@ -31,8 +27,7 @@ function topLevelTitle(code: string): string | undefined {
   return undefined;
 }
 
-const pages = (root: string): string[] =>
-  sourceFiles(root, "src/app", /\/page\.tsx$/);
+const pages = (root: string): string[] => sourceFiles(root, "src/app", /\/page\.tsx$/);
 
 /**
  * Every page exports `metadata` or `generateMetadata`; static titles are unique.
@@ -74,8 +69,7 @@ export function checkMetadata(root: string): Violation[] {
  * @param root Project root.
  */
 export function checkLoadingFiles(root: string): Violation[] {
-  const has = (dir: string) =>
-    fs.existsSync(path.join(root, dir, "loading.tsx"));
+  const has = (dir: string) => fs.existsSync(path.join(root, dir, "loading.tsx"));
   const uncovered = pages(root).flatMap((file): Violation[] => {
     let dir = path.posix.dirname(file);
     while (dir.startsWith("src/app")) {
@@ -110,15 +104,8 @@ export function checkLoadingFiles(root: string): Violation[] {
  * @param root Project root.
  * @param expected Relative paths of every `error.tsx`, `global-error.tsx` and `not-found.tsx`.
  */
-export function checkBoundaryInventory(
-  root: string,
-  expected: string[],
-): Violation[] {
-  const found = sourceFiles(
-    root,
-    "src/app",
-    /\/(error|global-error|not-found)\.tsx$/,
-  );
+export function checkBoundaryInventory(root: string, expected: string[]): Violation[] {
+  const found = sourceFiles(root, "src/app", /\/(error|global-error|not-found)\.tsx$/);
   const missing = expected
     .filter((f) => !found.includes(f))
     .map((f) => ({
