@@ -16,5 +16,5 @@ export const InlineCode = ({ className, ...rest }: ComponentProps<"code">) =>
   className ? (
     <code className={className} {...rest} />
   ) : (
-    <code className="bg-muted rounded-sm px-1 py-0.5 font-mono text-[0.9em]" {...rest} />
+    <code className="concentric bg-muted px-1 font-mono text-sm" {...rest} />
   );
