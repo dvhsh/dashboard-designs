@@ -21,6 +21,8 @@ const fields = {
   REDIS_URL: z.url().optional(),
   /** Bearer secret for cron and service routes. Unset means those routes answer 503. */
   CRON_SECRET: z.string().min(32).optional(),
+  /** Reuse inbound x-request-id / cf-ray. Only behind a proxy that sets or strips them. */
+  TRUST_REQUEST_ID: z.stringbool().default(false),
   /** Lowest level written: fatal, error, warn, info, debug, trace or silent. */
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 };
@@ -39,6 +41,7 @@ const PLACEHOLDERS: Env = {
   APP_URL: "http://localhost:3000",
   DATABASE_URL: "postgres://placeholder@localhost/placeholder",
   BETTER_AUTH_SECRET: "build-placeholder-not-a-secret-000000",
+  TRUST_REQUEST_ID: false,
   LOG_LEVEL: "info",
 };
 

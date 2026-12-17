@@ -100,7 +100,7 @@ describe("readyRoute", () => {
     expect(await res.json()).toEqual({ db: "ok", kv: "ok" });
   });
 
-  test("503 naming what is down, reported at warn", async () => {
+  test("503 without naming what is down; the log names it", async () => {
     const { d, report } = deps();
     const down = new Error("ECONNREFUSED");
     const res = await readyRoute(d, {
@@ -110,8 +110,26 @@ describe("readyRoute", () => {
       kv: async () => {},
     })(get());
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ db: "down", kv: "ok" });
+    expect(await res.json()).toEqual({ ready: false });
     expect(report).toHaveBeenCalledWith("warn", down, { kind: "ready", probe: "db" });
+  });
+
+  test("a probe that stays down is reported once, and again after it recovers and fails", async () => {
+    const { d, report } = deps();
+    let up = false;
+    const route = readyRoute(d, {
+      db: async () => {
+        if (!up) throw new Error("down");
+      },
+    });
+    await route(get());
+    await route(get());
+    expect(report).toHaveBeenCalledTimes(1);
+    up = true;
+    expect((await route(get())).status).toBe(200);
+    up = false;
+    await route(get());
+    expect(report).toHaveBeenCalledTimes(2);
   });
 });
 

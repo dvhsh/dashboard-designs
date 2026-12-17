@@ -16,7 +16,7 @@ vi.mock("@/lib/db/adapter", () => ({
   migrateAuth: (...args: unknown[]) => migrateAuth(...(args as [])),
 }));
 
-const { getAuth } = await import("@/lib/auth/auth");
+const { authRoute, getAuth } = await import("@/lib/auth/auth");
 
 beforeEach(() => {
   (globalThis as { __auth?: unknown }).__auth = undefined;
@@ -43,5 +43,25 @@ describe("getAuth", () => {
     await auth.api.signUpEmail({ body });
     const signedIn = await auth.api.signInEmail({ body });
     expect(signedIn.user.email).toBe("s@x.dev");
+  });
+});
+
+describe("authRoute", () => {
+  const handler = vi.fn(async () => new Response("ok"));
+  const route = authRoute(async () => ({ handler }) as never);
+
+  test("API keys cannot be made, changed or deleted over HTTP: keys.ts audits them", async () => {
+    for (const path of ["create", "update", "delete", "delete-all-expired-api-keys"]) {
+      const res = await route(
+        new Request(`http://localhost:3000/api/auth/api-key/${path}`, { method: "POST" }),
+      );
+      expect(res.status).toBe(404);
+    }
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test("everything else goes to better-auth", async () => {
+    const res = await route(new Request("http://localhost:3000/api/auth/sign-in/email"));
+    expect(await res.text()).toBe("ok");
   });
 });

@@ -26,6 +26,23 @@ describe("scrubSecrets", () => {
   });
 });
 
+describe("scrubSecrets in stack traces and browser text", () => {
+  test("masks email addresses", () => {
+    expect(scrubSecrets("no account for jane.doe+x@mail.example.com, sorry")).toBe(
+      "no account for [Redacted], sorry",
+    );
+  });
+
+  test("masks name=value secrets mid-line, after a space, comma, semicolon or parenthesis", () => {
+    expect(scrubSecrets("login failed password=hunter2 user=1")).toBe(
+      "login failed password=[Redacted] user=1",
+    );
+    expect(scrubSecrets("opts(token=abc123,x=1);secret=s")).toBe(
+      "opts(token=[Redacted],x=1);secret=[Redacted]",
+    );
+  });
+});
+
 describe("stripQuery", () => {
   test("drops query and fragment", () => {
     expect(stripQuery("/a?b=1#c")).toBe("/a");

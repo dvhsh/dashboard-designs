@@ -2,17 +2,13 @@
  * @file route.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description better-auth's endpoints: sign-in, sign-up, sessions, admin and API keys.
+ * @description better-auth's endpoints: sign-in, sign-up, sessions, admin and API key reads (writes go through keys.ts).
  * @whererun [SERVER]
  */
 
-import { getAuth } from "@/lib/auth/auth";
+import { authRoute } from "@/lib/auth/auth";
 
-/**
- * Hand the request to better-auth.
- * @param request Incoming request.
- */
-const handle = async (request: Request): Promise<Response> => (await getAuth()).handler(request);
+const handle = authRoute();
 
 export const GET = handle;
 export const POST = handle;
