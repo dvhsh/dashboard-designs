@@ -49,27 +49,35 @@ const tsx = (root: string): string[] => sourceFiles(root, "src", /\.tsx$/);
 const base = (file: string): string => path.posix.basename(file, ".tsx");
 
 /**
- * Every `.tsx` file declares at most one component. Route files are checked separately.
+ * Every `.tsx` file declares at most one component. Route files are checked separately;
+ * `src/components/ui/` is exempt because shadcn primitives ship as compound files.
  * @param root Project root.
  */
 export function checkOneComponentPerFile(root: string): Violation[] {
-  return tsx(root)
-    .filter((file) => !ROUTE_FILES.has(base(file)))
-    .flatMap((file) => {
-      const names = componentNames(read(root, file));
-      if (names.length <= 1) return [];
-      const own = names.find((n) => kebab(n) === base(file)) ?? names.at(-1);
-      const extra = names.filter((n) => n !== own);
-      return [
-        {
-          rule: "one-component-per-file",
-          path: file,
-          message: `${file} declares ${names.join(", ")}: ${extra
-            .map((n) => `move ${n} to ${kebab(n)}.tsx`)
-            .join(", ")}`,
-        },
-      ];
-    });
+  return (
+    tsx(root)
+      // shadcn primitives are compound files (Card, CardHeader, CardContent): ui/ is exempt.
+      .filter(
+        (file) =>
+          !ROUTE_FILES.has(base(file)) &&
+          !file.startsWith("src/components/ui/"),
+      )
+      .flatMap((file) => {
+        const names = componentNames(read(root, file));
+        if (names.length <= 1) return [];
+        const own = names.find((n) => kebab(n) === base(file)) ?? names.at(-1);
+        const extra = names.filter((n) => n !== own);
+        return [
+          {
+            rule: "one-component-per-file",
+            path: file,
+            message: `${file} declares ${names.join(", ")}: ${extra
+              .map((n) => `move ${n} to ${kebab(n)}.tsx`)
+              .join(", ")}`,
+          },
+        ];
+      })
+  );
 }
 
 /**

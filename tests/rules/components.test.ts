@@ -38,6 +38,26 @@ describe("component structure", () => {
     expect(v?.message).toMatch(/move Row to row\.tsx/);
   });
 
+  test("shadcn compound primitives in ui/ pass", () => {
+    expect(
+      checkOneComponentPerFile(
+        project({
+          "src/components/ui/card.tsx": `const Card = () => <div />;\nconst CardHeader = () => <div />;\nexport { Card, CardHeader };`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("helper after an apostrophe in JSX text still fails", () => {
+    expect(
+      checkOneComponentPerFile(
+        project({
+          "src/components/users/user-table.tsx": `export const UserTable = () => <p>Don't panic</p>;\nconst Row = () => <tr />;\nconst x = 'y';`,
+        }),
+      ),
+    ).toHaveLength(1);
+  });
+
   test("file name mismatch fails", () => {
     const [v] = checkComponentFileNames(
       project({

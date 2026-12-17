@@ -24,7 +24,7 @@ export function checkMetadata(root: string): Violation[] {
     const title =
       /metadata[^=]*=\s*\{[\s\S]*?title:\s*["'`]([^"'`]+)["'`]/.exec(code)?.[1];
     if (title) titles.set(title, [...(titles.get(title) ?? []), file]);
-    return /export\s+(?:const\s+metadata\b|(?:async\s+)?function\s+generateMetadata\b)/.test(
+    return /export\s+(?:const\s+(?:metadata|generateMetadata)\b|(?:async\s+)?function\s+generateMetadata\b)/.test(
       code,
     )
       ? []
