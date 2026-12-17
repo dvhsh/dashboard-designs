@@ -1,0 +1,110 @@
+/**
+ * @file performance.test.ts
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
+ * @description Tests the performance checks: no fetch in effects, no raw <img>, query functions
+ *   take the signal, fill images give sizes, fonts load through next/font.
+ * @whererun [SERVER]
+ */
+
+import { describe, expect, test } from "vitest";
+import {
+  checkEffectFetch,
+  checkFontLoading,
+  checkImgSizes,
+  checkQuerySignal,
+  checkRawImg,
+} from "../../templates/stack/tests/architecture/rules/performance";
+import { project } from "../_helpers/project";
+
+const rules = (v: { rule: string }[]) => v.map((x) => x.rule);
+const all = (root: string) => [
+  ...checkEffectFetch(root),
+  ...checkRawImg(root),
+  ...checkQuerySignal(root),
+  ...checkImgSizes(root),
+  ...checkFontLoading(root),
+];
+
+describe("performance rules", () => {
+  test("the house patterns pass", () => {
+    const root = project({
+      "src/components/shared/a.tsx": `export const A = () => {
+  useEffect(() => { document.title = "x"; }, []);
+  const q = useQuery({ queryKey: ["a"], queryFn: ({ signal }) => fetchA(signal), enabled: true });
+  return <Img src={pic} alt="" fill sizes="100vw" />;
+};`,
+      "src/app/x/page.tsx":
+        'export const P = () => <Prefetched queries={[{ queryKey: k, queryFn: listActivity }]}><Img src={a} alt="" width={4} height={4} /></Prefetched>;',
+      "src/components/ui/avatar.tsx":
+        'export const A = () => <img src="x" alt="" />;',
+      "src/app/theme.css": "@theme { --font-sans: var(--font-body); }",
+      "src/app/fonts.ts": 'import { Inter } from "next/font/google";',
+    });
+    expect(all(root)).toEqual([]);
+  });
+
+  test("fetch inside an effect fails", () => {
+    const root = project({
+      "src/app/a.tsx":
+        "export const A = () => { useEffect(() => { fetch('/x').then(setX); }, []); return null; };",
+      "src/app/b.tsx":
+        "export const B = () => { useEffect(() => {\n  const run = async () => { await fetch(url(id)); };\n  run();\n}, [id]); return null; };",
+    });
+    expect(rules(checkEffectFetch(root))).toEqual([
+      "effect-fetch",
+      "effect-fetch",
+    ]);
+  });
+
+  test("raw img fails outside ui/", () => {
+    const root = project({
+      "src/app/a.tsx": 'export const A = () => <img src="/a.png" alt="" />;',
+      "src/components/shared/b.tsx":
+        '// a raw <img> here would fail\nexport const tip = "use <Img>, not <img>";',
+    });
+    expect(checkRawImg(root).map((v) => v.path)).toEqual(["src/app/a.tsx"]);
+  });
+
+  test("an inline query function must use its signal", () => {
+    const root = project({
+      "src/app/a.tsx":
+        'export const A = () => useQuery({ queryKey: ["a"], queryFn: () => fetch("/a").then((r) => r.json()) });',
+      "src/app/b.tsx":
+        'export const B = () => useQuery({ queryKey: ["b"], queryFn: async () => {\n  const r = await fetch("/b");\n  return r.json();\n} });',
+      "src/app/c.tsx":
+        'export const C = () => useQuery({ queryKey: ["c"], queryFn: ({ signal }) => getC(signal) });',
+    });
+    expect(checkQuerySignal(root).map((v) => v.path)).toEqual([
+      "src/app/a.tsx",
+      "src/app/b.tsx",
+    ]);
+  });
+
+  test("fill images need sizes", () => {
+    const root = project({
+      "src/app/a.tsx":
+        'export const A = () => <Img src={a} alt="" fill className="x" />;',
+      "src/app/b.tsx":
+        'export const B = () => <Img\n  src={b}\n  alt=""\n  fill\n  sizes="50vw"\n/>;',
+      "src/app/c.tsx":
+        "export const C = () => <Img src={c} alt={`${n} > 1`} fill />;",
+    });
+    expect(checkImgSizes(root).map((v) => v.path)).toEqual([
+      "src/app/a.tsx",
+      "src/app/c.tsx",
+    ]);
+  });
+
+  test("fonts load through next/font", () => {
+    const root = project({
+      "src/app/x.css": "@font-face { font-family: X; src: url(x.woff2); }",
+      "src/app/layout.tsx":
+        'export const L = () => <link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet" />;',
+    });
+    expect(rules(checkFontLoading(root))).toEqual([
+      "font-loading",
+      "font-loading",
+    ]);
+  });
+});
