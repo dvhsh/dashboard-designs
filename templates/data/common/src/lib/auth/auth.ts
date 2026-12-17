@@ -102,12 +102,17 @@ export const createAuth = ({
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, token }) =>
         mail(resetPasswordMail(user.email, resetLink(baseURL, token))),
-      onPasswordReset: ({ user }) => mail(passwordChangedMail(user.email, baseURL)),
+      // better-auth awaits this hook, so the notice goes to the background like the reset email.
+      onPasswordReset: async ({ user }) => {
+        const notice = mail(passwordChangedMail(user.email, baseURL));
+        if (background) background(notice);
+        else await notice;
+      },
     },
     emailVerification: {
       sendVerificationEmail: ({ user, url }) => mail(verifyMail(user.email, url)),
-      // A blocked sign-in sends a fresh link, so the form needs no "resend" button.
-      sendOnSignIn: requireVerification,
+      // signInForm sends a fresh link to a blocked sign-in, capped per address (MAIL_TO_LIMIT).
+      sendOnSignIn: false,
       autoSignInAfterVerification: true,
       expiresIn: VERIFY_TTL_SECONDS,
     },

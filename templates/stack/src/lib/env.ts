@@ -109,7 +109,7 @@ export const parseEnv = (
   if (values.NODE_ENV === "production" && source.NEXT_PHASE !== NEXT_BUILD) {
     for (const key of PRODUCTION_ONLY[target])
       if (!values[key]) problems.push(`${key}: required in production`);
-    if (!values.RESEND_API_KEY && values.MAIL_DISABLED !== "true")
+    if (!values.RESEND_API_KEY && !result.data?.MAIL_DISABLED)
       problems.push("RESEND_API_KEY: required in production (or set MAIL_DISABLED=true)");
   }
   if (result.success && problems.length === 0) return result.data;
