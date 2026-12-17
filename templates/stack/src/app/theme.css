@@ -1,7 +1,7 @@
 /*
  * @file theme.css
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Design tokens, the only place values live. Spacing and radius step by the golden
  *   ratio (φ = 1.618) on a 4px grid, type by √φ (1.272). Four elevation levels, each one surface
  *   colour and a three-layer shadow. Colour roles split 60:30:10 (dominant, secondary, accent).

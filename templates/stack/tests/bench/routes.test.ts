@@ -1,7 +1,7 @@
 /**
  * @file routes.test.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Bench routes come from NAV, once each.
  * @whererun [SERVER]
  */

@@ -1,7 +1,7 @@
 /**
  * @file cartesian-chart-impl.tsx
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Line, area and bar charts on recharts with chart tokens, legend, keyboard tooltip and reduced motion. Loaded lazily.
  * @whererun [CLIENT]
  */

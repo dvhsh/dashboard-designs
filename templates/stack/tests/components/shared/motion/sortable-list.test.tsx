@@ -8,7 +8,10 @@
 
 import { describe, expect, test, vi } from "vitest";
 import { move, SortableList } from "@/components/shared/motion/sortable-list";
+import { announce } from "@/lib/feedback/announce";
 import { act, render, stubMedia } from "../../../_helpers/render";
+
+vi.mock("@/lib/feedback/announce", () => ({ announce: vi.fn() }));
 
 describe("SortableList", () => {
   test("move clamps at the ends", () => {
@@ -35,6 +38,29 @@ describe("SortableList", () => {
       );
     });
     expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
+    unmount();
+  });
+
+  test("Move down moves a row with one click and says where it went (WCAG 2.5.7)", () => {
+    stubMedia();
+    const onReorder = vi.fn();
+    const { container, unmount } = render(
+      <SortableList
+        items={["a", "b", "c"]}
+        getId={(s) => s}
+        label={(s) => s}
+        onReorder={onReorder}
+        render={(s) => s}
+      />,
+    );
+    const down = container.querySelector('[aria-label="Move a down"]') as HTMLButtonElement;
+    act(() => down.click());
+    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(announce).toHaveBeenCalledWith("Moved a to position 2 of 3");
+    const up = container.querySelector('[aria-label="Move a up"]') as HTMLButtonElement;
+    const lastDown = container.querySelector('[aria-label="Move c down"]') as HTMLButtonElement;
+    expect(up.disabled).toBe(true);
+    expect(lastDown.disabled).toBe(true);
     unmount();
   });
 });

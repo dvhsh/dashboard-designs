@@ -1,7 +1,7 @@
 /**
  * @file layout.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Reflow (WCAG 1.4.10) and clipping (1.4.4 text resize, 1.4.12 text spacing) findings.
  * @whererun [SERVER]
  */

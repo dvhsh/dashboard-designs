@@ -1,7 +1,7 @@
 /**
  * @file tap.test.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Desktop target size (WCAG 2.5.8): 24 px, or 24 px circles that do not overlap.
  * @whererun [SERVER]
  */

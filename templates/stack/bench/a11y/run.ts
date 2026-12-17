@@ -1,7 +1,7 @@
 /**
  * @file run.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Accessibility audit on every route at phone and desktop, with and without reduced motion: axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules and the heading outline. On desktop also the keyboard walk (normal and forced colors), text resize, text spacing and target size; at 320 px, reflow. Public pages run again signed out. Any finding fails. Usage: bun run bench:a11y [--build].
  * @whererun [SERVER]
  */

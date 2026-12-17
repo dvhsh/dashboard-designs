@@ -1,7 +1,7 @@
 /**
  * @file keyboard.test.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Keyboard walk findings: skip link first, traps, unreached stops, focus indicators, obscured focus.
  * @whererun [SERVER]
  */
