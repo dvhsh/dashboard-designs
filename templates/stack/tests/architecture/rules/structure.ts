@@ -25,13 +25,7 @@ export const ALLOWED_SRC_ENTRIES = [
   "proxy.ts",
 ];
 
-const HEADER_TAGS = [
-  "@file",
-  "@author",
-  "@created",
-  "@description",
-  "@whererun",
-];
+const HEADER_TAGS = ["@file", "@author", "@created", "@description", "@whererun"];
 const WHERERUN = /^\[(SERVER|CLIENT|SHARED)\]$/;
 const CREATED = /^\d{4}-\d{2}-\d{2}$/;
 const FORBIDDEN_ROOT =
@@ -43,13 +37,10 @@ const FORBIDDEN_ROOT =
  */
 export function checkFolderMap(root: string): Violation[] {
   const src = path.join(root, "src");
-  if (!fs.existsSync(src))
-    return [{ rule: "folder-map", path: "src", message: "src/ is missing" }];
+  if (!fs.existsSync(src)) return [{ rule: "folder-map", path: "src", message: "src/ is missing" }];
   return fs
     .readdirSync(src)
-    .filter(
-      (name) => !name.startsWith(".") && !ALLOWED_SRC_ENTRIES.includes(name),
-    )
+    .filter((name) => !name.startsWith(".") && !ALLOWED_SRC_ENTRIES.includes(name))
     .sort()
     .map((name) => ({
       rule: "folder-map",
@@ -79,10 +70,7 @@ export function checkNoColocatedTests(root: string): Violation[] {
  * @param dirs Folders to check, relative to root.
  * @returns One violation per file with a missing tag or a bad `@whererun`.
  */
-export function checkFileHeaders(
-  root: string,
-  dirs: string[] = ["src", "tests"],
-): Violation[] {
+export function checkFileHeaders(root: string, dirs: string[] = ["src", "tests"]): Violation[] {
   const files = dirs.flatMap((d) => walk(path.join(root, d)));
   return files
     .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
@@ -99,16 +87,13 @@ export function checkFileHeaders(
           return fail(`header must come before "${directive}"`);
       }
       const missing = HEADER_TAGS.filter((tag) => !block?.includes(tag));
-      if (!block || missing.length > 0)
-        return fail(`header is missing ${missing.join(", ")}`);
+      if (!block || missing.length > 0) return fail(`header is missing ${missing.join(", ")}`);
       const created = block.match(/@created\s+(\S+)/)?.[1] ?? "";
       if (!CREATED.test(created))
         return fail(`@created must be YYYY-MM-DD, got ${created || "nothing"}`);
       const where = block.match(/@whererun\s+(\S+)/)?.[1] ?? "";
       if (!WHERERUN.test(where))
-        return fail(
-          `@whererun must be [SERVER], [CLIENT] or [SHARED], got ${where || "nothing"}`,
-        );
+        return fail(`@whererun must be [SERVER], [CLIENT] or [SHARED], got ${where || "nothing"}`);
       return [];
     });
 }
@@ -136,13 +121,8 @@ export function checkForbiddenFiles(root: string): Violation[] {
  * @param allowed Approved package names.
  * @returns One violation per unapproved package.
  */
-export function checkDependencies(
-  root: string,
-  allowed: string[],
-): Violation[] {
-  const pkg = JSON.parse(
-    fs.readFileSync(path.join(root, "package.json"), "utf8"),
-  );
+export function checkDependencies(root: string, allowed: string[]): Violation[] {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   const names = Object.keys({
     ...pkg.dependencies,
     ...pkg.devDependencies,
@@ -161,7 +141,5 @@ export function checkDependencies(
  * @param markdown Contents of dependencies.md.
  */
 export function parseAllowedDeps(markdown: string): string[] {
-  return [...markdown.matchAll(/^\|\s*`([^`]+)`\s*\|/gm)].map(
-    (m) => m[1] as string,
-  );
+  return [...markdown.matchAll(/^\|\s*`([^`]+)`\s*\|/gm)].map((m) => m[1] as string);
 }

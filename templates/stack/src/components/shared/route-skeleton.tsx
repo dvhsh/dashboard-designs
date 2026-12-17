@@ -7,6 +7,4 @@
  */
 
 /** Busy region every loading.tsx renders, so screen readers hear one consistent state. */
-export const RouteSkeleton = () => (
-  <div aria-busy="true" aria-live="polite" data-route-skeleton />
-);
+export const RouteSkeleton = () => <div aria-busy="true" aria-live="polite" data-route-skeleton />;

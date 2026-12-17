@@ -31,9 +31,7 @@ const DECLARATIONS = [
  */
 export function componentNames(source: string): string[] {
   const code = stripComments(source);
-  const names = DECLARATIONS.flatMap((re) =>
-    [...code.matchAll(re)].map((m) => m[1] as string),
-  );
+  const names = DECLARATIONS.flatMap((re) => [...code.matchAll(re)].map((m) => m[1] as string));
   return [...new Set(names)];
 }
 
@@ -42,8 +40,7 @@ const pascal = (kebab: string): string =>
   kebab.replace(/(^|-)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase());
 
 /** `InviteUserDialog` to `invite-user-dialog`. */
-const kebab = (name: string): string =>
-  name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 const tsx = (root: string): string[] => sourceFiles(root, "src", /\.tsx$/);
 const base = (file: string): string => path.posix.basename(file, ".tsx");
@@ -57,11 +54,7 @@ export function checkOneComponentPerFile(root: string): Violation[] {
   return (
     tsx(root)
       // shadcn primitives are compound files (Card, CardHeader, CardContent): ui/ is exempt.
-      .filter(
-        (file) =>
-          !ROUTE_FILES.has(base(file)) &&
-          !file.startsWith("src/components/ui/"),
-      )
+      .filter((file) => !ROUTE_FILES.has(base(file)) && !file.startsWith("src/components/ui/"))
       .flatMap((file) => {
         const names = componentNames(read(root, file));
         if (names.length <= 1) return [];
@@ -106,16 +99,12 @@ export function checkComponentFileNames(root: string): Violation[] {
  */
 export function checkRouteFilesCompose(root: string): Violation[] {
   return tsx(root)
-    .filter(
-      (file) => file.startsWith("src/app/") && ROUTE_FILES.has(base(file)),
-    )
+    .filter((file) => file.startsWith("src/app/") && ROUTE_FILES.has(base(file)))
     .flatMap((file) => {
       const source = stripComments(read(root, file));
       const fallback = /export\s+default\s+([A-Z]\w*)\s*;/.exec(source)?.[1];
       const named =
-        /export\s+default\s+(?:async\s+)?function\s+([A-Z]\w*)/.exec(
-          source,
-        )?.[1] ?? fallback;
+        /export\s+default\s+(?:async\s+)?function\s+([A-Z]\w*)/.exec(source)?.[1] ?? fallback;
       const extra = componentNames(source).filter((n) => n !== named);
       if (extra.length === 0) return [];
       return [
