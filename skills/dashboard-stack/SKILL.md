@@ -15,7 +15,7 @@ Never write a version number from memory. Resolve latest with `bun info <pkg> ve
 
 Run the steps in this order. Each one names its check.
 
-1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. If it is older than `bun info bun version`, tell the user to run `bun upgrade` and stop: old Bun fails later inside `create-next-app` with errors that do not name the cause. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask. Ask the user one question: **MongoDB or Postgres?** Nothing else in the app depends on the answer; only the adapter does.
+1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. If it is older than `bun info bun version`, tell the user to run `bun upgrade` and stop: old Bun fails later inside `create-next-app` with errors that do not name the cause. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask. Ask the user two questions, in order: **MongoDB, Postgres or D1?**, then **Coolify (Docker) or Cloudflare (Workers)?** Valid pairs: mongo + coolify, postgres + coolify, postgres + cloudflare (through Hyperdrive), d1 + cloudflare. Any other pair: say why (the MongoDB driver is unreliable on Workers; D1 exists only on Cloudflare) and ask again. Feature code does not depend on either answer; only the adapter and the target files do.
 
 2. **Scaffold in a side folder.** `create-next-app` refuses a non-empty folder, so scaffold next to it and merge:
 
@@ -39,8 +39,8 @@ Run the steps in this order. Each one names its check.
 4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
 
    ```bash
-   bun add next@latest react@latest react-dom@latest zod@latest redis@latest pino@latest web-vitals@latest
-   bun add -d @biomejs/biome@latest pino-pretty@latest typescript@latest @types/node@latest @types/react@latest \
+   bun add next@latest react@latest react-dom@latest zod@latest redis@latest web-vitals@latest
+   bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
      @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest
    bunx biome migrate --write
    ```
@@ -59,7 +59,7 @@ Run the steps in this order. Each one names its check.
 
    This adds `biome.json` (strict house config), `vitest.config.ts` (with the coverage floor), `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/` (`rules/`, `config.ts`, `architecture.test.ts`), `src/lib/env.ts`, the server edge (`src/lib/errors.ts`, `src/lib/kv.ts`, `src/lib/http/` for responses, JSON bodies, cross-site guard, client IP, rate limiter and bearer guard, `src/utils/safe-next.ts`) with their tests, the structural route files (`loading.tsx`, `not-found.tsx`, `global-error.tsx`), `src/components/shared/route-skeleton.tsx`, and `.gitkeep` in `src/constants`.
 
-   It also adds security and deploy: `next.config.ts` (standalone output, Cache Components, the security headers on every path, `BUILD_VERSION` from `SOURCE_COMMIT`), `src/constants/security-headers.ts` (one static CSP: nonces would break prerendering), the PWA (`src/app/manifest.ts`, `src/app/sw.js/route.ts`, `src/app/icon.svg`, `src/lib/pwa/service-worker.ts`, `src/constants/pwa.ts`, `ServiceWorkerRegister`), and `Dockerfile` with `.dockerignore` (Bun builds, Node runs the standalone server as `node`, HEALTHCHECK on `/api/health`).
+   It also adds security and deploy: `next.config.ts` (standalone output, Cache Components, the security headers on every path, `BUILD_VERSION` from `SOURCE_COMMIT`), `src/constants/security-headers.ts` (one static CSP: nonces would break prerendering), the PWA (`src/app/manifest.ts`, `src/app/sw.js/route.ts`, `src/app/icon.svg`, `src/lib/pwa/service-worker.ts`, `src/constants/pwa.ts`, `ServiceWorkerRegister`). Deploy files come with the target in step 6b.
 
    Allowlists live in `tests/architecture/config.ts`. Never add an entry to get a check green: fix the code. An entry needs a reason a reviewer would accept.
 
@@ -85,6 +85,17 @@ Run the steps in this order. Each one names its check.
    It also adds auth on better-auth: `src/lib/auth/` (`permissions.ts` with the one statement, the roles and `can()`; `auth.ts` with `getAuth()`; `session.ts` with `requireUser` and `requirePageUser`; `keys.ts` for scoped service keys), `src/lib/action.ts` (server action wrapper returning `ActionResult<T>`), `src/lib/http/define-route.ts` (route wrapper: cross-site, actor, permission, rate limit, body) and `src/app/api/auth/[...all]/route.ts`. Every permission check goes through `can()`. On Postgres, better-auth's tables are created on first use.
 
    Observability comes in two parts. The stack templates add `src/instrumentation.ts` (env parsed at boot, report-only process guards, `onRequestError`), `src/lib/observability/` (pino `logger` with redaction, `reportError`, request ids, the Prometheus `metrics` registry, browser senders) and `GET /api/health` (liveness, no upstream calls). The data layer adds `POST /api/client-error`, `POST /api/vitals`, `GET /api/ready` (database and cache) and `GET /api/metrics` (API keys with `metrics:read`). The data layer also adds `src/proxy.ts`: a page visit without a session cookie goes to `/sign-in?next=`. It never verifies the cookie, so pages still call `requirePageUser`. Add a path to `src/lib/auth/public-paths.ts` only with a reason. `compose.yaml` runs the app with the chosen database and Redis on Coolify. Every `defineRoute` response carries `x-request-id`; give each route a `name` so metrics group by it, never by path. Log through `logger` or `reportError`, never `console`.
+
+6b. **Deploy target.** Render the target layer for the chosen target (`coolify` or `cloudflare`). It never overwrites a stack or data file:
+
+   ```bash
+   bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/target/<coolify|cloudflare>" . \
+     --name "<name>" --description "<description>" --visibility <public|private> \
+     --owner "<owner>" --github <handle>
+   ```
+
+   - Coolify: `Dockerfile` with `.dockerignore` (Bun builds, Node runs the standalone server as `node`, HEALTHCHECK on `/api/health`), the pino logger, the Prometheus registry and `GET /api/metrics`. Install `bun add pino@latest && bun add -d pino-pretty@latest`.
+   - Cloudflare: see step 6c.
 
 7. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone. In the layout, import `WebVitalsReporter` from `@/components/shared/web-vitals-reporter` and render `<WebVitalsReporter />` first inside `<body>`. Do the same for `ServiceWorkerRegister` from `@/components/shared/service-worker-register`, rendered right after it.
 

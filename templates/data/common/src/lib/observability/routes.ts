@@ -2,14 +2,13 @@
  * @file routes.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Handlers for /api/client-error, /api/vitals, /api/ready and /api/metrics. Route files only call these.
+ * @description Handlers for /api/client-error, /api/vitals and /api/ready. Route files only call these.
  * @whererun [SERVER]
  */
 
 import { getDb } from "@/lib/db";
 import { defineRoute, type RouteDeps } from "@/lib/http/define-route";
 import { getKv } from "@/lib/kv";
-import { metrics } from "@/lib/observability/metrics";
 import { reportError } from "@/lib/observability/report-error";
 import { clientErrorSchema, vitalsSchema } from "@/lib/observability/schemas";
 
@@ -105,19 +104,3 @@ export const readyRoute = (deps?: RouteDeps, probes: Probes = defaultProbes) => 
     deps,
   );
 };
-
-/**
- * GET /api/metrics: Prometheus text for scrapers. API keys only, with `metrics:read`.
- * Counts are per process: scrape every instance.
- * @param deps defineRoute overrides for tests.
- * @param render The exposition text.
- */
-export const metricsRoute = (deps?: RouteDeps, render: () => string = metrics.render) =>
-  defineRoute(
-    { auth: "key", name: "metrics", permission: "metrics:read" },
-    async () =>
-      new Response(render(), {
-        headers: { "content-type": "text/plain; version=0.0.4; charset=utf-8" },
-      }),
-    deps,
-  );
