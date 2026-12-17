@@ -18,7 +18,14 @@ import { memoryMailer } from "@/lib/mail/memory";
  */
 export const testAuth = (overrides: Partial<AuthConfig> = {}): Auth =>
   createAuth({
-    database: memoryAdapter({ user: [], session: [], account: [], verification: [], apikey: [] }),
+    database: memoryAdapter({
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+      apikey: [],
+      passkey: [],
+    }),
     secret: "test-secret-test-secret-test-secret-00",
     baseURL: "http://localhost:3000",
     kv: memoryKv(),

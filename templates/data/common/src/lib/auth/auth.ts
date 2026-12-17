@@ -2,21 +2,27 @@
  * @file auth.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The better-auth instance: email and password, roles, API keys, Redis-backed sessions,
- * password reset and optional email verification through the app's mailer.
+ * @description The better-auth instance: the sign-in methods SIGN_IN turns on (password, passkey),
+ * roles, API keys, Redis-backed sessions, password reset and optional email verification through
+ * the app's mailer.
  * @whererun [SERVER]
  */
 
 import { apiKey } from "@better-auth/api-key";
+import { passkey } from "@better-auth/passkey";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { after } from "next/server";
-import { REQUIRE_EMAIL_VERIFICATION } from "@/constants/auth";
+import { REQUIRE_EMAIL_VERIFICATION, SIGN_IN, type SignInMethods } from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
+import { PWA_APP } from "@/constants/pwa";
+import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
+import { recordAudit } from "@/lib/db/collections/audit-log";
 import type { Db } from "@/lib/db/types";
 import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
@@ -44,7 +50,10 @@ export type AuthConfig = {
   kv: Kv;
   /** Sends reset, verification and password-changed emails. */
   mailer: Mailer;
-  /** The database mail sends are audited in. Unset: not audited (tests). */
+  /**
+   * The app database: mail sends are audited in it, and passkey enrol tokens live in it. Unset:
+   * mail is not audited, and a passkey can only be added with a session (tests).
+   */
   mailDb?: () => Promise<Db>;
   /**
    * Runs a send after the response, so forgot-password answers as fast for an unknown email as
@@ -53,6 +62,8 @@ export type AuthConfig = {
   background?: (task: Promise<unknown>) => void;
   /** Sign-in refuses unverified emails. Defaults to REQUIRE_EMAIL_VERIFICATION. */
   requireVerification?: boolean;
+  /** Which sign-in methods are on. Defaults to SIGN_IN. */
+  signIn?: SignInMethods;
 };
 
 /**
@@ -80,22 +91,62 @@ export const createAuth = ({
   mailDb,
   background,
   requireVerification = REQUIRE_EMAIL_VERIFICATION,
+  signIn = SIGN_IN,
 }: AuthConfig) => {
   const mail = async (message: Mail): Promise<void> => {
     await sendMail(message, { mailer, db: mailDb ? await mailDb() : undefined });
   };
-  return betterAuth({
+  // Built here, not inline in the options, so better-auth infers the passkey endpoints' types.
+  const passkeys = passkey({
+    rpID: new URL(baseURL).hostname,
+    rpName: PWA_APP.name,
+    origin: baseURL,
+    registration: {
+      // Without a session, only an enrol token (password-less sign-up, a recovery link) can
+      // name the account: never an email or id from the browser.
+      requireSession: false,
+      resolveUser: async ({ context }) => {
+        if (!mailDb) throw new AppError("FORBIDDEN");
+        return resolveEnrolment(context ?? "", { db: await mailDb(), auth: self() });
+      },
+      afterVerification: async ({ ctx, user, context }) => {
+        const session = ctx.context.session;
+        const db = mailDb ? await mailDb() : undefined;
+        if (!session) {
+          if (!db) throw new AppError("FORBIDDEN");
+          const userId = await consumeEnrolment(context ?? "", { db, auth: self() });
+          if (userId !== user.id) throw new AppError("FORBIDDEN");
+        }
+        if (db)
+          await recordAudit(db, {
+            actorKind: "user",
+            actorId: user.id,
+            action: "passkey.add",
+            targetType: "user",
+            targetId: user.id,
+          });
+      },
+    },
+  });
+  const instance = betterAuth({
     database,
     secret,
     baseURL,
     secondaryStorage: storage(kv),
+    // The passkey plugin always loads (its table and types stay put); with SIGN_IN.passkey off its
+    // endpoints answer 404, for HTTP and server calls alike.
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (!signIn.passkey && ctx.path.startsWith("/passkey/")) throw new APIError("NOT_FOUND");
+      }),
+    },
     advanced: background ? { backgroundTasks: { handler: background } } : undefined,
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
     session: { storeSessionInDatabase: true },
     // better-auth's public sign-up endpoint is off: every account is made server-side by
     // registerAccount (src/lib/auth/invites.ts), which applies OPEN_SIGNUP, invites and bootstrap.
     emailAndPassword: {
-      enabled: true,
+      enabled: signIn.password,
       disableSignUp: true,
       requireEmailVerification: requireVerification,
       resetPasswordTokenExpiresIn: RESET_TTL_SECONDS,
@@ -124,10 +175,14 @@ export const createAuth = ({
         defaultPrefix: API_KEY_PREFIX,
         rateLimit: { enabled: false },
       }),
+      passkeys,
       // Last: lets server actions that sign in set cookies.
       nextCookies(),
     ],
   });
+  // The passkey hooks run after the instance exists; they need it for the enrol token lookup.
+  const self = () => instance as unknown as Auth;
+  return instance;
 };
 
 /** An auth instance. */
