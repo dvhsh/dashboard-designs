@@ -68,7 +68,13 @@ export type RouteDeps = {
   metrics?: Pick<Metrics, "recordRequest">;
   /** Reuse a safe inbound request id. Defaults to TRUST_REQUEST_ID. */
   trustRequestId?: boolean;
+  /** Clock in milliseconds, for the metrics sink report throttle. Defaults to Date.now. */
+  now?: () => number;
 };
+
+/** A broken metrics sink is reported at most this often, per sink. */
+const SINK_REPORT_MS = 60_000;
+const sinkReportedAt = new WeakMap<object, number>();
 
 let limiter: RateLimiter | undefined;
 
@@ -162,8 +168,15 @@ export const defineRoute = <S extends z.ZodType | undefined = undefined>(
         response.status,
         (performance.now() - started) / 1000,
       );
-    } catch {
-      // A broken metrics sink must not cost the caller the response; the next scrape shows the gap.
+    } catch (error) {
+      // A broken metrics sink must not cost the caller the response. Say so, once a minute at most.
+      const sink = deps.metrics ?? metrics;
+      const now = (deps.now ?? Date.now)();
+      const last = sinkReportedAt.get(sink);
+      if (last === undefined || now - last >= SINK_REPORT_MS) {
+        sinkReportedAt.set(sink, now);
+        (deps.report ?? reportError)("warn", error, { kind: "metricsSink", route });
+      }
     }
     return withHeaders(noStore(response), { [REQUEST_ID_HEADER]: requestId });
   };
