@@ -11,6 +11,9 @@ export const PUBLIC_PATHS: readonly string[] = [
   // Where signed-out visitors are sent; gating them would loop.
   "/sign-in",
   "/register",
+  // Password reset: the visitor cannot sign in.
+  "/forgot-password",
+  "/reset-password",
   // Invite links: the visitor has no account yet.
   "/invite",
   // defineRoute authenticates every route itself, and API-key callers send no cookie.

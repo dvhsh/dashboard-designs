@@ -18,6 +18,8 @@ const ALL = {
   "src/app/(auth)/sign-in/page.tsx": page,
   "src/app/(auth)/register/page.tsx": page,
   "src/app/(auth)/invite/page.tsx": page,
+  "src/app/(auth)/forgot-password/page.tsx": page,
+  "src/app/(auth)/reset-password/page.tsx": page,
   "src/app/(dashboard)/settings/page.tsx": page,
   "src/app/(dashboard)/settings/security/page.tsx": page,
 };
@@ -40,6 +42,13 @@ describe("default-pages rule", () => {
     ]);
     expect(found.map((v) => v.message).join(" ")).toMatch(
       /error\.tsx.*\/register|\/register.*error\.tsx/,
+    );
+  });
+
+  test("the password reset pages are required", () => {
+    const { "src/app/(auth)/reset-password/page.tsx": _r, ...rest } = ALL;
+    expect(checkDefaultPages(project(rest)).map((v) => v.message).join(" ")).toMatch(
+      /\/reset-password/,
     );
   });
 

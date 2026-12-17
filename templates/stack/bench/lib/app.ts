@@ -20,6 +20,7 @@ const BENCH_ENV = {
   DATABASE_URL: "postgres://u:p@localhost:5432/x",
   REDIS_URL: "redis://localhost:6379",
   BETTER_AUTH_SECRET: "x".repeat(32),
+  MAIL_DISABLED: "true",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 

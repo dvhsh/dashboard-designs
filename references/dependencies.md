@@ -46,3 +46,5 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `axe-core` | dev | Bench: accessibility scan (WCAG A and AA) |
 | `bippy` | dev | Bench: re-render counts |
 | `recharts` | runtime | Charts (dashboard-charts), loaded lazily behind next/dynamic |
+| `resend` | runtime | Email provider SDK (dashboard-email); imported only by `src/lib/mail/resend.ts` |
+| `@react-email/components` | runtime | Email templates and `render` (dashboard-email), server only |
