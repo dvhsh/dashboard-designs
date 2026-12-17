@@ -16,7 +16,7 @@ vi.mock("@opennextjs/cloudflare", () => ({
   },
 }));
 
-const { databaseUrl } = await import("@/lib/db/url");
+const { databaseUrl, shareConnections } = await import("@/lib/db/url");
 const { env } = await import("@/lib/env");
 
 afterEach(() => {
@@ -30,4 +30,10 @@ test("uses the Hyperdrive connection string when bound", () => {
 
 test("falls back to DATABASE_URL outside a Worker", () => {
   expect(databaseUrl()).toBe(env.DATABASE_URL ?? "");
+});
+
+test("connections are shared except through Hyperdrive", () => {
+  expect(shareConnections()).toBe(true);
+  context.env = { HYPERDRIVE: { connectionString: "postgres://hd@host/db" } };
+  expect(shareConnections()).toBe(false);
 });

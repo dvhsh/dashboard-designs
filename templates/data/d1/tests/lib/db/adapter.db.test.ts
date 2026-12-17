@@ -42,6 +42,23 @@ describe("d1 adapter", () => {
     expect(await db.repo(things).findById("u1")).toMatchObject({ org: "p" });
   });
 
+  test("two updates to one document in a transaction both land", async () => {
+    const db = await openTestDb([things as unknown as Collection<Doc>]);
+    await db.repo(things).insert({ id: "m1", name: "m1", org: "o", tags: [] });
+    await db.transaction(async (tx) => {
+      await tx.repo(things).update("m1", { name: "renamed" });
+      await tx.repo(things).update("m1", { org: "p" });
+    });
+    expect(await db.repo(things).findById("m1")).toMatchObject({ name: "renamed", org: "p" });
+  });
+
+  test("an update writes only its own fields, and null sets null", async () => {
+    const db = await openTestDb([things as unknown as Collection<Doc>]);
+    await db.repo(things).insert({ id: "m2", name: "m2", org: "o", tags: ["a"] });
+    const updated = await db.repo(things).update("m2", { org: null } as never);
+    expect(updated).toEqual({ id: "m2", name: "m2", org: null, tags: ["a"] });
+  });
+
   test("booleans, numbers and strings never match each other", async () => {
     const flags = defineCollection<{ id: string; v: string | number | boolean }>("flags");
     const db = await openTestDb([flags as unknown as Collection<Doc>]);

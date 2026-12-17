@@ -83,3 +83,18 @@ Chart markup on `/admin/metrics`, exact wrangler compatibility date, data point 
 ## Verification
 
 Generated apps: `d1+cloudflare`, `postgres+cloudflare`, `postgres+coolify`, `mongo+coolify`. Each: lint, typecheck, tests with coverage, build (`opennextjs-cloudflare build` on cloudflare). `wrangler dev` smoke test of `/api/health`, sign-in and `/admin/metrics` on d1. Real deploy to David's account only when he says so.
+
+## Review (2026-12-17)
+
+Built as planned with these changes: better-auth tables on D1 come from `migrateAuth` at first use (better-auth takes the D1 binding directly), not a hand-written SQL migration; Cloudflare apps run with `cacheComponents` off (with it on, every page render hung under `wrangler dev`); the stack keeps only the `Logger`, `Metrics`, `Kv` and `Storage` types, each target ships its own implementation.
+
+Fixed after review, each with a test that failed first: Postgres through Hyperdrive builds its pool and auth per request (a Worker ties sockets to the request that opened them), schema and auth migration still run once; D1 updates patch fields in SQL with `json_set`, so concurrent updates and several updates in one transaction keep each other's fields; the Analytics Engine dataset name is rendered from `{{name_snake}}` in both `wrangler.jsonc` and the code; a KV write refused under a burst no longer throws (the limiter would fail open). Also: Biome ignores `.open-next` and `.wrangler`.
+
+Deferred minors:
+- D1 unique indexes treat `true` and `1` as equal.
+- Disk storage: a key ending in `.content-type` clashes with another key's sidecar; a key that is both a file and a folder gives a raw 500; symlinks placed in `STORAGE_DIR` by an operator are followed.
+- `getAuth` built outside a request on Cloudflare keeps a memory Kv for the isolate's life.
+- A non-numeric Analytics Engine value becomes `NaN` (the chart draws it as 0).
+- A missing AI binding answers 500 INTERNAL, not 503.
+- THREAT-MODEL N4 still says inbound `x-request-id` is always trusted; Tier 5 made that opt-in (`TRUST_REQUEST_ID`).
+

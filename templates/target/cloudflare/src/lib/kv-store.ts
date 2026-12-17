@@ -24,7 +24,8 @@ const ttl = (seconds?: number) =>
 
 /**
  * Kv on Workers KV. KV is eventually consistent across locations and has no atomic ops:
- * `take` and `incrBy` are read-then-write, so rate limits can overshoot under bursts.
+ * `take` and `incrBy` are read-then-write, so rate limits undercount under bursts: a burst on
+ * one key is limited by what KV has stored, which lags. Exact limits need Durable Objects.
  * TTLs under 60 s are raised to 60 s.
  * @param ns The KV binding.
  */
@@ -39,7 +40,9 @@ export const kvFromBinding = (ns: KvNamespaceLike): Kv => ({
   },
   incrBy: async (key, by, ttlSeconds) => {
     const next = Number((await ns.get(key)) ?? 0) + by;
-    await ns.put(key, String(next), ttl(ttlSeconds));
+    // KV allows about one write per second per key. Under a burst the write is refused; the
+    // count read is still the best answer, and throwing would make the limiter fail open.
+    await ns.put(key, String(next), ttl(ttlSeconds)).catch(() => undefined); // see above
     return next;
   },
   ping: async () => {

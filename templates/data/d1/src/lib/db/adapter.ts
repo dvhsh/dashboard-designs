@@ -18,7 +18,6 @@ import {
   type Db,
   type Doc,
   type FindManyOptions,
-  type Json,
   type MigrateAuthDeps,
   pageSize,
   type Repo,
@@ -167,12 +166,22 @@ const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Q
       return doc;
     },
     update: async (id, patch) => {
-      const fields = cleanFields(patch);
-      const current = await findById(id);
-      if (!current || Object.keys(fields).length === 0) return current;
-      const doc = { ...current, ...(fields as Record<string, Json>), id: current.id } as T;
-      await exec(`update ${t} set doc = ? where id = ?`, [JSON.stringify(doc), current.id]);
-      return doc;
+      const key = assertId(id);
+      const fields = Object.entries(cleanFields(patch));
+      if (fields.length === 0) return findById(key);
+      // Patch in SQL, field by field, so concurrent updates and several updates in one batch
+      // keep each other's fields. json(?) stores the value as JSON, null included.
+      const sets = fields.map(([f]) => `${pathOf(f)}, json(?)`).join(", ");
+      const params = [...fields.map(([, v]) => JSON.stringify(v)), key];
+      const sql = `update ${t} set doc = json_set(doc, ${sets}) where id = ?`;
+      if (queue) {
+        const current = await findById(key);
+        await exec(sql, params);
+        return current
+          ? ({ ...current, ...Object.fromEntries(fields), id: current.id } as T)
+          : null;
+      }
+      return conflicts(async () => parse<T>((await rows(`${sql} returning doc`, params))[0]));
     },
     remove: async (id) => {
       const key = assertId(id);

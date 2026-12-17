@@ -12,7 +12,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
-import { databaseUrl } from "@/lib/db/url";
+import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http/respond";
@@ -78,21 +78,42 @@ export const createAuth = ({ database, secret, baseURL, kv }: AuthConfig) =>
 /** An auth instance. */
 export type Auth = ReturnType<typeof createAuth>;
 
-const store = globalThis as typeof globalThis & { __auth?: Promise<Auth> };
+const store = globalThis as typeof globalThis & {
+  __auth?: Promise<Auth>;
+  __authMigrated?: Promise<void>;
+};
+
+const buildAuth = (): Auth =>
+  createAuth({
+    database: authDatabase(databaseUrl()),
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL: env.APP_URL,
+    kv: getKv(),
+  });
+
+/** Migrate once per process; a failure is forgotten so the next call retries. */
+const migrateOnce = (auth: Auth): Promise<void> => {
+  store.__authMigrated ??= migrateAuth(auth.options).catch((error: unknown) => {
+    store.__authMigrated = undefined;
+    throw error;
+  });
+  return store.__authMigrated;
+};
 
 /**
- * The app's auth: one per process, tables migrated before first use. A failure is forgotten,
- * so the next call retries.
+ * The app's auth, tables migrated before first use. A failure is forgotten, so the next call
+ * retries.
+ * @param share One instance per process. False builds one per call, for database clients a
+ *   Worker ties to a single request (Postgres through Hyperdrive); migrations still run once.
  */
-export const getAuth = (): Promise<Auth> => {
+export const getAuth = (share: boolean = shareConnections()): Promise<Auth> => {
+  if (!share) {
+    const auth = buildAuth();
+    return migrateOnce(auth).then(() => auth);
+  }
   store.__auth ??= (async () => {
-    const auth = createAuth({
-      database: authDatabase(databaseUrl()),
-      secret: env.BETTER_AUTH_SECRET,
-      baseURL: env.APP_URL,
-      kv: getKv(),
-    });
-    await migrateAuth(auth.options);
+    const auth = buildAuth();
+    await migrateOnce(auth);
     return auth;
   })().catch((error: unknown) => {
     store.__auth = undefined;

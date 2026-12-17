@@ -10,6 +10,8 @@
     "includes": [
       "**",
       "!**/.next",
+      "!**/.open-next",
+      "!**/.wrangler",
       "!**/out",
       "!**/coverage",
       "!**/next-env.d.ts",

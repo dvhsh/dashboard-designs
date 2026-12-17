@@ -36,4 +36,12 @@ describe("getDb", () => {
     await expect(getDb({ url: "x://y", connect })).rejects.toThrow("down");
     await expect(getDb({ url: "x://y", connect })).resolves.toEqual({});
   });
+
+  test("unshared connections connect on every call (Hyperdrive on Workers)", async () => {
+    reset();
+    const connect = vi.fn(async () => ({}) as Db);
+    await getDb({ url: "x://y", connect, share: false });
+    await getDb({ url: "x://y", connect, share: false });
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
 });

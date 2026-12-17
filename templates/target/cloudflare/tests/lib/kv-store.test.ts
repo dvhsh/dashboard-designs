@@ -61,4 +61,16 @@ describe("kvFromBinding", () => {
     expect(await kv.get("a")).toBeNull();
     await expect(kv.ping()).resolves.toBeUndefined();
   });
+
+  test("incrBy still counts when KV refuses the write (1 write/s per key)", async () => {
+    const { ns } = fakeNs();
+    await ns.put("k", "4");
+    const busy: KvNamespaceLike = {
+      ...ns,
+      put: async () => {
+        throw new Error("KV PUT failed: 429 Too Many Requests");
+      },
+    };
+    expect(await kvFromBinding(busy).incrBy("k", 1, 60)).toBe(5);
+  });
 });

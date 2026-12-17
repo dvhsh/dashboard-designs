@@ -66,7 +66,11 @@ export const renderTemplates = (
       `Refusing to overwrite: ${clashes.map((p) => path.relative(outDir, p.to)).join(", ")} already exists`,
     );
 
-  const values: Record<string, string> = { ...vars };
+  // name_snake: for identifiers that allow only letters, digits and _ (Analytics Engine datasets).
+  const values: Record<string, string> = {
+    ...vars,
+    name_snake: vars.name.replace(/[^A-Za-z0-9_]/g, "_"),
+  };
   for (const { from, to } of plan) {
     const text = fs
       .readFileSync(from, "utf8")
