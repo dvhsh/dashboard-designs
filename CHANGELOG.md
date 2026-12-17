@@ -7,3 +7,6 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 ### Added
 
 - Plugin manifest and single-plugin marketplace.
+- `dashboard-governance` skill and templates (licence by visibility, AGENTS.md, CI, commitlint, dependabot, CODEOWNERS).
+- `scripts/render.ts` template renderer that never overwrites.
+- House rules in `references/` and architecture rules in `templates/stack/tests/architecture/`.
