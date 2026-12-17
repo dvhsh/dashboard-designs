@@ -19,6 +19,8 @@ export const statement = {
   apiKey: ["create", "read", "revoke"],
   audit: ["read"],
   metrics: ["read"],
+  /** Workers AI routes (Cloudflare target). */
+  ai: ["use"],
 } as const;
 
 type Statement = typeof statement;
@@ -33,12 +35,17 @@ export const ac = createAccessControl(statement);
 
 /** Roles by name. A user's `role` may list several, comma-separated. */
 export const ROLES = {
-  user: ac.newRole({ ...userAc.statements, apiKey: ["create", "read", "revoke"] }),
+  user: ac.newRole({
+    ...userAc.statements,
+    apiKey: ["create", "read", "revoke"],
+    ai: ["use"],
+  }),
   admin: ac.newRole({
     ...adminAc.statements,
     apiKey: ["create", "read", "revoke"],
     audit: ["read"],
     metrics: ["read"],
+    ai: ["use"],
   }),
 };
 
