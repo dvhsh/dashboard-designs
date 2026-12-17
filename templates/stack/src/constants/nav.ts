@@ -6,10 +6,24 @@
  * @whererun [SHARED]
  */
 
+import type { Route } from "next";
+import { TARGET_NAV } from "@/constants/target-nav";
+
 /** One page the palette can open. `keywords` match searches that the label does not contain. */
-export type NavItem = { href: string; label: string; keywords?: string[] };
+export type NavItem = { href: Route; label: string; keywords?: string[] };
 
 export const NAV: NavItem[] = [
   { href: "/overview", label: "Overview" },
   { href: "/records", label: "Records", keywords: ["table", "list"] },
+  ...TARGET_NAV,
 ];
+
+/** Where a page outside NAV is linked from. `link` is the exact text `file` must hold (default `href="<route>"`); dynamic routes need it. */
+export type ParentLink = { parent: string; file: string; link?: string };
+
+/**
+ * Pages outside NAV, keyed by route (`/records/[id]`), with the file that links to them. The
+ * reachability check fails a page in neither table and an entry whose page, file or link is gone.
+ * Write `link` in double quotes; keep each entry a plain object literal.
+ */
+export const PARENT_LINKED: Record<string, ParentLink> = {};

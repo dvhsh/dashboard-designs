@@ -13,6 +13,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
+import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCommandActions } from "@/components/shared/command-actions-provider";
@@ -73,7 +74,8 @@ export const CommandPalette = () => {
   const go = (href: string, label: string) => {
     setOpen(false);
     recordVisit(href, label);
-    router.push(href);
+    // Hrefs come from NAV, recents and server search, all built from real routes.
+    router.push(href as Route);
   };
 
   // Announced only for the current text's own answer, never the previous search's.

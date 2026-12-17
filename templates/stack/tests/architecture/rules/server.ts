@@ -52,7 +52,7 @@ export const checkUseServerExports = (root: string): Violation[] => {
 };
 
 const SENSITIVE =
-  /(?:^|\/)(?:auth|session|api-?keys?|audit|passkey|two-factor|permissions?)(?:\/|\.|-)/;
+  /(?:^|\/)(?:auth|session|api-?keys?|audit|passkey|two-factor|permissions?|secrets?)(?:\/|\.|-)/;
 const CACHED_FN =
   /(?:function\s+(\w+)\s*\(([^)]*)\)|const\s+(\w+)\s*=\s*async\s*\(([^)]*)\)\s*=>)[^{]*\{\s*["']use cache(?::\s*\w+)?["']/g;
 
@@ -73,7 +73,7 @@ export const checkCacheScope = (root: string, sensitive: RegExp = SENSITIVE): Vi
           {
             rule: "cache-scope",
             path: file,
-            message: `${file} uses "use cache": auth, session, key, audit and permission code must never cache`,
+            message: `${file} uses "use cache": auth, session, key, secret, audit and permission code must never cache`,
           },
         ];
       if (/^\s*["']use cache/.test(code))
