@@ -41,7 +41,7 @@ export const headingComponents = () => {
           {children}{" "}
           <a
             href={`#${id}`}
-            className="text-muted-fg opacity-60 group-focus-within:opacity-100 group-hover:opacity-100"
+            className="text-muted-fg inline-flex min-w-5 items-center justify-center align-middle opacity-60 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
             aria-label={`Link to ${textOf(children)}`}
           >
             #
