@@ -1,0 +1,10 @@
+/*
+ * @file globals.css
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Global stylesheet: Tailwind, then the design tokens. Add nothing here; tokens go in theme.css.
+ * @whererun [CLIENT]
+ */
+
+@import "tailwindcss";
+@import "./theme.css";

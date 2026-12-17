@@ -86,8 +86,9 @@ const skipString = (source: string, i: number): number => {
  * JSX-aware: an apostrophe or `//` inside JSX text is text, not a string or comment.
  * Newlines are kept so line numbers still match.
  * @param source File contents.
+ * @param blankText Replace JSX text with spaces too, so prose never reads as code or strings.
  */
-export const stripComments = (source: string): string => {
+export const stripComments = (source: string, blankText = false): string => {
   const stack: Mode[] = [{ kind: "code", depth: 0 }];
   let out = "";
   let i = 0;
@@ -106,7 +107,7 @@ export const stripComments = (source: string): string => {
         stack.pop();
         continue;
       } else if (ch === "<") stack.push({ kind: "tag" });
-      out += ch;
+      out += blankText && ch !== "{" && ch !== "<" && ch !== "\n" ? " " : ch;
       i++;
       continue;
     }

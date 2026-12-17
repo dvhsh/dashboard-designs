@@ -25,7 +25,7 @@ const MetricsPage = async () => {
   if (!can(actor, "metrics:read")) notFound();
   const metrics = await loadMetrics();
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
+    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-5">
       <h1 className="text-xl font-semibold">Metrics, last 24 hours</h1>
       {metrics.ok ? (
         <>
@@ -34,7 +34,7 @@ const MetricsPage = async () => {
           <MetricsChart title="p95 latency" points={metrics.p95} format={seconds} />
         </>
       ) : (
-        <p className="text-muted-foreground">Metrics are unavailable right now.</p>
+        <p className="text-muted-fg">Metrics are unavailable right now.</p>
       )}
     </main>
   );

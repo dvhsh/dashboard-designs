@@ -16,12 +16,15 @@ export type PwaApp = {
   description: string;
   /** Page background, used for the splash screen, the title bar and the offline page. */
   color: string;
+  /** Text on that background, for the offline page. */
+  textColor: string;
 };
 
-/** This app. The design stage sets the color to the theme's page background. */
+/** This app. Colours match the light theme's page background and text (`--color-surface-0`, `--color-dominant-fg` in theme.css). */
 export const PWA_APP: PwaApp = {
   name: "{{name}}",
   shortName: "{{name}}".slice(0, 12),
   description: "{{description}}",
-  color: "#0a0a0a",
+  color: "#f9fafb",
+  textColor: "#24292f",
 };
