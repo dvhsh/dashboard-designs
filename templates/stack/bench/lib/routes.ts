@@ -7,6 +7,7 @@
  */
 
 import { NAV } from "@/constants/nav";
+import { HELP_PAGES } from "@/content/help/index";
 
 /**
  * NAV pages the bench cannot load, with why. The bench runs on placeholder env with no database,
@@ -16,8 +17,8 @@ export const BENCH_SKIP: Record<string, string> = {
   "/settings": "needs a signed-in user and the database",
 };
 
-/** Routes outside NAV the bench visits too: the motion gallery (MOTION_GALLERY is on). */
-export const BENCH_EXTRA = ["/motion"];
+/** Routes outside NAV the bench visits too: the motion gallery (MOTION_GALLERY is on) and every help page. */
+export const BENCH_EXTRA = ["/motion", ...Object.keys(HELP_PAGES).map((slug) => `/help/${slug}`)];
 
 /** NAV hrefs and BENCH_EXTRA, once each, sorted, minus BENCH_SKIP. */
 export const benchRoutes = (): string[] =>

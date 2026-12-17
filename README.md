@@ -31,6 +31,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-auth-methods` | Sign-in methods behind one `SIGN_IN` switch: passwords, passkeys (button and autofill), passkey-only sign-up and recovery by email, emailed sign-in links, and TOTP two-factor (off, optional, admins or required) with backup codes |
 | `dashboard-principles` | UI principles shipped as components and rules: `ScrollPeek` (closure), a data-backed `SetupChecklist` (Zeigarnik), `EmptyMessage` kinds, `InlineNotice` (banner blindness), and one primary action per page |
 | `dashboard-a11y` | WCAG 2.2 AA with a proof per criterion: bench checks for keyboard, forced colors, reflow, text resize and spacing, and target size; a11y rules; an `/accessibility` statement, an ACR template and a manual screen-reader script |
+| `dashboard-mdx` | Help pages as MDX in the repo, compiled at build time: `/help` and `/help/[slug]`, headings with anchors, code blocks with copy, `Callout`, `Kbd`, `Steps`, and Shiki highlighting with no highlighter in the browser or Worker |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with

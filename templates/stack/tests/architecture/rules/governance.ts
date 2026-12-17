@@ -73,14 +73,16 @@ const parentEntries = (source: string): ParentEntry[] => {
     end++;
   }
   const block = source.slice(start.index + start[0].length, end - 1);
-  return [...block.matchAll(/["']([^"']+)["']\s*:\s*\{([^}]*)\}/g)].map((m) => {
-    const body = m[2] as string;
-    return {
-      route: m[1] as string,
-      file: /\bfile:\s*["']([^"']+)["']/.exec(body)?.[1],
-      link: /\blink:\s*"((?:[^"\\]|\\.)*)"/.exec(body)?.[1]?.replace(/\\(.)/g, "$1"),
-    };
-  });
+  return [...block.matchAll(/["']([^"']+)["']\s*:\s*\{((?:"(?:[^"\\]|\\.)*"|[^}"])*)\}/g)].map(
+    (m) => {
+      const body = m[2] as string;
+      return {
+        route: m[1] as string,
+        file: /\bfile:\s*["']([^"']+)["']/.exec(body)?.[1],
+        link: /\blink:\s*"((?:[^"\\]|\\.)*)"/.exec(body)?.[1]?.replace(/\\(.)/g, "$1"),
+      };
+    },
+  );
 };
 
 /**

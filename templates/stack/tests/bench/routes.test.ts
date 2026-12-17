@@ -18,6 +18,7 @@ describe("benchRoutes", () => {
     expect(benchRoutes()).toEqual(expected);
     expect(benchRoutes()).not.toContain("/settings");
     expect(benchRoutes()).toContain("/motion");
+    expect(benchRoutes()).toContain("/help/getting-started");
   });
 
   test("every skipped route is still in NAV, so the list never outlives its pages", () => {
