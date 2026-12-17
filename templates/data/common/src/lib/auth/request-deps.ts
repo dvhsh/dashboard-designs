@@ -7,6 +7,7 @@
  */
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getAuth } from "@/lib/auth/auth";
 import type { FormDeps } from "@/lib/auth/forms";
 import { getDb } from "@/lib/db";
@@ -23,6 +24,7 @@ export const formDeps = async (): Promise<FormDeps> => {
     headers: requestHeaders,
     limiter: createRateLimiter({ kv: getKv() }),
     mailer: getMailer(),
+    defer: (task) => after(task),
   };
 };
 

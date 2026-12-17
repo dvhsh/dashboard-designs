@@ -64,3 +64,27 @@ House rules: arrow functions, file headers, JSDoc, tests mirror `src/`, no marku
 ## Left to the builder
 
 Exact copy, the layout details of `EmailLayout`, the sample data on the preview page.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes:
+- **Templates** live in `src/emails/` (new on the folder map), not `src/lib/mail/templates/`: `lib` may not import `components`, and a `lib` module would need a markup test.
+- **Emailed invites** are an "Email the link to that address" checkbox on the invite form (ticked by default), not a button after creation, so the token never goes back to the server from the browser.
+- **Unverified sign-in** says "Confirm your email first. We sent you a new link." and sends the link itself; there is no Resend button.
+- **`/dev/emails`** stays behind sign-in.
+- `@react-email/render` was dropped: `@react-email/components` re-exports `render`.
+
+Fixed after review. Each fix has a test that failed first:
+- **Inbox flooding:** forgot-password and blocked sign-in send at most 3 links an hour to one address (`MAIL_TO_LIMIT`, keyed on a hash), and answer the same past the cap.
+- **Verification without mail:** `assertMailReady` refuses a production server with `REQUIRE_EMAIL_VERIFICATION` on and no Resend mailer.
+- **First admin:** created confirmed in the same `createUser` write, so a failed second write cannot lock it out.
+- **Forgot-password timing:** it never answers in under `FORGOT_MIN_MS` (300 ms).
+- **`MAIL_DISABLED`:** the production check reads the parsed value, so `1`, `yes` and `on` work.
+- **Password-changed notice:** sent after the response on both change and reset.
+- **Reset errors:** only `INVALID_TOKEN` reads as an expired link; another 400 is a password field error.
+- **Dev without a key:** the log mailer prints the first link outside production.
+- **Spec drift:** the unverified sign-in copy above.
+- **Timeout wording (copy, no test):** a failed invite email now says it "may not have been sent", since a timeout does not stop the provider.
+
+No deferred minors.
+

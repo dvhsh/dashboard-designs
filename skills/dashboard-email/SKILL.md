@@ -11,14 +11,14 @@ The app sends mail through one interface, `Mailer`, with Resend behind it by def
 |---|---|
 | `src/lib/mail/types.ts` | `Mailer` (`name`, `send(message)`) and `MailMessage` (`to`, `subject`, `html`, `text`, `replyTo`) |
 | `src/lib/mail/resend.ts` | `resendMailer`: the only file that imports the `resend` SDK |
-| `src/lib/mail/log.ts` | `logMailer`: dev with no key; logs the recipient's domain and the subject, never the body |
+| `src/lib/mail/log.ts` | `logMailer`: no key; logs the recipient's domain and the subject. In dev it also logs the first link, so a reset or invite can be finished without a key |
 | `src/lib/mail/memory.ts` | `memoryMailer`: tests read `sent`; `memoryMailer(error)` fails every send |
-| `src/lib/mail/index.ts` | `getMailer()`: Resend when `RESEND_API_KEY` and `MAIL_FROM` are set and `MAIL_DISABLED` is not, else log |
+| `src/lib/mail/index.ts` | `getMailer()`: Resend when `RESEND_API_KEY` and `MAIL_FROM` are set and `MAIL_DISABLED` is not, else log. `assertMailReady` refuses production with verification on and no Resend |
 | `src/lib/mail/send.ts` | `sendMail(mail, { mailer, db })`: renders HTML and text, times out, audits; returns false instead of throwing |
 | `src/lib/mail/messages.ts` | One builder per template (`resetPasswordMail`, `verifyMail`, `inviteMail`, `passwordChangedMail`) and `sampleMails` |
 | `src/lib/mail/theme.ts` | `MAIL_TOKENS` (light values from `theme.css`) and `MAIL_COLORS` (hex) |
 | `src/emails/` | The templates: `layout.tsx` (`EmailLayout`, `mailText`), `action.tsx`, one file per email |
-| `src/constants/mail.ts` | `MAIL_TIMEOUT_MS` (10 s), `RESET_TTL_SECONDS` (1 h), `VERIFY_TTL_SECONDS` (24 h) |
+| `src/constants/mail.ts` | `MAIL_TIMEOUT_MS` (10 s), `FORGOT_MIN_MS` (300 ms), `RESET_TTL_SECONDS` (1 h), `VERIFY_TTL_SECONDS` (24 h) |
 | `/dev/emails` | Every template with sample data. A 404 in production |
 
 ## 1. Setup
@@ -39,18 +39,19 @@ The app sends mail through one interface, `Mailer`, with Resend behind it by def
 | Email | When | Notes |
 |---|---|---|
 | `reset-password` | `/forgot-password` with an email that has an account | Sent after the response (`after()`), so an unknown email answers just as fast. The link opens `/reset-password?token=`, works once, for 1 hour. A reset signs out every session |
-| `password-changed` | After a reset, and after a change on Security | Links to `/forgot-password` in case it was not them |
-| `verify-email` | A new account, when `REQUIRE_EMAIL_VERIFICATION` is true | The first account (the admin) counts as confirmed. Sign-in refuses an unconfirmed account and sends a fresh link |
-| `invite` | An admin ticks **Email the link** on an invite that names an email | The link is still shown once to copy. A failed send says "Couldn't send the email. Copy the link instead." |
+| `password-changed` | After a reset, and after a change on Security | Sent after the response. Links to `/forgot-password` in case it was not them |
+| `verify-email` | A new account, when `REQUIRE_EMAIL_VERIFICATION` is true | The first account (the admin) is created confirmed. Sign-in refuses an unconfirmed account ("Confirm your email first. We sent you a new link.") and sends a fresh link |
+| `invite` | An admin ticks **Email the link** on an invite that names an email | The link is still shown once to copy. A failed send says "The email may not have been sent. Copy the link instead." (a timeout does not stop the provider) |
 
-- Forgot-password always answers "If that email has an account, we sent a link to reset the password." Never change it to say which.
+- Forgot-password always answers "If that email has an account, we sent a link to reset the password." Never change it to say which. It never answers in under `FORGOT_MIN_MS`, so a real account (which writes a token) and an unknown email take the same time.
+- One address gets at most 3 reset or confirm links an hour (`MAIL_TO_LIMIT`, keyed on a hash of the address), on top of the 10 a minute per IP. Past the cap the form answers the same and sends nothing.
 - Reset and verification tokens are better-auth's. Invite tokens are `dashboard-pages`'s (hashed, one time).
 - `sendMail` records `mail.send` or `mail.fail` with the template name, the recipient's domain and the provider. Never log or audit an address, a body or a link: links carry tokens.
 - Sending happens in the request, with a 10 s timeout, and there is no queue or retry. A failure is logged and recorded; the page carries on.
 
 ## 3. Turning on verification
 
-Set `REQUIRE_EMAIL_VERIFICATION = true` in `src/constants/auth.ts`. Do it only with working mail: without it, nobody new can sign in. Accounts made before the switch are unconfirmed. Mark them confirmed with better-auth's admin API, or they get a link on their next sign-in.
+Set `REQUIRE_EMAIL_VERIFICATION = true` in `src/constants/auth.ts`. Do it only with working mail: without it, nobody new can sign in, so a production server with verification on and no Resend key refuses to start. Accounts made before the switch are unconfirmed. Mark them confirmed with better-auth's admin API, or they get a link on their next sign-in.
 
 ## 4. A new template
 

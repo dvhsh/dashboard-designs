@@ -111,4 +111,10 @@ describe("LOG_LEVEL", () => {
       /MAIL_FROM: required when RESEND_API_KEY is set/,
     );
   });
+
+  test("MAIL_DISABLED accepts every spelling of true", () => {
+    const { RESEND_API_KEY: _, ...noKey } = prod;
+    const env = { ...noKey, REDIS_URL: "redis://r:6379", MAIL_DISABLED: "1" };
+    expect(parseEnv(env, "coolify").MAIL_DISABLED).toBe(true);
+  });
 });

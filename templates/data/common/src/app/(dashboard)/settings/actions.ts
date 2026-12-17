@@ -62,7 +62,8 @@ const newInvite = z.object({
 /** What the panel shows about the email, or null when none was asked for. */
 const sentNote = (to: string | null, send: boolean, ok: boolean): string | null => {
   if (!send || !to) return null;
-  return ok ? `Sent to ${to}.` : "Couldn't send the email. Copy the link instead.";
+  // A timeout does not stop the provider, so a "failed" email may still arrive.
+  return ok ? `Sent to ${to}.` : "The email may not have been sent. Copy the link instead.";
 };
 
 const createInviteActionRun = action(

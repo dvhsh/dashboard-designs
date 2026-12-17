@@ -184,10 +184,17 @@ const createAccount = async (
   auth: Auth,
   { name, email, password }: Registration,
   role: string,
+  verified = false,
 ): Promise<string> => {
   try {
     const made = await auth.api.createUser({
-      body: { name, email: email.trim().toLowerCase(), password, role: role as "user" },
+      body: {
+        name,
+        email: email.trim().toLowerCase(),
+        password,
+        role: role as "user",
+        ...(verified ? { data: { emailVerified: true } } : {}),
+      },
     });
     return made.user.id;
   } catch (error) {
@@ -200,17 +207,16 @@ const createAccount = async (
 /** A new account, and whether it must confirm its email before signing in. */
 export type Registered = { userId: string; role: string; verify: boolean };
 
-/** With verification on, mail a link to a new account; the first admin counts as confirmed. */
+/**
+ * With verification on, mail a link to a new account. The first admin is created confirmed
+ * (one write, see createAccount), so it never needs a link.
+ */
 const afterCreate = async (
   auth: Auth,
   { userId, role, email }: { userId: string; role: string; email: string },
   trusted: boolean,
 ): Promise<Registered> => {
-  if (!verifying(auth)) return { userId, role, verify: false };
-  if (trusted) {
-    await (await auth.$context).internalAdapter.updateUser(userId, { emailVerified: true });
-    return { userId, role, verify: false };
-  }
+  if (!verifying(auth) || trusted) return { userId, role, verify: false };
   await auth.api.sendVerificationEmail({
     body: { email: email.trim().toLowerCase(), callbackURL: "/overview" },
   });
@@ -261,7 +267,7 @@ export const registerAccount = async (
     if (claimId) {
       let userId: string;
       try {
-        userId = await createAccount(auth, input, "admin");
+        userId = await createAccount(auth, input, "admin", verifying(auth));
       } catch (error) {
         await db.repo(inviteClaims).remove(claimId);
         throw error;

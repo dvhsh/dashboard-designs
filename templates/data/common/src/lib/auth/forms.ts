@@ -9,8 +9,9 @@
 
 import { z } from "zod";
 import { PASSWORD_MIN } from "@/constants/auth";
+import { FORGOT_MIN_MS } from "@/constants/mail";
 import type { Auth } from "@/lib/auth/auth";
-import { registerAccount } from "@/lib/auth/invites";
+import { hashToken, registerAccount } from "@/lib/auth/invites";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
@@ -40,6 +41,10 @@ export type FormDeps = {
   limiter?: RateLimiter;
   /** Sends the password-changed notice. */
   mailer: Mailer;
+  /** Runs a send after the response (`after()`). Unset: sends are awaited. */
+  defer?: (task: Promise<unknown>) => void;
+  /** Forgot-password's shortest answer; FORGOT_MIN_MS by default. */
+  minResponseMs?: number;
 };
 
 /** Sign-in, register and forgot-password attempts per IP per minute. */
@@ -48,6 +53,9 @@ export const AUTH_FORM_LIMIT: RateLimitRule = { scope: "auth-form", limit: 10, w
 const WRONG = "Wrong email or password.";
 const SLOW_DOWN = "Too many tries. Wait a minute and try again.";
 const ENDED = "Your session ended. Sign in again.";
+/** Emails to one address (reset or confirm links) per hour, so the forms cannot flood an inbox. */
+export const MAIL_TO_LIMIT: RateLimitRule = { scope: "mail-to", limit: 3, windowSeconds: 3600 };
+
 const UNVERIFIED = "Confirm your email first. We sent you a new link.";
 const RESET_INVALID = "This reset link has expired or was used. Ask for a new one.";
 
@@ -76,6 +84,12 @@ const read = (form: FormData): Record<string, string> =>
 const limited = async ({ limiter, headers }: FormDeps): Promise<boolean> =>
   limiter ? !(await limiter.hit(AUTH_FORM_LIMIT, clientIp(headers))).allowed : false;
 
+/** True when another email may go to `address` this hour. Keyed on a hash, never the address. */
+const mayMail = async ({ limiter }: FormDeps, address: string): Promise<boolean> =>
+  limiter ? (await limiter.hit(MAIL_TO_LIMIT, await hashToken(address))).allowed : true;
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 const status = (error: unknown): number | undefined =>
   (error as { statusCode?: number }).statusCode;
 
@@ -99,7 +113,13 @@ export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormSt
   } catch (error) {
     const http = status(error);
     if (http === 401 || http === 400) return { error: WRONG, values };
-    if (http === 403 && code(error) === "EMAIL_NOT_VERIFIED") return { error: UNVERIFIED, values };
+    if (http === 403 && code(error) === "EMAIL_NOT_VERIFIED") {
+      if (await mayMail(deps, parsed.data.email))
+        await deps.auth.api.sendVerificationEmail({
+          body: { email: parsed.data.email, callbackURL: "/overview" },
+        });
+      return { error: UNVERIFIED, values };
+    }
     if (http === 403) return { error: "This account is blocked.", values };
     throw error;
   }
@@ -148,12 +168,16 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
  * @param deps Auth, headers and the limiter.
  */
 export const forgotPasswordForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const started = Date.now();
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
   const parsed = forgotSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
-  await deps.auth.api.requestPasswordReset({ body: { email: parsed.data.email } });
+  // Past the per-address cap the answer is the same; only the email is skipped.
+  if (await mayMail(deps, parsed.data.email))
+    await deps.auth.api.requestPasswordReset({ body: { email: parsed.data.email } });
+  await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
   return { ok: true };
 };
 
@@ -172,7 +196,9 @@ export const resetPasswordForm = async (form: FormData, deps: FormDeps): Promise
     await deps.auth.api.resetPassword({ body: parsed.data });
     return { ok: true };
   } catch (error) {
-    if (status(error) === 400) return { error: RESET_INVALID };
+    if (status(error) === 400 && code(error) === "INVALID_TOKEN") return { error: RESET_INVALID };
+    if (status(error) === 400)
+      return { fields: { newPassword: `Use ${PASSWORD_MIN} to 128 characters.` } };
     throw error;
   }
 };
@@ -190,10 +216,12 @@ export const changePasswordForm = async (form: FormData, deps: FormDeps): Promis
       body: { ...parsed.data, revokeOtherSessions: true },
       headers: deps.headers,
     });
-    await sendMail(passwordChangedMail(user.email, deps.auth.options.baseURL as string), {
+    const notice = sendMail(passwordChangedMail(user.email, deps.auth.options.baseURL as string), {
       mailer: deps.mailer,
       db: deps.db,
     });
+    if (deps.defer) deps.defer(notice);
+    else await notice;
     return { ok: true };
   } catch (error) {
     if (status(error) === 400) return { fields: { currentPassword: "That is not your password." } };
