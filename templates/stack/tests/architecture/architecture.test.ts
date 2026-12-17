@@ -28,6 +28,7 @@ import {
   checkOneComponentPerFile,
   checkRouteFilesCompose,
 } from "./rules/components";
+import { checkRawTables, checkTableLabels, checkUrlWrites } from "./rules/data-views";
 import {
   checkArbitraryValues,
   checkRawColors,
@@ -107,6 +108,9 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["keydown listeners", () => checkKeydownListeners(root)],
   ["shortcut ids", () => checkShortcutIds(root)],
   ["nav routes", () => checkNavRoutes(root)],
+  ["table labels", () => checkTableLabels(root)],
+  ["raw tables", () => checkRawTables(root)],
+  ["url writes", () => checkUrlWrites(root)],
 ];
 
 describe("architecture", () => {
