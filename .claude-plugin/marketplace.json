@@ -1,0 +1,11 @@
+{
+  "name": "dvhsh",
+  "owner": { "name": "David Heffler", "url": "https://github.com/dvhsh" },
+  "plugins": [
+    {
+      "name": "dashboard-designs",
+      "source": "./",
+      "description": "One-shot dashboard bases on Next.js, React, Tailwind CSS and Bun."
+    }
+  ]
+}

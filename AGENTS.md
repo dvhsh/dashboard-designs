@@ -1,0 +1,23 @@
+# AGENTS.md
+
+Rules for agents working on this plugin repo.
+
+## What this is
+
+A Claude Code plugin. Skills in `skills/` copy files from `templates/` into a dashboard app and follow the house rules in `references/`. The design is `docs/superpowers/specs/2026-12-16-dashboard-framework-design.md`.
+
+## Layout
+
+- `skills/<name>/SKILL.md`: one skill per stage.
+- `templates/<stage>/`: files copied into apps. They are real code and must pass the gates of a generated app.
+- `references/`: house rules every skill reads (file headers, folder map, dependencies).
+- `scripts/`: helpers skills run with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/<file>.ts`.
+- `tests/`: tests for `scripts/` and for the architecture rules, against `tests/fixtures/`.
+
+## Rules
+
+- Never pin a version number in a skill or template. Skills resolve "latest" at run time and read docs through Context7.
+- Every template change gets a line under `## [Unreleased]` in CHANGELOG.md.
+- New dependencies, in this repo or in templates, need David's OK. See `references/dependencies.md`.
+- No em dashes in prose.
+- Run `bun run check` before saying work is done.

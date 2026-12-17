@@ -1,5 +1,31 @@
 # dashboard-designs
 
-A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, design system, and core features, using Next.js, React, Tailwind CSS and Bun.
+A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, house rules and architecture tests, with design system and core features to follow. Stack: Bun, Next.js, React, Tailwind CSS.
 
-Work in progress. The design is in [`docs/superpowers/specs/`](docs/superpowers/specs/).
+Work in progress, not released yet. The design is in [`docs/superpowers/specs/`](docs/superpowers/specs/).
+
+## Install
+
+```
+/plugin install dashboard-designs --marketplace dvhsh/dashboard-designs
+```
+
+## Skills
+
+| Skill                  | What it does                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates                      |
+| `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
+
+## Works with
+
+These are required. The skills check for them and tell you what is missing.
+
+- [superpowers](https://github.com/obra/superpowers)
+- [modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance): `/plugin install modern-web-guidance@googlechrome`
+- Context7 MCP, for current library docs
+- shadcn MCP, for components (used from the design stage on)
+
+## License
+
+MIT
