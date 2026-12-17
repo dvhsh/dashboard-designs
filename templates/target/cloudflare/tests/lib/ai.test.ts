@@ -8,7 +8,7 @@
 
 import { describe, expect, test, vi } from "vitest";
 import { MAX_PROMPT_BYTES, TEXT_MODEL } from "@/constants/ai";
-import { type AiLike, runText, summarizeRoute } from "@/lib/ai";
+import { type AiLike, runText, summarizeRoute, workerAi } from "@/lib/ai";
 import type { Actor } from "@/lib/auth/actor";
 import type { RouteDeps } from "@/lib/http/define-route";
 import { createRateLimiter } from "@/lib/http/rate-limit";
@@ -88,5 +88,13 @@ describe("summarizeRoute", () => {
   test("an empty text is 400", async () => {
     const { ai } = fakeAi();
     expect((await summarizeRoute(deps(user), () => ai)(post({ text: "" }))).status).toBe(400);
+  });
+
+  test("no AI binding (or no Worker context) is 503, not 500", async () => {
+    const res = await summarizeRoute(deps(user))(post({ text: "x" }));
+    expect(res.status).toBe(503);
+    expect(() => workerAi(() => ({}) as CloudflareEnv)).toThrow(
+      expect.objectContaining({ code: "UNAVAILABLE" }),
+    );
   });
 });
