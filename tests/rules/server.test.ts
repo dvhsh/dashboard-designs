@@ -7,7 +7,10 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { checkUseServerExports } from "../../templates/stack/tests/architecture/rules/server";
+import {
+  checkCacheScope,
+  checkUseServerExports,
+} from "../../templates/stack/tests/architecture/rules/server";
 import { project } from "../_helpers/project";
 
 const actions = (body: string) =>
@@ -40,5 +43,37 @@ describe("checkUseServerExports", () => {
     expect(
       checkUseServerExports(project({ "src/lib/x.ts": "export const A = 1;" })),
     ).toEqual([]);
+  });
+});
+
+describe("checkCacheScope", () => {
+  test("scoped cached function passes", () => {
+    expect(
+      checkCacheScope(
+        project({
+          "src/lib/users.ts": `export async function listUsers(scope: CacheScope, page: number) {\n  "use cache";\n  return page;\n}`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("unscoped cached function fails", () => {
+    const [v] = checkCacheScope(
+      project({
+        "src/lib/users.ts": `export async function listUsers(page: number) {\n  "use cache";\n  return page;\n}`,
+      }),
+    );
+    expect(v?.rule).toBe("cache-scope");
+    expect(v?.message).toMatch(/listUsers/);
+  });
+
+  test("cache in an auth path fails", () => {
+    expect(
+      checkCacheScope(
+        project({
+          "src/lib/auth/session.ts": `export async function s(scope: CacheScope) {\n  "use cache";\n}`,
+        }),
+      )[0]?.message,
+    ).toMatch(/never cache/);
   });
 });
