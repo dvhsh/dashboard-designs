@@ -58,6 +58,7 @@ import {
   checkUiPrimitives,
 } from "./rules/routes";
 import { checkCacheScope, checkUseServerExports } from "./rules/server";
+import { checkStreamHome } from "./rules/streaming";
 import {
   checkDependencies,
   checkFileHeaders,
@@ -120,6 +121,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["hover only", () => checkHoverOnly(root)],
   ["chart imports", () => checkChartImports(root)],
   ["chart lazy", () => checkChartLazy(root)],
+  ["stream home", () => checkStreamHome(root)],
 ];
 
 describe("architecture", () => {

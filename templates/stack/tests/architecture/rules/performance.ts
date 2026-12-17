@@ -37,23 +37,33 @@ const expressionEnd = (text: string, from: number): number => {
   return text.length;
 };
 
+/** The one place a fetch may run inside an effect: the streaming kit's hooks. */
+const STREAMING = "src/lib/streaming/";
+
 /**
  * No `fetch(` inside a `useEffect`: load data with useQuery, so it is cached, deduped, cancelled
- * and shown from cache on the next visit.
+ * and shown from cache on the next visit. Live data uses useEventStream; only the streaming kit
+ * (`src/lib/streaming/`) may fetch from an effect.
  * @param root Project root.
  */
 export const checkEffectFetch = (root: string): Violation[] =>
-  code(root).flatMap((file) => {
-    const text = bare(read(root, file));
-    return [...text.matchAll(/\buseEffect\s*\(/g)]
-      .filter((m) => {
-        const start = (m.index as number) + m[0].length;
-        return /\bfetch\s*\(/.test(text.slice(start, expressionEnd(text, start)));
-      })
-      .map(() =>
-        violation("effect-fetch", file, "fetch inside useEffect: load it with useQuery instead"),
-      );
-  });
+  code(root)
+    .filter((file) => !file.startsWith(STREAMING))
+    .flatMap((file) => {
+      const text = bare(read(root, file));
+      return [...text.matchAll(/\buseEffect\s*\(/g)]
+        .filter((m) => {
+          const start = (m.index as number) + m[0].length;
+          return /\bfetch\s*\(/.test(text.slice(start, expressionEnd(text, start)));
+        })
+        .map(() =>
+          violation(
+            "effect-fetch",
+            file,
+            "fetch inside useEffect: load it with useQuery, or follow a stream with useEventStream",
+          ),
+        );
+    });
 
 /**
  * Images render through `<Img>` (next/image): sized, modern formats, lazy, blur placeholder.
