@@ -1,0 +1,20 @@
+/**
+ * @file auth-card.tsx
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description The centred card every signed-out page sits in.
+ * @whererun [SERVER]
+ */
+
+import type { ReactNode } from "react";
+import { Card } from "@/components/shared/card";
+
+/** A titled card in the middle of the screen. */
+export const AuthCard = ({ title, children }: { title: string; children: ReactNode }) => (
+  <main id="main" className="flex min-h-svh items-center justify-center p-4">
+    <Card className="w-full max-w-sm">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      {children}
+    </Card>
+  </main>
+);

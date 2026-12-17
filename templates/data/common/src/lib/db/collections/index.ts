@@ -7,7 +7,12 @@
  */
 
 import { auditLog } from "@/lib/db/collections/audit-log";
+import { inviteClaims, invites } from "@/lib/db/collections/invites";
 import type { Collection, Doc } from "@/lib/db/types";
 
 /** Add each new collection here. */
-export const COLLECTIONS: Collection<Doc>[] = [auditLog as unknown as Collection<Doc>];
+export const COLLECTIONS: Collection<Doc>[] = [
+  auditLog as unknown as Collection<Doc>,
+  invites as unknown as Collection<Doc>,
+  inviteClaims as unknown as Collection<Doc>,
+];
