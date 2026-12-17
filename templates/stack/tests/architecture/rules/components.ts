@@ -22,7 +22,7 @@ const ROUTE_FILES = new Set([
 
 const DECLARATIONS = [
   /(?:^|[\s;])(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s+([A-Z]\w*)\s*[<(]/g,
-  /(?:^|[\s;])(?:export\s+)?(?:const|let)\s+([A-Z]\w*)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\(|\w+\s*=>|(?:React\.)?(?:memo|forwardRef)\()/g,
+  /(?:^|[\s;])(?:export\s+)?(?:const|let)\s+([A-Z]\w*)\s*(?::(?:[^=;]|=>)+?)?=(?!>)\s*(?:async\s*)?(?:<[^>]*>\s*\(|\(|\w+\s*=>|(?:React\.)?(?:memo|forwardRef)\()/g,
 ];
 
 /**

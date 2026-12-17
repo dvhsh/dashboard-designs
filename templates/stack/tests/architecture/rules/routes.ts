@@ -10,6 +10,27 @@ import fs from "node:fs";
 import path from "node:path";
 import { read, sourceFiles, stripComments, type Violation } from "./files";
 
+/** `title` at the top level of the exported metadata object, not `openGraph.title`. */
+function topLevelTitle(code: string): string | undefined {
+  const start = /export\s+const\s+metadata\b[^=]*=\s*\{/.exec(code);
+  if (!start) return undefined;
+  let depth = 1;
+  for (
+    let i = start.index + start[0].length;
+    i < code.length && depth > 0;
+    i++
+  ) {
+    const ch = code[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") depth--;
+    else if (depth === 1 && !/\w/.test(code[i - 1] ?? "")) {
+      const m = /^title\s*:\s*["'`]([^"'`]+)["'`]/.exec(code.slice(i));
+      if (m) return m[1];
+    }
+  }
+  return undefined;
+}
+
 const pages = (root: string): string[] =>
   sourceFiles(root, "src/app", /\/page\.tsx$/);
 
@@ -21,8 +42,7 @@ export function checkMetadata(root: string): Violation[] {
   const titles = new Map<string, string[]>();
   const missing = pages(root).flatMap((file): Violation[] => {
     const code = stripComments(read(root, file));
-    const title =
-      /metadata[^=]*=\s*\{[\s\S]*?title:\s*["'`]([^"'`]+)["'`]/.exec(code)?.[1];
+    const title = topLevelTitle(code);
     if (title) titles.set(title, [...(titles.get(title) ?? []), file]);
     return /export\s+(?:const\s+(?:metadata|generateMetadata)\b|(?:async\s+)?function\s+generateMetadata\b)/.test(
       code,
@@ -73,7 +93,7 @@ export function checkLoadingFiles(root: string): Violation[] {
   const unshared = sourceFiles(root, "src/app", /\/loading\.tsx$/)
     .filter(
       (f) =>
-        !/import\s*\{[^}]*\w+Skeleton\b[^}]*\}\s*from\s*["']@\/components\/shared\//.test(
+        !/import\s+(?:\w*Skeleton\b[^;]*?|[^;]*?\{[^}]*\w+Skeleton\b[^}]*\})\s+from\s*["'](?:@\/|(?:\.\.\/)+)components\/shared\//.test(
           read(root, f),
         ),
     )
@@ -126,7 +146,11 @@ export function checkUiPrimitives(root: string): Violation[] {
   return sourceFiles(root, "src", /\.tsx$/)
     .filter((f) => !f.startsWith("src/components/ui/"))
     .flatMap((file) => {
-      const tag = RAW_ELEMENT.exec(stripComments(read(root, file)))?.[1];
+      const code = stripComments(read(root, file)).replace(
+        /(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g,
+        '""',
+      );
+      const tag = RAW_ELEMENT.exec(code)?.[1];
       return tag
         ? [
             {
