@@ -33,7 +33,8 @@ describe("stream-home rule", () => {
     const root = project({
       "src/components/shared/feed.tsx":
         "useEffect(() => { const es = new EventSource('/s'); }, []);",
-      "src/app/chat.tsx": '"use client";\nconst reader = res.body?.getReader();',
+      "src/app/chat.tsx":
+        '"use client";\nconst reader = res.body?.getReader();',
       "src/lib/http/body.ts": "const reader = req.body.getReader();",
       "src/app/api/s/route.ts":
         'export const GET = () => new Response(body, { headers: { "content-type": "text/event-stream" } });',

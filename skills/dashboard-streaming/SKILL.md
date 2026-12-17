@@ -1,0 +1,103 @@
+---
+name: dashboard-streaming
+description: Use when a dashboard-designs page must show things as they happen - a live feed, a build log, a support thread, an AI reply - or when adding a server-sent events route, an EventSource, a fetch body reader, a reconnect or poll fallback, or when effect-fetch or stream-home fails on stream code. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile and dashboard-charts. Triggers on "live", "real-time", "stream", "SSE", "server-sent events", "EventSource", "event-stream", "push updates", "tail the log", "streaming response", "getReader", "reconnect".
+---
+
+# Dashboard streaming
+
+Live data lives in the query cache like every other read. A page loads its first items with `useQuery` (prefetched on the server, so nothing is blank), then `useEventStream` keeps that same query key current from a server-sent events route. When the stream drops, it polls a JSON route and reconnects with growing delays; when the tab is hidden, it closes. All stream code lives in `src/lib/streaming/`: `stream-home` fails `new EventSource(`, a client-side `.getReader(` or a `text/event-stream` anywhere else, and `effect-fetch` exempts only that folder. Never add an allowlist entry for either.
+
+| File | Use |
+|---|---|
+| `src/constants/streaming.ts` | `STREAM_HEARTBEAT_MS` (15 s), `STREAM_POLL_MS` (1.5 s), `STREAM_BACKOFF` (1 s doubling to 30 s), `STREAM_ITEMS_MAX` (50) |
+| `src/lib/streaming/sse-response.ts` | `sseResponse(req, start)`: the route side |
+| `src/lib/streaming/use-event-stream.ts` | `useEventStream(...)`: the browser side, into a query key |
+| `src/lib/streaming/read-event-stream.ts` | `readEventStream(res, onFrame, signal)`: streams `EventSource` cannot open |
+| `src/lib/streaming/merge.ts` | `mergeBySeq` and `lastSeq`: no duplicates when stream and poll overlap |
+| `src/lib/streaming/sse.ts`, `backoff.ts` | framing and reconnect delay |
+| `src/components/shared/stream-status.tsx` | Live, Connecting, Reconnecting, Paused |
+| `src/app/api/activity/stream/route.ts`, `overview/activity.tsx` | the sample: the overview activity list, live |
+
+## 1. Stream, poll or refetch
+
+| The data | Use |
+|---|---|
+| Changes when the user acts | `invalidateQueries` after the mutation (dashboard-performance) |
+| Changes every minute or so, nobody waits on it | `refetchInterval` on the `useQuery` |
+| Arrives in bursts and someone is watching: a log, a thread, a feed, progress | `useEventStream` |
+| One long reply to one request: an AI answer, an export's progress | `readEventStream` on the `fetch` response |
+| Two-way (typing, presence, a shared cursor) | not this skill: a WebSocket on a Durable Object or a separate server |
+
+## 2. The route
+
+Every item carries a rising `seq`. The route sends what the client missed past `after`, then new items, and cleans up when the client goes.
+
+```ts
+export const GET = async (req: Request): Promise<Response> => {
+  const user = await requireApiUser(req);              // auth and rate limit first, as any route
+  const after = Number(new URL(req.url).searchParams.get("after")) || 0;
+  const missed = await listBuildLogAfter(user, id, after);
+  return sseResponse(req, (send) => {
+    send({ event: "ready", data: {} });
+    for (const line of missed) send({ event: "log", data: line, id: line.seq });
+    return subscribeBuildLog(id, (line) => send({ event: "log", data: line, id: line.seq }));
+  });
+};
+```
+
+- `start` returns its cleanup (`() => {}` when there is none). It runs once, when the request aborts or the body is cancelled, so unsubscribe there.
+- `sseResponse` sets `content-type: text/event-stream`, `cache-control: no-cache, no-transform` and `x-accel-buffering: no` (nginx and Coolify's proxy), and sends a `: ping` every 15 s so idle proxies keep the connection.
+- Keep a JSON route beside it that answers `?after=<seq>` with `{ items }`: the poll fallback.
+- Reading `req.url` keeps the route per request; no `connection()` needed.
+
+## 3. The page
+
+```tsx
+const key = queryKeys.buildLog(id);
+const { data: lines = [] } = useQuery({ queryKey: key, queryFn: ({ signal }) => fetchBuildLog(id, signal) });
+const merge = (prev: Line[] | undefined, more: Line[]) =>
+  mergeBySeq(prev ?? [], more, { order: "asc", max: STREAM_ITEMS_MAX });
+const { status } = useEventStream<Line[]>({
+  url: `/api/builds/${id}/log/stream`,
+  queryKey: key,
+  cursor: (data) => lastSeq(data ?? []),
+  events: { log: (prev, line) => merge(prev, [line as Line]) },
+  poll: { url: `/api/builds/${id}/log`, apply: (prev, body) => merge(prev, (body as { items: Line[] }).items) },
+});
+```
+
+- `order: "asc"` for logs and threads (oldest at top), `"desc"` for feeds (newest at top). The cap keeps the newest `max`.
+- Malformed frames are skipped. Event names in `events` are the only ones listened to.
+- A refetch (after a mutation's `invalidateQueries`) replaces the merged list: the server is the truth and the stream only gets ahead of it. An optimistic removal stays removed, because the stream only sends items past the cursor.
+- Show `<StreamStatus status={status} />` near the heading. It is plain text, not a live region: a reconnect that heals itself is not worth interrupting a screen reader. Announce what matters (a build failing) with `announce()` from dashboard-feedback.
+
+## 4. Fetch-body streams
+
+`EventSource` only does GET with cookies. For a POST body or custom headers, read the response:
+
+```ts
+const res = await fetch("/api/ai/chat", { method: "POST", body, signal });
+await readEventStream(res, (frame) => { if (frame.event === "delta") append(frame.data); }, signal);
+```
+
+Call it from a mutation or an event handler, not a bare effect, and pass the signal so leaving the page stops the read.
+
+## 5. Proxies and platforms
+
+- **Buffering.** A proxy that buffers holds every frame until the stream ends. The headers above stop nginx, Traefik and Cloudflare from doing it; the poll fallback covers the rest, so a page is never stuck.
+- **Coolify (Node).** One process holds the connections. More than one replica, or work done by another process, needs fan-out: publish to Redis (`REDIS_URL` is already there) and subscribe in the route.
+- **Cloudflare Workers.** `sseResponse` streams from a Worker as is. Module memory is per isolate, so two requests may see different in-memory state; fan-out across users needs a Durable Object that holds the subscribers. Timers run only while a request is open: start them inside `start`, never at module scope.
+- The sample store is in memory and per instance on purpose. It shows the shape, not the fan-out.
+
+## 6. The bench
+
+An open stream keeps the network busy forever, so `networkidle` never comes. `prepareContext` in `bench/lib/app.ts` aborts every `/stream` request: pages take their poll fallback and hold still for axe and the layout checks. The stream path is covered by unit tests; check it by hand below.
+
+## Check a page
+
+```bash
+bun run test tests/architecture tests/lib/streaming
+bun run bench:a11y && bun run bench:mobile
+```
+
+Then open the page and watch items arrive (Live). In devtools, block `*/stream`: the label says Reconnecting and items still arrive by poll. Unblock: Live again, no duplicates. Switch tabs for a minute: Paused, the connection closes, and it catches up on return.
