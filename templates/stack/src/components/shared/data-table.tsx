@@ -85,7 +85,7 @@ export const DataTable = <T,>({
   noMatches,
   filterKeys = ["q"],
   busy = false,
-  scrollClassName = "max-h-screen",
+  scrollClassName = "max-h-dvh",
 }: DataTableProps<T>) => {
   const { params, setMany } = useUrlParams();
   const scrollRef = useRef<HTMLDivElement>(null);

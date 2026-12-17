@@ -22,7 +22,9 @@ export const OverviewStats = async () => {
           <p className="text-xl font-semibold">
             <AnimatedNumber value={stat.value} decimals={stat.decimals} suffix={stat.suffix} />
           </p>
-          <p className="concentric bg-secondary text-accent w-fit px-2 text-xs">{stat.change}</p>
+          <p className="concentric bg-secondary text-secondary-fg w-fit px-2 text-xs">
+            {stat.change}
+          </p>
         </Card>
       ))}
     </Stagger>

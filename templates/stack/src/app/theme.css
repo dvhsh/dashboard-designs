@@ -183,6 +183,26 @@
     background-color: var(--color-dominant);
     color: var(--color-dominant-fg);
   }
+  /* Touch: every control is at least 44px (TAP_TARGET_PX) square. Links inside text are exempt.
+     min-height needs a box: give a link outside text `inline-flex` or `block`. */
+  @media (pointer: coarse) {
+    :where(
+      button,
+      [role="button"],
+      select,
+      summary,
+      input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+      a:not(p a)
+    ) {
+      min-height: var(--spacing-6);
+      min-width: var(--spacing-6);
+    }
+    /* Checkboxes and radios: 24px (WCAG 2.5.8); their label widens the target. */
+    :where(input[type="checkbox"], input[type="radio"]) {
+      min-height: calc(var(--spacing-2) * 3);
+      min-width: calc(var(--spacing-2) * 3);
+    }
+  }
 }
 
 /* Elevation levels: one surface colour and one shadow each. */

@@ -70,4 +70,14 @@ describe("Dialog", () => {
     expect(calls.close).toBe(1);
     expect(document.activeElement).toBe(opener);
   });
+
+  test("focus goes to <main> when the opener is hidden by then (Menu at a wider screen)", () => {
+    const main = document.createElement("main");
+    main.id = "main";
+    document.body.append(main);
+    const { opener, view, ui } = setup();
+    Object.assign(opener, { checkVisibility: () => false });
+    view.rerender(ui(false));
+    expect(document.activeElement).toBe(main);
+  });
 });
