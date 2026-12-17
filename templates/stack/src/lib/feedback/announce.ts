@@ -25,10 +25,26 @@ export type AnnounceOptions = {
 };
 
 const last = new WeakMap<HTMLElement, string>();
+/** Messages waiting for their region's next write, so two inside one delay are both read. */
+const queued = new WeakMap<
+  HTMLElement,
+  { messages: string[]; timer: ReturnType<typeof setTimeout> }
+>();
+
+const flush = (region: HTMLElement): string => {
+  const batch = queued.get(region);
+  queued.delete(region);
+  const message = batch?.messages.join(" ") ?? "";
+  // A repeat of the last text gets a trailing space, so the region changes and is read again.
+  const text = last.get(region) === message ? `${message} ` : message;
+  last.set(region, text);
+  region.textContent = text;
+  return text;
+};
 
 /**
- * Announce `message` to screen readers.
- * @returns clear: cancels a pending write and empties the region if it still shows this message.
+ * Announce `message` to screen readers. Messages inside one delay are read together.
+ * @returns clear: drops the message if not yet written, or empties the region if it still shows it.
  */
 export const announce = (message: string, options: AnnounceOptions = {}): (() => void) => {
   if (typeof document === "undefined") return () => {};
@@ -41,17 +57,31 @@ export const announce = (message: string, options: AnnounceOptions = {}): (() =>
   const clearOwn = () => {
     if (written !== undefined && region.textContent === written) region.textContent = "";
   };
-  const write = setTimeout(() => {
-    // A repeat of the last text gets a trailing space, so the region changes and is read again.
-    const text = last.get(region) === message ? `${message} ` : message;
-    last.set(region, text);
-    region.textContent = text;
-    written = text;
+  const batch = queued.get(region);
+  if (batch) batch.messages.push(message);
+  else
+    queued.set(region, {
+      messages: [message],
+      timer: setTimeout(() => flush(region), options.delayMs ?? ANNOUNCE_DELAY_MS),
+    });
+  const mine = queued.get(region);
+  // Learn the written text when the shared timer fires.
+  const watch = setTimeout(() => {
+    written = region.textContent ?? "";
     if (options.clearAfterMs !== undefined) autoClear = setTimeout(clearOwn, options.clearAfterMs);
   }, options.delayMs ?? ANNOUNCE_DELAY_MS);
   return () => {
-    clearTimeout(write);
     clearTimeout(autoClear);
+    if (mine && queued.get(region) === mine) {
+      clearTimeout(watch);
+      mine.messages = mine.messages.filter((m) => m !== message);
+      if (mine.messages.length === 0) {
+        clearTimeout(mine.timer);
+        queued.delete(region);
+      }
+      return;
+    }
+    clearTimeout(watch);
     clearOwn();
   };
 };

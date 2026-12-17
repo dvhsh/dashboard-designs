@@ -25,8 +25,17 @@ const KIND_CLASS: Record<Toast["kind"], string> = {
  * One toast: message, optional action, close button. Runs its own timer, paused with the stack.
  * @param props.toast The toast.
  * @param props.paused True while the stack is hovered, focused or the tab is hidden.
+ * @param props.onClose Closes it from its own buttons and hands focus back.
  */
-export const ToastItem = ({ toast, paused }: { toast: Toast; paused: boolean }) => {
+export const ToastItem = ({
+  toast,
+  paused,
+  onClose,
+}: {
+  toast: Toast;
+  paused: boolean;
+  onClose: (id: string) => void;
+}) => {
   const remaining = useRef(toast.duration);
   const wasPaused = useRef(false);
   const reduce = usePrefersReducedMotion();
@@ -69,7 +78,7 @@ export const ToastItem = ({ toast, paused }: { toast: Toast; paused: boolean }) 
           className="concentric text-accent px-2 py-1 font-medium"
           onClick={() => {
             toast.action?.run();
-            dismiss(toast.id);
+            onClose(toast.id);
           }}
         >
           {toast.action.label}
@@ -78,7 +87,7 @@ export const ToastItem = ({ toast, paused }: { toast: Toast; paused: boolean }) 
       <Press
         aria-label="Dismiss"
         className="concentric text-muted-fg px-2 py-1"
-        onClick={() => dismiss(toast.id)}
+        onClick={() => onClose(toast.id)}
       >
         ×
       </Press>

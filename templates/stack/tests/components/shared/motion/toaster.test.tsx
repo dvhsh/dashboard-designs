@@ -131,4 +131,38 @@ describe("Toaster", () => {
     expect(getToasts()).toHaveLength(0);
     expect(document.activeElement).toBe(outside);
   });
+
+  test("pressing a button in one toast does not leave the others paused", () => {
+    act(() => {
+      toast("A", { action: { label: "Undo", run: () => {} } });
+    });
+    act(() => {
+      toast("B");
+    });
+    fire(list(), "mouseover");
+    const undo = button("Undo");
+    act(() => undo.focus());
+    act(() => undo.click());
+    wait(TOAST_DURATION_MS);
+    expect(getToasts()).toHaveLength(0);
+  });
+
+  test("Escape falls back to main when the opener is gone", () => {
+    const main = document.createElement("main");
+    const opener = document.createElement("button");
+    main.append(opener);
+    document.body.append(main);
+    opener.focus();
+    act(() => {
+      toast("Broke", { kind: "error" });
+    });
+    act(() => button("Dismiss").focus());
+    opener.remove();
+    act(() => {
+      button("Dismiss").dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(document.activeElement).toBe(main);
+  });
 });

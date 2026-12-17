@@ -92,3 +92,11 @@ Spinner glyph, exact toast width and position (bottom-end on desktop, bottom ful
 ## Verification
 
 Plugin check; the four generated apps: typecheck, lint, tests, `next build` (pg) and OpenNext build (d1). One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: `Toaster` and its `ToastItem` live in `src/components/shared/motion/` (only that folder imports `motion/react`, one component per file); no `checkRawDialogs`, because the raw-element rule already covers `<dialog`; `queryKeys.recordsAll()` is the records invalidation prefix; action props are typed `() => unknown`; the restore announcement names the item ("Restored Invoice 12"); a `stubDialog` test helper opens `<dialog>` in jsdom, which refuses focus inside a closed one; the palette's "region exists before open" test went with its own region.
+
+Fixed after review, each with a test that failed first: a toast removed under the pointer or focus no longer leaves the stack paused (a removed node fires no blur or mouseleave), and closing one from its own button hands focus back; Escape falls back to `<main>` when the opener is gone (a deleted row's button); `DangerDialog` cannot be cancelled while its action runs, so its outcome is always seen; a failed commit on unmount is no unhandled rejection; two announcements inside one delay are read together; `live-regions` also catches `role="log"` and `role={"status"}`; `browser-dialogs` ignores a file's own `confirm` and JSX text. SKILL.md states that the toast limit closes the oldest Undo toast early, and that visible `role="alert"` error lines stay allowed. `useHidden` reads `document.hidden` on first render.
+
+No deferred minors.

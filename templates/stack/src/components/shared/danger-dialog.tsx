@@ -54,7 +54,9 @@ export const DangerDialog = ({
     if (open) cancel.current?.focus();
   }, [open]);
 
+  // While the action runs, nothing closes the dialog: its outcome must be seen.
   const close = () => {
+    if (busy.current) return;
     setTyped("");
     setError(null);
     onClose();
@@ -67,6 +69,7 @@ export const DangerDialog = ({
     startTransition(async () => {
       try {
         await onConfirm();
+        busy.current = false;
         close();
         if (successMessage) toast(successMessage, { kind: "success" });
       } catch (e) {
@@ -99,7 +102,12 @@ export const DangerDialog = ({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Press ref={cancel} className="concentric bg-secondary px-4 py-2 text-sm" onClick={close}>
+        <Press
+          ref={cancel}
+          className="concentric bg-secondary px-4 py-2 text-sm disabled:opacity-50"
+          disabled={pending}
+          onClick={close}
+        >
           Cancel
         </Press>
         <Press

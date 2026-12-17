@@ -121,4 +121,17 @@ describe("useUndoableRemoval", () => {
     expect(api.isPending("a")).toBe(false);
     view.unmount();
   });
+
+  test("a failed commit on unmount is not an unhandled rejection", async () => {
+    vi.useRealTimers();
+    const seen: unknown[] = [];
+    const onUnhandled = (reason: unknown) => seen.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    const view = render(<Probe onCommit={() => Promise.reject(new Error("down"))} />);
+    act(() => api.remove("a"));
+    view.unmount();
+    await new Promise((r) => setTimeout(r, 20));
+    process.off("unhandledRejection", onUnhandled);
+    expect(seen).toEqual([]);
+  });
 });
