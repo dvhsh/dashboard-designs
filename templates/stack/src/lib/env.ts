@@ -21,6 +21,8 @@ const fields = {
   REDIS_URL: z.url().optional(),
   /** Bearer secret for cron and service routes. Unset means those routes answer 503. */
   CRON_SECRET: z.string().min(32).optional(),
+  /** Lowest level written: fatal, error, warn, info, debug, trace or silent. */
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 };
 
 const schema = z.object(fields);
@@ -37,6 +39,7 @@ const PLACEHOLDERS: Env = {
   APP_URL: "http://localhost:3000",
   DATABASE_URL: "postgres://placeholder@localhost/placeholder",
   BETTER_AUTH_SECRET: "build-placeholder-not-a-secret-000000",
+  LOG_LEVEL: "info",
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */

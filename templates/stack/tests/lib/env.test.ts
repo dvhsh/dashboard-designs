@@ -19,7 +19,7 @@ const prod = { ...base, NODE_ENV: "production" };
 
 describe("parseEnv", () => {
   test("parses valid env", () => {
-    expect(parseEnv(base)).toEqual(base);
+    expect(parseEnv(base)).toEqual({ ...base, LOG_LEVEL: "info" });
   });
 
   test("throws naming every bad key", () => {
@@ -42,7 +42,7 @@ describe("parseEnv", () => {
   });
 
   test("next build does not need production-only keys", () => {
-    expect(parseEnv({ ...prod, NEXT_PHASE: "phase-production-build" })).toEqual(prod);
+    expect(parseEnv({ ...prod, NEXT_PHASE: "phase-production-build" })).toEqual({ ...prod, LOG_LEVEL: "info" });
   });
 
   test("short CRON_SECRET is refused", () => {
@@ -57,5 +57,12 @@ describe("parseEnv", () => {
 
   test("SKIP_ENV_VALIDATION is refused on a production server", () => {
     expect(() => parseEnv({ ...prod, SKIP_ENV_VALIDATION: "true" })).toThrow(/production server/);
+  });
+});
+
+describe("LOG_LEVEL", () => {
+  test("defaults to info and refuses unknown levels", () => {
+    expect(parseEnv(base).LOG_LEVEL).toBe("info");
+    expect(() => parseEnv({ ...base, LOG_LEVEL: "loud" })).toThrow(/LOG_LEVEL/);
   });
 });
