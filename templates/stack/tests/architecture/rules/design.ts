@@ -80,7 +80,7 @@ const literals = (code: string): Literal[] => {
 };
 
 /** String literals of a source file, with comments and JSX text (apostrophes) removed first. */
-const strings = (source: string): Literal[] => literals(stripComments(source, true));
+export const strings = (source: string): Literal[] => literals(stripComments(source, true));
 
 /**
  * A class token without variants (`md:`, `hover:`) or the important flag (`!p-4`, `p-4!`).
@@ -98,15 +98,15 @@ export const bareClass = (token: string): string => {
 };
 
 /** Every class-like token in a file's string literals, with its bare form. */
-const classes = (source: string): { token: string; bare: string }[] =>
+export const classes = (source: string): { token: string; bare: string }[] =>
   strings(source)
     .flatMap(({ text }) => text.split(/\s+/))
     .filter(Boolean)
     .map((token) => ({ token, bare: bareClass(token) }));
 
-const code = (root: string): string[] => sourceFiles(root, "src", /\.tsx?$/);
+export const code = (root: string): string[] => sourceFiles(root, "src", /\.tsx?$/);
 
-const violation = (rule: string, file: string, message: string): Violation => ({
+export const violation = (rule: string, file: string, message: string): Violation => ({
   rule,
   path: file,
   message: `${file}: ${message}`,
