@@ -17,6 +17,8 @@ export const installProcessGuards = (
   report: typeof reportError = reportError,
   proc: Pick<NodeJS.Process, "on"> = process,
 ): void => {
+  // Workers (nodejs_compat) report NEXT_RUNTIME=nodejs but may lack process.on.
+  if (typeof proc.on !== "function") return;
   proc.on("uncaughtException", (err) => {
     report("fatal", err, { kind: "uncaughtException" });
   });
