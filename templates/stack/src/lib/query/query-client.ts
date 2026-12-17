@@ -8,6 +8,7 @@
  */
 
 import { QueryClient } from "@tanstack/react-query";
+import { cache } from "react";
 import { QUERY_STALE_MS } from "@/constants/performance";
 
 /** A client with the app's defaults: 30 s fresh, one retry, refetch when the tab regains focus. */
@@ -20,9 +21,13 @@ export const makeQueryClient = (): QueryClient =>
 
 let browserClient: QueryClient | undefined;
 
-/** A new client on the server; the same one every call in the browser. */
+/** One client per server request: React's cache() scopes it to the request being rendered. */
+const requestClient = cache(makeQueryClient);
+
+/** One client per request on the server (shared by every Prefetched on the page); the same one
+ *  every call in the browser. */
 export const getQueryClient = (): QueryClient => {
-  if (typeof window === "undefined") return makeQueryClient();
+  if (typeof window === "undefined") return requestClient();
   browserClient ??= makeQueryClient();
   return browserClient;
 };

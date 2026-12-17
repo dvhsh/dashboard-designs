@@ -23,24 +23,37 @@ export const SearchBox = () => {
   const [text, setText] = useState("");
   const q = useDebouncedValue(text.trim());
   const id = useId();
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError } = useQuery({
     queryKey: queryKeys.search(q),
     queryFn: ({ signal }) => fetchSearch(q, signal),
     enabled: q.length > 0,
     placeholderData: keepPreviousData,
   });
+  // Only the current text's results: a cleared box keeps no stale list.
+  const results = q ? data : undefined;
+  const status = results ? `${results.length} ${results.length === 1 ? "result" : "results"}` : "";
   return (
-    <div className="flex flex-col gap-3" aria-busy={isFetching}>
+    <div className="flex flex-col gap-3">
       <Label htmlFor={id}>Search</Label>
       <Input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} />
-      {q && data?.length === 0 && <p className="text-muted-fg text-sm">No results</p>}
-      {data && data.length > 0 && (
-        <VirtualList
-          items={data}
-          getKey={(item) => item.id}
-          renderItem={(item) => <p className="py-2 text-sm">{item.title}</p>}
-          label="Search results"
-        />
+      <p aria-live="polite" className="sr-only">
+        {status}
+      </p>
+      {q && isError && (
+        <p role="alert" className="text-danger text-sm">
+          Search failed. Try again.
+        </p>
+      )}
+      {results?.length === 0 && <p className="text-muted-fg text-sm">No results</p>}
+      {results && results.length > 0 && (
+        <div aria-busy={isFetching}>
+          <VirtualList
+            items={results}
+            getKey={(item) => item.id}
+            renderItem={(item) => <p className="py-2 text-sm">{item.title}</p>}
+            label="Search results"
+          />
+        </div>
       )}
     </div>
   );

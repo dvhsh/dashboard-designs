@@ -2,12 +2,11 @@
  * @file stats.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Sample overview stats, cached on the server: repeat visits get the cached copy at
- *   once while Next refreshes it in the background.
+ * @description Sample overview stats. Plain on purpose: the stack builds on both targets, and the
+ *   Cloudflare target turns Cache Components off, where the cache directive fails the build. On
+ *   Coolify, cache a shared read like this with the directive and cacheLife (dashboard-performance).
  * @whererun [SERVER]
  */
-
-import { cacheLife } from "next/cache";
 
 export type Stat = {
   label: string;
@@ -17,13 +16,9 @@ export type Stat = {
   change: string;
 };
 
-/** The overview's three stats; cached for minutes. */
-export const getStats = async (): Promise<Stat[]> => {
-  "use cache";
-  cacheLife("minutes");
-  return [
-    { label: "Active users", value: 1204, decimals: 0, suffix: "", change: "+4.2%" },
-    { label: "Requests today", value: 38910, decimals: 0, suffix: "", change: "+1.1%" },
-    { label: "Error rate", value: 0.12, decimals: 2, suffix: "%", change: "-0.03%" },
-  ];
-};
+/** The overview's three stats. */
+export const getStats = async (): Promise<Stat[]> => [
+  { label: "Active users", value: 1204, decimals: 0, suffix: "", change: "+4.2%" },
+  { label: "Requests today", value: 38910, decimals: 0, suffix: "", change: "+1.1%" },
+  { label: "Error rate", value: 0.12, decimals: 2, suffix: "%", change: "-0.03%" },
+];

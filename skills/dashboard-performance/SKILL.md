@@ -36,7 +36,15 @@ Read data with `useQuery`, never `fetch` in `useEffect` (`effect-fetch`). A cach
   </Suspense>
   ```
 - **Changing keys** (filters, pages, search): `placeholderData: keepPreviousData` keeps the old rows on screen until the new ones land, instead of flashing a skeleton.
-- **Server reads** that are the same for everyone use `"use cache"` with `cacheLife` (`getStats` in `src/lib/sample/stats.ts`). Never cache per-user or auth data (`cache-scope`).
+- **Server reads** that are the same for everyone are cached on the server. Coolify (Cache Components on):
+  ```ts
+  export const getStats = async () => {
+    "use cache";
+    cacheLife("minutes");
+    return db.stats();
+  };
+  ```
+  Cloudflare turns Cache Components off and the directive fails the build there: cache slow shared reads in KV (`getKv`) instead. The sample `getStats` is plain so the stack builds on both. Never cache per-user or auth data (`cache-scope`).
 - **Reads go through GET routes**, writes through server actions: Next runs server actions one at a time, so a read action would queue behind every write.
 
 ## 2. Optimistic updates
@@ -47,31 +55,32 @@ Change the cache before the server answers; put it back if the server says no.
 const archive = useMutation({
   mutationFn: archiveEvent, // server action
   onMutate: (id: string) => optimisticRemove<Event>(client, key, (e) => e.id === id),
-  onError: (_e, _id, context) => restore(client, key, context?.previous),
+  onError: (_e, _id, removal) => restore(client, key, removal),
   onSettled: () => client.invalidateQueries({ queryKey: key }),
 });
 ```
 
-`optimisticRemove` cancels in-flight fetches of the key first, so an older response can't write the row back. Always tell the user when a write rolled back (`role="alert"`). Use optimistic updates for likely-to-succeed, reversible writes; payments and deletes without undo wait for the server.
+`optimisticRemove` cancels in-flight fetches of the key first, so an older response can't write the row back, and records each removed row with its position. `restore` puts back only that write's rows, so when one of several archives fails, the others stay gone. With an undo window, pass `mutateAsync` to `useUndoableRemoval`'s `onCommit`: the row stays hidden until the write settles instead of flashing back. Always tell the user when a write rolled back (`role="alert"`). Use optimistic updates for likely-to-succeed, reversible writes; payments and deletes without undo wait for the server.
 
 ## 3. Debounce search and cancel old requests
 
 - `useDebouncedValue(text.trim())`: one request per 250 ms pause, not per keystroke.
-- The query function passes its `signal` on: `queryFn: ({ signal }) => fetchSearch(q, signal)`. When the key changes, TanStack aborts the old request, so an old answer can never replace a newer one. An inline `queryFn` that ignores `signal` fails `query-signal`.
+- The query function passes its `signal` on: `queryFn: ({ signal }) => fetchSearch(q, signal)`. When the key changes, TanStack aborts the old request, so an old answer can never replace a newer one. An inline `queryFn` that ignores `signal` (and doesn't forward its context) fails `query-signal`. A function passed by name is not checked: make sure it takes the signal.
 - The route passes `request.signal` to the work: the sample's `searchSample(q, signal)`, a data tier's database call. A request the browser already cancelled gets `499`.
-- An aborted request is not an error: no toast, no log.
+- An aborted request is not an error: no toast, no log. A failed one is: say so in place (`role="alert"`).
+- Show results only for the current text: clearing the box clears the list. Announce the count in a polite live region.
 
 ## 4. Virtualize long lists
 
-Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualList>`: at or below the limit it renders every row; above it, only the rows in view plus 8 each way. Rows are measured, so they may vary in height; give the scroll box a height through `className` when the default `max-h-screen` is wrong. Animated lists (`MotionRows`) already stop animating layout past the same limit. No check: a static check cannot know how long a list gets.
+Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualList>`: at or below the limit it renders every row; above it, only the rows in view plus 8 each way. Rows are measured, so they may vary in height; give the scroll box a height through `className`, which replaces the default `max-h-screen`. Animated lists (`MotionRows`) already stop animating layout past the same limit. No check: a static check cannot know how long a list gets.
 
 ## 5. Images: modern formats at the right size, blur placeholders
 
 - Every image is `<Img>` (next/image); a raw `<img>` outside `ui/` fails `raw-img`.
 - `next.config.ts` serves AVIF, then WebP, each at the width `sizes` asks for. A `fill` image must say how wide it renders: `sizes="(min-width: 768px) 33vw, 100vw"` (`img-sizes`). Fixed images give `width` and `height`, which also reserve their space.
-- Blur: a static import (`import pic from "./pic.jpg"`) blurs from its own data; a remote image needs `blurDataURL` (store a tiny base64 preview with the record). Without either, `<Img>` renders no placeholder: give it a `bg-secondary` box.
+- Blur: a raster static import (`import pic from "./pic.jpg"`) blurs from its own data; a remote image needs `blurDataURL` (store a tiny base64 preview with the record). SVG and GIF imports have no blur data. Without any, `<Img>` renders no placeholder: give it a `bg-secondary` box.
 - Above the fold, pass `priority` to the one hero image; everything else loads lazily.
-- **Cloudflare target:** Next's optimizer does not run on Workers. `src/lib/images/cloudflare-loader.ts` sends images through Cloudflare Images (`/cdn-cgi/image/width=…,quality=75,format=auto/…`); turn on Image Transformations for the zone.
+- **Cloudflare target:** Next's optimizer does not run on Workers. `src/lib/images/cloudflare-loader.ts` sends images through Cloudflare Images (`/cdn-cgi/image/width=…,quality=75,format=auto/…`); turn on Image Transformations for the zone. Under `next dev` the loader returns the original file, since nothing serves `/cdn-cgi/image/` locally.
 
 ## 6. Fonts: preloaded, with a fallback that matches size
 
@@ -83,7 +92,7 @@ Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualLi
 
 ## 8. Act on pointer down
 
-`<Press activateOn="pointerdown">` acts when the primary button goes down instead of on release, saving about 100 ms. Keyboard still activates on Enter and Space; the click that follows a pointer press does nothing more. Use it only for instant, reversible UI: tabs (`TabIndicator`), toggles (`ThemeSwitch`), menus, selection. Keep submits, destructive actions and anything inside a scrollable touch area on click, where pointer-down would fire on a scroll that starts on the button.
+`<Press activateOn="pointerdown">` acts when the primary mouse button goes down instead of on release, saving about 100 ms; the click that follows does nothing more. Touch and pen keep click, because a finger landing on a button may be starting a scroll or swipe. Keyboard and screen readers keep click too. Use it only for instant, reversible UI: tabs (`TabIndicator`), toggles (`ThemeSwitch`), menus, selection. Keep submits and destructive actions on click.
 
 ## Check a page
 

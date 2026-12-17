@@ -2,19 +2,20 @@
  * @file stats.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Tests getStats sets a cache lifetime, so the overview serves cached stats.
+ * @description Tests getStats builds on both targets: no cache directive, which fails the build
+ *   when Cache Components is off (Cloudflare).
  * @whererun [SERVER]
  */
 
-import { describe, expect, test, vi } from "vitest";
-
-const cacheLife = vi.fn();
-vi.mock("next/cache", () => ({ cacheLife }));
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, test } from "vitest";
+import { getStats } from "@/lib/sample/stats";
 
 describe("getStats", () => {
-  test("caches for minutes", async () => {
-    const { getStats } = await import("@/lib/sample/stats");
+  test("returns the stats without the cache directive", async () => {
     expect(await getStats()).toHaveLength(3);
-    expect(cacheLife).toHaveBeenCalledWith("minutes");
+    const source = fs.readFileSync(path.join(process.cwd(), "src/lib/sample/stats.ts"), "utf8");
+    expect(source).not.toMatch(/^\s*["']use cache["']/m);
   });
 });

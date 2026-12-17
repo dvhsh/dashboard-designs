@@ -24,16 +24,15 @@ const seeded = () => {
 describe("optimistic removal", () => {
   test("removes immediately", async () => {
     const client = seeded();
-    const { previous } = await optimisticRemove<Row>(client, KEY, (r) => r.id === "b");
+    const { removed } = await optimisticRemove<Row>(client, KEY, (r) => r.id === "b");
     expect(client.getQueryData(KEY)).toEqual([{ id: "a" }, { id: "c" }]);
-    expect(previous).toEqual(ROWS);
+    expect(removed).toEqual([{ row: { id: "b" }, index: 1 }]);
   });
 
   test("rolls back on error", async () => {
     const client = seeded();
-    const { previous } = await optimisticRemove<Row>(client, KEY, (r) => r.id === "a");
-    client.setQueryData<Row[]>(KEY, (rows) => rows?.filter((r) => r.id !== "c"));
-    restore(client, KEY, previous);
+    const context = await optimisticRemove<Row>(client, KEY, (r) => r.id === "b");
+    restore(client, KEY, context);
     expect(client.getQueryData(KEY)).toEqual(ROWS);
   });
 
@@ -58,5 +57,13 @@ describe("optimistic removal", () => {
     expect(aborted).toBe(true);
     expect(client.getQueryData(KEY)).toEqual([{ id: "b" }, { id: "c" }]);
     stop();
+  });
+
+  test("a failed write restores only its own rows", async () => {
+    const client = seeded();
+    await optimisticRemove<Row>(client, KEY, (r) => r.id === "a");
+    const failed = await optimisticRemove<Row>(client, KEY, (r) => r.id === "c");
+    restore(client, KEY, failed);
+    expect(client.getQueryData(KEY)).toEqual([{ id: "b" }, { id: "c" }]);
   });
 });

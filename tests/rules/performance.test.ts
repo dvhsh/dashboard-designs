@@ -107,4 +107,21 @@ describe("performance rules", () => {
       "font-loading",
     ]);
   });
+
+  test("edge cases: forwarded context, fill={false}, comments, apostrophes", () => {
+    const root = project({
+      "src/app/a.tsx":
+        'export const A = () => useQuery({ queryKey: ["a"], queryFn: (ctx) => getA(ctx) });',
+      "src/app/b.tsx":
+        'export const B = () => <Img src={b} alt="" fill={false} width={4} height={4} />;',
+      "src/app/c.ts":
+        "// we moved off fonts.googleapis.com to next/font\nexport const c = 1;",
+    });
+    expect(all(root)).toEqual([]);
+    const jsx = project({
+      "src/app/d.tsx":
+        'export const D = () => <div><p>Don\'t</p><img src="/d.png" alt="" /></div>;',
+    });
+    expect(rules(checkRawImg(jsx))).toEqual(["raw-img"]);
+  });
 });

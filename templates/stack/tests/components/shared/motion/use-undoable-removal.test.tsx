@@ -15,7 +15,7 @@ import { UNDO_TIMEOUT_MS } from "@/constants/motion";
 import { act, render } from "../../../_helpers/render";
 
 let api: UndoableRemoval<string>;
-const Probe = ({ onCommit }: { onCommit: (s: string) => void }) => {
+const Probe = ({ onCommit }: { onCommit: (s: string) => unknown }) => {
   api = useUndoableRemoval<string>({ getId: (s) => s, onCommit });
   return null;
 };
@@ -69,6 +69,24 @@ describe("useUndoableRemoval", () => {
     const view = render(<Inline n={1} />);
     view.rerender(<Inline n={2} />);
     expect(seen[0]).toBe(seen.at(-1));
+    view.unmount();
+  });
+
+  test("stays pending until an async commit settles", async () => {
+    let finish = () => {};
+    const onCommit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const view = render(<Probe onCommit={onCommit} />);
+    act(() => api.remove("a"));
+    act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS));
+    expect(onCommit).toHaveBeenCalledWith("a");
+    expect(api.isPending("a")).toBe(true);
+    await act(async () => finish());
+    expect(api.isPending("a")).toBe(false);
     view.unmount();
   });
 });
