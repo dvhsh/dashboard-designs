@@ -91,6 +91,12 @@ export const benchCookies = (url: string) => [
 /** Stream routes (`/api/…/stream`, with or without a query string); pages are never matched. */
 export const STREAM_ROUTE = /\/api\/[^?]*\/stream(?:\?|$)/;
 
+/** Routes that verify the session: the bench's placeholder cookie would hang them. */
+export const SESSION_ROUTE = /\/api\/setup-steps(?:\?|$)/;
+
+/** Every route the bench blocks. */
+export const BLOCKED_ROUTE = new RegExp(`${STREAM_ROUTE.source}|${SESSION_ROUTE.source}`);
+
 /** The parts of a Playwright browser context the bench sets up. */
 export type BenchContext = {
   addCookies: (cookies: ReturnType<typeof benchCookies>) => Promise<void>;
@@ -101,7 +107,8 @@ export type BenchContext = {
 };
 
 /**
- * Readies a fresh context: the bench cookies, and every stream request blocked. An open stream
+ * Readies a fresh context: the bench cookies, and every stream request blocked, with routes
+ * that verify the session (the placeholder cookie would hang them). An open stream
  * keeps the network busy forever (so `networkidle` never comes) and adds rows mid-audit; blocked,
  * pages take their poll fallback and hold still. The speed bench therefore times pages in their
  * polling state, which loads the same first data as the live one.
@@ -110,7 +117,7 @@ export type BenchContext = {
  */
 export const prepareContext = async (context: BenchContext, url: string): Promise<void> => {
   await context.addCookies(benchCookies(url));
-  await context.route(STREAM_ROUTE, (route) => route.abort());
+  await context.route(BLOCKED_ROUTE, (route) => route.abort());
 };
 
 /** A running app the bench can visit. */
