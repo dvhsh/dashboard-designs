@@ -11,7 +11,7 @@ import path from "node:path";
 import { read, sourceFiles, stripComments, type Violation } from "./files";
 
 /** `title` at the top level of the exported metadata object, not `openGraph.title`. */
-function topLevelTitle(code: string): string | undefined {
+const topLevelTitle = (code: string): string | undefined => {
   const start = /export\s+const\s+metadata\b[^=]*=\s*\{/.exec(code);
   if (!start) return undefined;
   let depth = 1;
@@ -25,7 +25,7 @@ function topLevelTitle(code: string): string | undefined {
     }
   }
   return undefined;
-}
+};
 
 const pages = (root: string): string[] => sourceFiles(root, "src/app", /\/page\.tsx$/);
 
@@ -33,7 +33,7 @@ const pages = (root: string): string[] => sourceFiles(root, "src/app", /\/page\.
  * Every page exports `metadata` or `generateMetadata`; static titles are unique.
  * @param root Project root.
  */
-export function checkMetadata(root: string): Violation[] {
+export const checkMetadata = (root: string): Violation[] => {
   const titles = new Map<string, string[]>();
   const missing = pages(root).flatMap((file): Violation[] => {
     const code = stripComments(read(root, file));
@@ -61,14 +61,14 @@ export function checkMetadata(root: string): Violation[] {
         })),
   );
   return [...missing, ...dupes];
-}
+};
 
 /**
  * Every page has a `loading.tsx` in its segment or an ancestor, and each loading file
  * renders a shared skeleton from `@/components/shared/`.
  * @param root Project root.
  */
-export function checkLoadingFiles(root: string): Violation[] {
+export const checkLoadingFiles = (root: string): Violation[] => {
   const has = (dir: string) => fs.existsSync(path.join(root, dir, "loading.tsx"));
   const uncovered = pages(root).flatMap((file): Violation[] => {
     let dir = path.posix.dirname(file);
@@ -97,14 +97,14 @@ export function checkLoadingFiles(root: string): Violation[] {
       message: `${f} must render a *Skeleton imported from @/components/shared/`,
     }));
   return [...uncovered, ...unshared];
-}
+};
 
 /**
  * The set of error boundaries in `src/app` equals the expected list.
  * @param root Project root.
  * @param expected Relative paths of every `error.tsx`, `global-error.tsx` and `not-found.tsx`.
  */
-export function checkBoundaryInventory(root: string, expected: string[]): Violation[] {
+export const checkBoundaryInventory = (root: string, expected: string[]): Violation[] => {
   const found = sourceFiles(root, "src/app", /\/(error|global-error|not-found)\.tsx$/);
   const missing = expected
     .filter((f) => !found.includes(f))
@@ -121,7 +121,7 @@ export function checkBoundaryInventory(root: string, expected: string[]): Violat
       message: `${f} is new: add it to EXPECTED_BOUNDARIES in tests/architecture/config.ts`,
     }));
   return [...missing, ...extra];
-}
+};
 
 const RAW_ELEMENT = /<(button|input|select|textarea|label|dialog)[\s/>]/;
 
@@ -129,7 +129,7 @@ const RAW_ELEMENT = /<(button|input|select|textarea|label|dialog)[\s/>]/;
  * Raw form and dialog elements live only in `src/components/ui/`.
  * @param root Project root.
  */
-export function checkUiPrimitives(root: string): Violation[] {
+export const checkUiPrimitives = (root: string): Violation[] => {
   return sourceFiles(root, "src", /\.tsx$/)
     .filter((f) => !f.startsWith("src/components/ui/"))
     .flatMap((file) => {
@@ -148,4 +148,4 @@ export function checkUiPrimitives(root: string): Violation[] {
           ]
         : [];
     });
-}
+};

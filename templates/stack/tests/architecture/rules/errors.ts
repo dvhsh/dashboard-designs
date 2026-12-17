@@ -19,7 +19,7 @@ const TRAILING_COMMENT = /\/\/|\/\*/;
  * inside the block or at the end of the same line. A comment on the line above does not count.
  * @param root Project root.
  */
-export function checkSwallowedErrors(root: string): Violation[] {
+export const checkSwallowedErrors = (root: string): Violation[] => {
   return sourceFiles(root).flatMap((file) => {
     const lines = read(root, file).split("\n");
     return lines.flatMap((line, i): Violation[] => {
@@ -39,13 +39,13 @@ export function checkSwallowedErrors(root: string): Violation[] {
       ];
     });
   });
-}
+};
 
 /**
  * No `console.*` in `src/`. Use the logger so output is structured and redacted.
  * @param root Project root.
  */
-export function checkNoConsole(root: string): Violation[] {
+export const checkNoConsole = (root: string): Violation[] => {
   return sourceFiles(root).flatMap((file) => {
     const code = stripComments(read(root, file)).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
     return /\bconsole\.\w+/.test(code)
@@ -58,4 +58,23 @@ export function checkNoConsole(root: string): Violation[] {
         ]
       : [];
   });
-}
+};
+
+/**
+ * House style is arrow functions: no `function` declarations or expressions in `src/` or
+ * `tests/`. Generators (`function*`) are exempt because they have no arrow form.
+ * @param root Project root.
+ */
+export const checkArrowFunctions = (root: string): Violation[] =>
+  [...sourceFiles(root), ...sourceFiles(root, "tests")].flatMap((file) => {
+    const code = stripComments(read(root, file)).replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+    return /(^|[^\w$.])function\s*(\w+\s*)?[<(]/m.test(code)
+      ? [
+          {
+            rule: "arrow-functions",
+            path: file,
+            message: `${file} uses the function keyword: write const name = (...) => ... instead`,
+          },
+        ]
+      : [];
+  });

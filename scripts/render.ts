@@ -25,14 +25,14 @@ export type RenderVars = {
 const LICENSE_FOR = { public: "LICENSE.mit", private: "LICENSE.proprietary" };
 
 /** List every file under a folder, dotfiles included, as relative paths. */
-function listFiles(dir: string, prefix = ""): string[] {
+const listFiles = (dir: string, prefix = ""): string[] => {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const relPath = path.join(prefix, entry.name);
     return entry.isDirectory()
       ? listFiles(path.join(dir, entry.name), relPath)
       : [relPath];
   });
-}
+};
 
 /**
  * Copy every file in `srcDir` into `outDir`, replacing placeholders.
@@ -44,11 +44,11 @@ function listFiles(dir: string, prefix = ""): string[] {
  * @param vars Placeholder values.
  * @returns Absolute paths of the files written.
  */
-export function renderTemplates(
+export const renderTemplates = (
   srcDir: string,
   outDir: string,
   vars: RenderVars,
-): string[] {
+): string[] => {
   const licences = Object.values(LICENSE_FOR);
   const plan = listFiles(srcDir)
     .filter((f) => !licences.includes(f) || f === LICENSE_FOR[vars.visibility])
@@ -75,14 +75,14 @@ export function renderTemplates(
     fs.writeFileSync(to, text);
   }
   return plan.map((p) => p.to);
-}
+};
 
 /** Read `--flag value` pairs from argv. */
-function flag(args: string[], name: string): string | undefined {
+const flag = (args: string[], name: string): string | undefined => {
   const i = args.indexOf(`--${name}`);
   const value = i === -1 ? undefined : args[i + 1];
   return value?.startsWith("--") ? undefined : value;
-}
+};
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
