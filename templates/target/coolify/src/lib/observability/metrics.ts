@@ -6,19 +6,13 @@
  * @whererun [SERVER]
  */
 
-import type { ReportLevel } from "@/lib/observability/report-error";
+import type { Metrics, ReportLevel } from "@/lib/observability/types";
 
 /** Latency histogram bucket bounds, in seconds. */
 export const LATENCY_BUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] as const;
 
-/** What routes and the error sink record, and what /api/metrics renders. */
-export type Metrics = {
-  /**
-   * One finished request.
-   * @param route The route's declared name, never the raw path (ids would explode the series).
-   */
-  recordRequest: (route: string, method: string, status: number, seconds: number) => void;
-  recordError: (level: ReportLevel) => void;
+/** Metrics plus the Prometheus text /api/metrics serves. */
+export type PromMetrics = Metrics & {
   /** Prometheus text exposition format 0.0.4. */
   render: () => string;
 };
@@ -34,7 +28,7 @@ const labels = (pairs: Record<string, string>): string =>
     .join(",")}}`;
 
 /** A fresh, empty registry. */
-export const createMetrics = (): Metrics => {
+export const createMetrics = (): PromMetrics => {
   const requests = new Map<string, { route: string; method: string; status: string; n: number }>();
   const latency = new Map<string, Histogram>();
   const errors = new Map<ReportLevel, number>();
@@ -85,9 +79,9 @@ export const createMetrics = (): Metrics => {
   };
 };
 
-const store = globalThis as typeof globalThis & { __metrics?: Metrics };
+const store = globalThis as typeof globalThis & { __metrics?: PromMetrics };
 
 store.__metrics ??= createMetrics();
 
 /** The process's registry, kept across dev hot reloads. */
-export const metrics: Metrics = store.__metrics;
+export const metrics: PromMetrics = store.__metrics;

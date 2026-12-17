@@ -8,7 +8,7 @@
 
 import { getDb } from "@/lib/db";
 import { defineRoute, type RouteDeps } from "@/lib/http/define-route";
-import { getKv } from "@/lib/kv";
+import { getKv } from "@/lib/kv-store";
 import { reportError } from "@/lib/observability/report-error";
 import { clientErrorSchema, vitalsSchema } from "@/lib/observability/schemas";
 

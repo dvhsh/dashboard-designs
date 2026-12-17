@@ -19,11 +19,12 @@ import { clientIp } from "@/lib/http/client-ip";
 import { refuseCrossSite } from "@/lib/http/cross-site";
 import { createRateLimiter, type RateLimiter, type RateLimitRule } from "@/lib/http/rate-limit";
 import { errorResponse, noStore, withHeaders } from "@/lib/http/respond";
-import { getKv } from "@/lib/kv";
+import { getKv } from "@/lib/kv-store";
 import { logger } from "@/lib/observability/logger";
-import { type Metrics, metrics } from "@/lib/observability/metrics";
+import { metrics } from "@/lib/observability/metrics";
 import { reportError } from "@/lib/observability/report-error";
 import { newRequestId, REQUEST_ID_HEADER } from "@/lib/observability/request-id";
+import type { Metrics } from "@/lib/observability/types";
 
 /**
  * Who may call: anyone, a signed-in user (cookie), an API key, or either.

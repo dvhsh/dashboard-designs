@@ -47,20 +47,13 @@ describe("metricsRoute", () => {
   });
 
   test("a key without metrics:read is 403", async () => {
-    expect(
-      (await metricsRoute(deps(key({ audit: ["read"] })).d)(get())).status,
-    ).toBe(403);
+    expect((await metricsRoute(deps(key({ audit: ["read"] })).d)(get())).status).toBe(403);
   });
 
   test("a key with metrics:read gets Prometheus text", async () => {
-    const res = await metricsRoute(
-      deps(key({ metrics: ["read"] })).d,
-      () => "up 1\n",
-    )(get());
+    const res = await metricsRoute(deps(key({ metrics: ["read"] })).d, () => "up 1\n")(get());
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe(
-      "text/plain; version=0.0.4; charset=utf-8",
-    );
+    expect(res.headers.get("content-type")).toBe("text/plain; version=0.0.4; charset=utf-8");
     expect(await res.text()).toBe("up 1\n");
   });
 });

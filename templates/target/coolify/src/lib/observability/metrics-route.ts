@@ -15,10 +15,7 @@ import { metrics } from "@/lib/observability/metrics";
  * @param deps defineRoute overrides for tests.
  * @param render The exposition text.
  */
-export const metricsRoute = (
-  deps?: RouteDeps,
-  render: () => string = metrics.render,
-) =>
+export const metricsRoute = (deps?: RouteDeps, render: () => string = metrics.render) =>
   defineRoute(
     { auth: "key", name: "metrics", permission: "metrics:read" },
     async () =>
