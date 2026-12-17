@@ -20,7 +20,7 @@ Every `.ts` and `.tsx` file under `src/` and `tests/` starts with this block, be
 
 Next.js wants `"use client"` as the first statement. A comment before it is fine; the directive still comes before any import.
 
-The architecture test `file headers` fails on a missing tag or a bad `@whererun`.
+The architecture test `file headers` fails on a missing tag, a header placed after a directive, an `@created` that is not `YYYY-MM-DD`, or a bad `@whererun`. The `no eslint or prettier config` test fails on any ESLint or Prettier config file at the root.
 
 ## JSDoc
 
