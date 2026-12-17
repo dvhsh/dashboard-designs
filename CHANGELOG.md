@@ -31,3 +31,13 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - Strict Biome config (arrow components, Tailwind class order, a11y, noConsole), CI with `bun audit` and a 90% coverage floor on lib and utils, gitleaks and CodeQL workflows, every action pinned to a commit SHA.
 - Structural route files: `loading.tsx`, `not-found.tsx`, `global-error.tsx`, `RouteSkeleton`.
 - Rule precision: typed and generic helper components counted, wrapped server actions and local async re-exports allowed, typed and two-line catches caught, comments above a swallow no longer exempt it, default/relative skeleton imports accepted, openGraph titles ignored, tag names in strings ignored.
+
+### Fixed
+
+- Unique indexes on D1 and Postgres keep `1`, `"1"` and `true` apart; an older untyped unique index is dropped and rebuilt.
+- Disk storage (Coolify) keeps content types in `meta/` apart from bodies in `data/`, answers CONFLICT when a key is both a file and a folder, frees a folder name once its files are gone, and never follows symlinks inside `STORAGE_DIR`.
+- On Cloudflare a Kv taken outside a request (cached auth, the rate limiter) reaches Workers KV inside one.
+- A missing Workers AI binding answers 503; non-numeric Analytics Engine values are dropped from the charts.
+- A metrics sink that keeps throwing is reported at warn, once a minute at most.
+- `git@` remotes stay readable in scrubbed logs; every other address is still masked.
+- THREAT-MODEL N4 matches `TRUST_REQUEST_ID`; Mongo test databases are named per test file.
