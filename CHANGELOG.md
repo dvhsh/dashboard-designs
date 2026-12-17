@@ -15,3 +15,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - Templates take the owner name and GitHub handle (`--owner`, `--github`).
 - Architecture rules: ESLint/Prettier config files, header-after-directive message, `@created` date format.
 - Dependabot (bun + GitHub Actions, weekly) is part of every governed repo.
+- Guardrails: import boundaries (ui, shared, areas, lib), one component per file, component file names, route files compose only, swallowed errors, no console, `"use server"` exports, cache scope, test mirror, env example, page metadata, loading skeletons, error boundary inventory, UI primitives. Allowlists need reasons and fail when stale.
+- Strict Biome config (arrow components, Tailwind class order, a11y, noConsole), CI with `bun audit` and a 90% coverage floor on lib and utils, gitleaks and CodeQL workflows, every action pinned to a commit SHA.
+- Structural route files: `loading.tsx`, `not-found.tsx`, `global-error.tsx`, `RouteSkeleton`.
+- Rule precision: typed and generic helper components counted, wrapped server actions and local async re-exports allowed, typed and two-line catches caught, comments above a swallow no longer exempt it, default/relative skeleton imports accepted, openGraph titles ignored, tag names in strings ignored.

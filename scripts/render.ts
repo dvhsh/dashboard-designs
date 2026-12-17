@@ -37,6 +37,7 @@ function listFiles(dir: string, prefix = ""): string[] {
 /**
  * Copy every file in `srcDir` into `outDir`, replacing placeholders.
  * Picks one licence file by visibility and writes it as LICENSE.
+ * A `.tpl` suffix is dropped, so configs like biome.json can sit in templates without being read as live config.
  * Checks every target first and writes nothing if any already exists.
  * @param srcDir Template folder.
  * @param outDir Project folder.
@@ -53,7 +54,10 @@ export function renderTemplates(
     .filter((f) => !licences.includes(f) || f === LICENSE_FOR[vars.visibility])
     .map((f) => ({
       from: path.join(srcDir, f),
-      to: path.join(outDir, licences.includes(f) ? "LICENSE" : f),
+      to: path.join(
+        outDir,
+        licences.includes(f) ? "LICENSE" : f.replace(/\.tpl$/, ""),
+      ),
     }));
 
   const clashes = plan.filter((p) => fs.existsSync(p.to));

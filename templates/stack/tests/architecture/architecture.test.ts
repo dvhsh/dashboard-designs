@@ -2,7 +2,7 @@
  * @file architecture.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Runs the house architecture rules against this app.
+ * @description Runs every house architecture rule against this app.
  * @whererun [SERVER]
  */
 
@@ -10,37 +10,73 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import {
+  BOUNDARIES,
+  CONSOLE,
+  DUPLICATE_TITLES,
+  EXPECTED_BOUNDARIES,
+  LOADING,
+  SWALLOWED,
+  TEST_MIRROR,
+  UI_PRIMITIVES,
+} from "./config";
+import { type Allowlist, applyAllowlist } from "./rules/allowlist";
+import { checkBoundaries } from "./rules/boundaries";
+import {
+  checkComponentFileNames,
+  checkOneComponentPerFile,
+  checkRouteFilesCompose,
+} from "./rules/components";
+import { checkEnvExample } from "./rules/env";
+import { checkNoConsole, checkSwallowedErrors } from "./rules/errors";
+import type { Violation } from "./rules/files";
+import { checkTestMirror } from "./rules/mirror";
+import {
+  checkBoundaryInventory,
+  checkLoadingFiles,
+  checkMetadata,
+  checkUiPrimitives,
+} from "./rules/routes";
+import { checkCacheScope, checkUseServerExports } from "./rules/server";
+import {
   checkDependencies,
   checkFileHeaders,
   checkFolderMap,
   checkForbiddenFiles,
   checkNoColocatedTests,
   parseAllowedDeps,
-} from "./rules";
+} from "./rules/structure";
 
 const root = process.cwd();
 const allowed = parseAllowedDeps(
   fs.readFileSync(path.join(root, "docs", "dependencies.md"), "utf8"),
 );
 
+const RULES: [string, () => Violation[], Allowlist?][] = [
+  ["folder map", () => checkFolderMap(root)],
+  ["no eslint or prettier config", () => checkForbiddenFiles(root)],
+  ["no colocated tests", () => checkNoColocatedTests(root)],
+  ["file headers", () => checkFileHeaders(root)],
+  ["dependencies", () => checkDependencies(root, allowed)],
+  ["import boundaries", () => checkBoundaries(root, BOUNDARIES)],
+  ["one component per file", () => checkOneComponentPerFile(root)],
+  ["component file names", () => checkComponentFileNames(root)],
+  ["route files compose", () => checkRouteFilesCompose(root)],
+  ["swallowed errors", () => checkSwallowedErrors(root), SWALLOWED],
+  ["no console", () => checkNoConsole(root), CONSOLE],
+  ["use server exports", () => checkUseServerExports(root)],
+  ["cache scope", () => checkCacheScope(root)],
+  ["test mirror", () => checkTestMirror(root), TEST_MIRROR],
+  ["env example", () => checkEnvExample(root)],
+  ["metadata", () => checkMetadata(root), DUPLICATE_TITLES],
+  ["loading files", () => checkLoadingFiles(root), LOADING],
+  ["error boundaries", () => checkBoundaryInventory(root, EXPECTED_BOUNDARIES)],
+  ["ui primitives", () => checkUiPrimitives(root), UI_PRIMITIVES],
+];
+
 describe("architecture", () => {
-  test("folder map", () => {
-    expect(checkFolderMap(root)).toEqual([]);
-  });
-
-  test("no eslint or prettier config", () => {
-    expect(checkForbiddenFiles(root)).toEqual([]);
-  });
-
-  test("no colocated tests", () => {
-    expect(checkNoColocatedTests(root)).toEqual([]);
-  });
-
-  test("file headers", () => {
-    expect(checkFileHeaders(root)).toEqual([]);
-  });
-
-  test("dependencies", () => {
-    expect(checkDependencies(root, allowed)).toEqual([]);
-  });
+  for (const [name, check, allow] of RULES) {
+    test(name, () => {
+      expect(applyAllowlist(name, check(), allow)).toEqual([]);
+    });
+  }
 });

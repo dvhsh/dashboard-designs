@@ -14,6 +14,21 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 | `instrumentation.ts` | Next.js instrumentation hook.                                                                                                                                        |
 | `proxy.ts`           | Next.js proxy (formerly middleware).                                                                                                                                 |
 
+## Components
+
+| Folder | Holds | May import |
+|---|---|---|
+| `components/ui/` | Primitives (shadcn). No app knowledge. | `utils`, `constants`, packages |
+| `components/shared/` | Building blocks used by two or more areas. Generic names, plain props. | `ui`, `shared` |
+| `components/<area>/` | One folder per area of the app (`users/`, `billing/`). | `ui`, `shared`, own area |
+
+When a second area needs a component, move it to `shared/` and generalize it (`AvatarCard`, not `UserAvatarCard`).
+
+- One component per `.tsx` file, exported or private. The file is named after it: `invite-user-dialog.tsx` exports `InviteUserDialog`.
+- Route files (`page`, `layout`, `loading`, `error`, `not-found`, `global-error`, `template`, `default`) declare only their default export and compose imported components.
+- Raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>`, `<dialog>` appear only in `components/ui/`.
+- Components are arrow functions (`const X = () => ...`), enforced by Biome.
+
 ## Tests
 
 Tests live in top-level `tests/`, mirroring `src/`. `src/lib/env.ts` is tested by `tests/lib/env.test.ts`. No `*.test.*` or `*.spec.*` file anywhere under `src/`.
