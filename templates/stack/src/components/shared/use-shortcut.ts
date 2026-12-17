@@ -42,9 +42,10 @@ export const shortcutAllowed = (shortcut: Shortcut, e: KeyboardEvent): boolean =
   if (e.isComposing) return false;
   if (isEditable(e.target) && !shortcut.keys.some((k) => CHORD_MODIFIERS.includes(k))) return false;
   const modals = [...document.querySelectorAll(OPEN_MODAL)].filter((m) => !m.closest(POPPER_WRAPPER));
-  const paletteOpen = modals.some((m) => m.hasAttribute(PALETTE_ATTR));
-  if (shortcut.scope === "palette") return paletteOpen;
-  return !modals.some((m) => !m.hasAttribute(PALETTE_ATTR));
+  // The palette marks its dialog or an element inside it (cmdk renders the dialog for us).
+  const isPalette = (m: Element) => m.hasAttribute(PALETTE_ATTR) || m.querySelector(`[${PALETTE_ATTR}]`) !== null;
+  if (shortcut.scope === "palette") return modals.some(isPalette);
+  return modals.every(isPalette);
 };
 
 /**
