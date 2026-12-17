@@ -2,8 +2,8 @@
  * @file auth.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The better-auth instance: the sign-in methods SIGN_IN turns on (password, passkey),
- * roles, API keys, Redis-backed sessions, password reset and optional email verification through
+ * @description The better-auth instance: the sign-in methods SIGN_IN turns on (password, passkey,
+ * magic link, TOTP), roles, API keys, Redis-backed sessions, password reset and optional email verification through
  * the app's mailer.
  * @whererun [SERVER]
  */
@@ -13,9 +13,15 @@ import { passkey } from "@better-auth/passkey";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin } from "better-auth/plugins";
+import { admin, twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
-import { REQUIRE_EMAIL_VERIFICATION, SIGN_IN, type SignInMethods } from "@/constants/auth";
+import {
+  BACKUP_CODES,
+  REQUIRE_EMAIL_VERIFICATION,
+  SIGN_IN,
+  type SignInMethods,
+  TRUST_DEVICE_DAYS,
+} from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
@@ -56,6 +62,14 @@ const PASSWORD_PATHS = new Set([
   "/change-password",
   "/set-password",
 ]);
+
+/** Two-factor endpoints that change the account, and what the audit log calls each. */
+const TWO_FACTOR_AUDIT: Record<string, string> = {
+  "/two-factor/verify-totp": "2fa.enable",
+  "/two-factor/disable": "2fa.disable",
+  "/two-factor/generate-backup-codes": "2fa.backup-regenerate",
+  "/two-factor/verify-backup-code": "2fa.backup-used",
+};
 
 /** A refused enrol token, as better-auth reports errors (403, not a 500). */
 const forbidden = () =>
@@ -164,6 +178,12 @@ export const createAuth = ({
       },
     },
   });
+  // Built here for the same reason as the passkey plugin.
+  const twoFactors = twoFactor({
+    issuer: PWA_APP.name,
+    backupCodeOptions: { amount: BACKUP_CODES },
+    trustDeviceMaxAge: TRUST_DEVICE_DAYS * 24 * 60 * 60,
+  });
   const instance = betterAuth({
     database,
     secret,
@@ -173,6 +193,7 @@ export const createAuth = ({
       before: createAuthMiddleware(async (ctx) => {
         // The passkey plugin always loads (its table and types stay put); off, its endpoints 404.
         if (!signIn.passkey && ctx.path.startsWith("/passkey/")) throw new APIError("NOT_FOUND");
+        if (!signIn.totp && ctx.path.startsWith("/two-factor/")) throw new APIError("NOT_FOUND");
         // Passkeys are listed, renamed and removed by passkeys.ts, which audits and keeps the
         // last way in; better-auth's own endpoints for that would skip both.
         if (PASSKEY_MANAGED.has(ctx.path)) throw new APIError("NOT_FOUND");
@@ -186,6 +207,25 @@ export const createAuth = ({
           if (session && Date.now() - new Date(session.session.createdAt).getTime() > freshAge)
             throw new APIError("FORBIDDEN", { message: "Sign in again to add a passkey." });
         }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const action = TWO_FACTOR_AUDIT[ctx.path];
+        if (!action || !mailDb) return;
+        const returned = ctx.context.returned;
+        if (returned instanceof Error || (returned instanceof Response && !returned.ok)) return;
+        // verify-totp also answers a sign-in challenge (it carries the two_factor cookie); only a
+        // signed-in confirm turns TOTP on.
+        const challenge = /two_factor=/.test(ctx.headers?.get("cookie") ?? "");
+        if (action === "2fa.enable" && challenge) return;
+        const userId = (ctx.context.newSession ?? ctx.context.session)?.user.id;
+        if (!userId) return;
+        await recordAudit(await mailDb(), {
+          actorKind: "user",
+          actorId: userId,
+          action,
+          targetType: "user",
+          targetId: userId,
+        });
       }),
     },
     // With verification on, no session for an unconfirmed email, whatever the method: passkey
@@ -238,6 +278,7 @@ export const createAuth = ({
         rateLimit: { enabled: false },
       }),
       passkeys,
+      twoFactors,
       // Last: lets server actions that sign in set cookies.
       nextCookies(),
     ],

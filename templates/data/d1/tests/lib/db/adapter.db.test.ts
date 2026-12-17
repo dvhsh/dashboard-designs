@@ -128,7 +128,7 @@ describe("d1 adapter", () => {
       baseURL: "http://localhost:3000",
       kv: memoryKv(),
       mailer: memoryMailer(),
-      signIn: { password: true, passkey: true },
+      signIn: { password: true, passkey: true, magicLink: true, totp: "optional" },
     });
     await migrateAuth(auth.options);
     await migrateAuth(auth.options);
