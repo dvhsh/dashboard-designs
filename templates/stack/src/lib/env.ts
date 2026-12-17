@@ -13,6 +13,8 @@ const NEXT_BUILD = "phase-production-build";
 const fields = {
   NODE_ENV: z.enum(["development", "test", "production"]),
   APP_URL: z.url(),
+  /** mongodb://host/dbname or postgres://user:pass@host/dbname. Tests use an in-memory database. */
+  DATABASE_URL: z.url(),
   /** Cache, rate limits and other short-lived keys. Required in production; memory store otherwise. */
   REDIS_URL: z.url().optional(),
   /** Bearer secret for cron and service routes. Unset means those routes answer 503. */
@@ -31,6 +33,7 @@ export type Env = z.infer<typeof schema>;
 const PLACEHOLDERS: Env = {
   NODE_ENV: "production",
   APP_URL: "http://localhost:3000",
+  DATABASE_URL: "postgres://placeholder@localhost/placeholder",
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */

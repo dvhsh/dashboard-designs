@@ -1,0 +1,38 @@
+/**
+ * @file index.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description The app's database handle: one connection per process, kept across dev hot reloads.
+ * @whererun [SERVER]
+ */
+
+import { connectDb } from "@/lib/db/adapter";
+import { COLLECTIONS } from "@/lib/db/collections";
+import type { Db } from "@/lib/db/types";
+import { env } from "@/lib/env";
+
+const store = globalThis as typeof globalThis & { __db?: Promise<Db> };
+
+/** Options for {@link getDb}; the defaults are the app's real config. */
+export type GetDbOptions = {
+  url?: string;
+  connect?: typeof connectDb;
+  /** Index build failures. They never stop start-up. Wire this to the logger. */
+  onError?: (error: unknown) => void;
+};
+
+/**
+ * The connected database. A failed connect is forgotten, so the next call retries.
+ * @param options Overrides for tests.
+ */
+export const getDb = ({
+  url = env.DATABASE_URL,
+  connect = connectDb,
+  onError = () => {},
+}: GetDbOptions = {}): Promise<Db> => {
+  store.__db ??= connect(url, COLLECTIONS, onError).catch((error: unknown) => {
+    store.__db = undefined;
+    throw error;
+  });
+  return store.__db;
+};
