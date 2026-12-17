@@ -22,6 +22,7 @@ import {
 import { type Allowlist, applyAllowlist } from "./rules/allowlist";
 import { checkBoundaries } from "./rules/boundaries";
 import { checkCloudflareIsolation, checkNoNodeOnlyOnWorkers } from "./rules/cloudflare";
+import { checkKeydownListeners, checkNavRoutes, checkShortcutIds } from "./rules/commands";
 import {
   checkComponentFileNames,
   checkOneComponentPerFile,
@@ -103,6 +104,9 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["query signal", () => checkQuerySignal(root)],
   ["img sizes", () => checkImgSizes(root)],
   ["font loading", () => checkFontLoading(root)],
+  ["keydown listeners", () => checkKeydownListeners(root)],
+  ["shortcut ids", () => checkShortcutIds(root)],
+  ["nav routes", () => checkNavRoutes(root)],
 ];
 
 describe("architecture", () => {
