@@ -30,4 +30,11 @@ describe("installProcessGuards", () => {
     expect(exit).not.toHaveBeenCalled();
     exit.mockRestore();
   });
+
+  test("does nothing where process.on is missing (Workers)", () => {
+    const report = vi.fn();
+    expect(() =>
+      installProcessGuards(report, {} as unknown as Pick<NodeJS.Process, "on">),
+    ).not.toThrow();
+  });
 });
