@@ -75,3 +75,28 @@ TOTP, magic links, backup codes (next phase). Social or OAuth sign-in. Passkey a
 ## Left to the builder
 
 Exact copy. Whether the skill is new or a section of `dashboard-pages`. Default passkey names (the plugin's AAGUID-based label is fine). Layout of the Passkeys section.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes:
+- **The plugin always loads.** A conditional plugin list broke better-auth's inferred types for the admin and API key plugins, so `@better-auth/passkey` is always in the list and a `before` hook answers 404 on `/passkey/*` while `SIGN_IN.passkey` is off. The passkey table exists in every app, empty when unused.
+- **Enrol tokens are used once through the existing unique claims table** (`invite_claims`, key `enrol:<id>`): the repo has no conditional update.
+- **The skill is new**, `dashboard-auth-methods`, not a section of `dashboard-pages`.
+- **With verification on**, a passkey-only sign-up registers its passkey without signing in and goes to `/sign-in?notice=verify`.
+- **`testAuth` turns both methods on**, so the suite passes under any `SIGN_IN`. A run with `{ password: false, passkey: true }` passed.
+
+Fixed after review. Each fix has a test that failed first:
+- **Last passkey through better-auth's own endpoint:** `/passkey/delete-passkey`, `/passkey/update-passkey` and `/passkey/list-user-passkeys` answer 404; the audited, guarded actions in `passkeys.ts` are the only way.
+- **Passkey sign-in skipped verification:** with `REQUIRE_EMAIL_VERIFICATION` on, no session is created for an unconfirmed email, whatever the method (`databaseHooks.session.create.before`).
+- **Stale sessions could add a passkey:** a signed-in add needs a session younger than better-auth's `freshAge` (1 day).
+- **Passwords off still mailed resets:** `/request-password-reset`, `/reset-password`, `/change-password` and `/set-password` answer 404 while `SIGN_IN.password` is off.
+- **Two removes at once** could leave a password-less account with no passkey: removes take a per-account claim.
+- **A bad enrol token** answers 403, not 500.
+- **`lostPasskeyAction` with passkeys off** answers the same and sends nothing.
+
+Rulings, not fixes:
+- If the server dies mid-remove, the per-account claim stays and that account's removes answer "Another change is in progress" until the `invite_claims` row is deleted. Rare, and it errs toward keeping passkeys.
+- An enrol token is used up before the passkey row is written. If that write fails, the person asks for a new link.
+- The WebAuthn ceremonies have not run in a real browser. The skill's Check section lists the steps by hand.
+
+No deferred minors.

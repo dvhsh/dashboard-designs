@@ -115,6 +115,16 @@ export const consumeEnrolment = async (token: string, deps: PasskeyDeps): Promis
   return row.userId;
 };
 
+const claimLock = async (db: Db, key: string): Promise<string> => {
+  try {
+    return (await db.repo(inviteClaims).insert({ key, at: new Date().toISOString() })).id;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "CONFLICT")
+      throw new AppError("CONFLICT", "Another change is in progress. Try again.");
+    throw error;
+  }
+};
+
 /**
  * Whether a passkey may be removed: never the last one of an account with no password.
  * @param passkeys How many passkeys the account has.
@@ -211,13 +221,19 @@ export const removePasskey = async (
 ): Promise<void> => {
   const user = userOf(actor);
   await owned(auth, user.id, id);
-  const count = (await stored(auth, user.id)).length;
-  if (!canRemove(count, await hasPassword(auth, user.id)))
-    throw new AppError("CONFLICT", LAST_METHOD);
-  await (await auth.$context).adapter.delete({
-    model: "passkey",
-    where: [{ field: "id", value: id }],
-  });
+  // One remove per account at a time (a unique claim), so two at once cannot both pass the
+  // last-method check and leave none.
+  const lock = await claimLock(db, `passkey-remove:${user.id}`);
+  try {
+    if (!canRemove((await stored(auth, user.id)).length, await hasPassword(auth, user.id)))
+      throw new AppError("CONFLICT", LAST_METHOD);
+    await (await auth.$context).adapter.delete({
+      model: "passkey",
+      where: [{ field: "id", value: id }],
+    });
+  } finally {
+    await db.repo(inviteClaims).remove(lock);
+  }
   await recordAudit(db, {
     actorKind: "user",
     actorId: user.id,

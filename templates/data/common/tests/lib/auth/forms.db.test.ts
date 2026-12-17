@@ -431,6 +431,20 @@ describe("lostPasskeyForm", () => {
     );
   });
 
+  test("with passkeys off it answers the same and sends nothing", async () => {
+    const off = {
+      ...deps,
+      auth: testAuth({
+        mailer,
+        signIn: { password: true, passkey: false },
+        mailDb: async () => db,
+      }),
+    };
+    await signUp(off.auth, "a@x.dev");
+    expect(await lostPasskeyForm(form({ email: "a@x.dev" }), off)).toEqual({ ok: true });
+    expect(mailer.sent).toEqual([]);
+  });
+
   test("mails one address at most 3 times an hour, and never answers early", async () => {
     const d = { ...passkeyDeps(), limiter: createRateLimiter({ kv: memoryKv() }) };
     await d.auth.api.createUser({ body: { name: "A", email: "a@x.dev", role: "user" } });

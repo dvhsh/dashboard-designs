@@ -130,6 +130,17 @@ describe("managing passkeys", () => {
     expect((await listPasskeys(ann, { db, auth })).map((p) => p.id)).toEqual([second]);
   });
 
+  test("two removes at once still leave a password-less account one passkey", async () => {
+    const ann = await makeUser("a@x.dev");
+    const one = await addKey(ann.id);
+    const two = await addKey(ann.id, "Phone");
+    await Promise.allSettled([
+      removePasskey(ann, one, { db, auth }),
+      removePasskey(ann, two, { db, auth }),
+    ]);
+    expect(await listPasskeys(ann, { db, auth })).toHaveLength(1);
+  });
+
   test("canRemove", () => {
     expect(canRemove(1, false)).toBe(false);
     expect(canRemove(2, false)).toBe(true);
