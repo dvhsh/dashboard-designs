@@ -10,13 +10,14 @@
 
 import { apiKey } from "@better-auth/api-key";
 import { passkey } from "@better-auth/passkey";
-import { type BetterAuthOptions, betterAuth } from "better-auth";
+import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin, twoFactor } from "better-auth/plugins";
+import { admin, magicLink, twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import {
   BACKUP_CODES,
+  MAGIC_LINK_TTL_MS,
   REQUIRE_EMAIL_VERIFICATION,
   SIGN_IN,
   type SignInMethods,
@@ -37,7 +38,13 @@ import { errorResponse } from "@/lib/http/respond";
 import type { Kv } from "@/lib/kv";
 import { getKv } from "@/lib/kv-store";
 import { getMailer } from "@/lib/mail";
-import { passwordChangedMail, resetLink, resetPasswordMail, verifyMail } from "@/lib/mail/messages";
+import {
+  magicLinkMail,
+  passwordChangedMail,
+  resetLink,
+  resetPasswordMail,
+  verifyMail,
+} from "@/lib/mail/messages";
 import { type Mail, sendMail } from "@/lib/mail/send";
 import type { Mailer } from "@/lib/mail/types";
 
@@ -184,6 +191,39 @@ export const createAuth = ({
     backupCodeOptions: { amount: BACKUP_CODES },
     trustDeviceMaxAge: TRUST_DEVICE_DAYS * 24 * 60 * 60,
   });
+  const [challenge] = twoFactors.hooks.after;
+  // A magic link is one factor: better-auth's TOTP challenge covers password sign-in only, so the
+  // same handler runs after /magic-link/verify, then the browser goes to /verify-2fa.
+  const magicLinkChallenge = {
+    id: "magic-link-two-factor",
+    hooks: {
+      after: [
+        {
+          matcher: (context: { path?: string }) => context.path === "/magic-link/verify",
+          handler: createAuthMiddleware(async (ctx) => {
+            if (!ctx.context.newSession?.user.twoFactorEnabled) return;
+            // Called inside this hook, its cookies come back in its result, not on ctx.
+            const ran = (await challenge.handler(ctx)) as { headers?: Headers | null };
+            if (ctx.context.newSession) return; // a trusted device: signed in
+            const headers = new Headers(ran.headers ?? undefined);
+            headers.set("location", new URL("/verify-2fa", baseURL).toString());
+            throw new APIError("FOUND", undefined, headers);
+          }),
+        },
+      ],
+    },
+  } satisfies BetterAuthPlugin;
+  const magicLinks = magicLink({
+    expiresIn: MAGIC_LINK_TTL_MS / 1000,
+    storeToken: "hashed",
+    // A link never makes an account: registerAccount does (bootstrap, invite, open sign-up).
+    disableSignUp: true,
+    sendMagicLink: async ({ email, url }) => {
+      const send = mail(magicLinkMail(email, url));
+      if (background) background(send);
+      else await send;
+    },
+  });
   const instance = betterAuth({
     database,
     secret,
@@ -194,6 +234,13 @@ export const createAuth = ({
         // The passkey plugin always loads (its table and types stay put); off, its endpoints 404.
         if (!signIn.passkey && ctx.path.startsWith("/passkey/")) throw new APIError("NOT_FOUND");
         if (!signIn.totp && ctx.path.startsWith("/two-factor/")) throw new APIError("NOT_FOUND");
+        if (
+          (!signIn.magicLink && ctx.path.startsWith("/magic-link/")) ||
+          // Asked for only through magicLinkForm (server-side), which caps mails per address and
+          // answers the same for every email; the plugin's own HTTP endpoint would do neither.
+          (ctx.path === "/sign-in/magic-link" && (!signIn.magicLink || ctx.request))
+        )
+          throw new APIError("NOT_FOUND");
         // Passkeys are listed, renamed and removed by passkeys.ts, which audits and keeps the
         // last way in; better-auth's own endpoints for that would skip both.
         if (PASSKEY_MANAGED.has(ctx.path)) throw new APIError("NOT_FOUND");
@@ -279,6 +326,8 @@ export const createAuth = ({
       }),
       passkeys,
       twoFactors,
+      magicLinks,
+      magicLinkChallenge,
       // Last: lets server actions that sign in set cookies.
       nextCookies(),
     ],

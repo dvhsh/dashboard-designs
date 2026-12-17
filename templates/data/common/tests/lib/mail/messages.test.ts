@@ -23,6 +23,7 @@ describe("mail messages", () => {
     expect(mails.map((m) => m.template).sort()).toEqual([
       "add-passkey",
       "invite",
+      "magic-link",
       "password-changed",
       "reset-password",
       "verify-email",
