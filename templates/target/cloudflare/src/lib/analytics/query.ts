@@ -74,11 +74,18 @@ export type Point = { t: string; value: number };
 export type MetricsSummary =
   { ok: true; requests: Point[]; errorRate: Point[]; p95: Point[] } | { ok: false };
 
+/** A number from the SQL API (it sends numbers as strings); NaN for anything else, "" and null too. */
+const numeric = (value: unknown): number => {
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && value.trim() !== "") return Number(value);
+  return Number.NaN;
+};
+
+/** One series; rows whose value is not a finite number are dropped, never drawn as 0. */
 const series = async (sql: string, field: string, deps: AnalyticsDeps): Promise<Point[]> =>
-  (await queryAnalytics<Record<string, unknown>>(sql, deps)).map((row) => ({
-    t: String(row.t),
-    value: Number(row[field]),
-  }));
+  (await queryAnalytics<Record<string, unknown>>(sql, deps))
+    .map((row) => ({ t: String(row.t), value: numeric(row[field]) }))
+    .filter((point) => Number.isFinite(point.value));
 
 /**
  * The three series for the metrics page. Any failure is reported at warn and gives `ok: false`.

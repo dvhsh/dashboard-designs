@@ -99,6 +99,27 @@ describe("loadMetrics", () => {
     });
   });
 
+  test("a value that is not a finite number is dropped, not drawn as 0", async () => {
+    const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+      const sql = String(init?.body);
+      if (sql.includes("requests"))
+        return ok([
+          { t: "a", requests: "nan" },
+          { t: "b", requests: null },
+          { t: "c", requests: "inf" },
+          { t: "d", requests: "3" },
+        ]);
+      if (sql.includes("rate")) return ok([{ t: "a", rate: "" }]);
+      return ok([{ t: "a", p95: { x: 1 } }]);
+    });
+    expect(await loadMetrics(deps(fetcher))).toEqual({
+      ok: true,
+      requests: [{ t: "d", value: 3 }],
+      errorRate: [],
+      p95: [],
+    });
+  });
+
   test("a failing query gives ok: false and reports at warn", async () => {
     const report = vi.fn();
     const result = await loadMetrics({

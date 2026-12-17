@@ -8,7 +8,7 @@
 
 import { z } from "zod";
 import { DEFAULT_MAX_TOKENS, MAX_PROMPT_BYTES, TEXT_MODEL } from "@/constants/ai";
-import { bindings } from "@/lib/cloudflare/env";
+import { maybeBindings } from "@/lib/cloudflare/env";
 import { AppError } from "@/lib/errors";
 import { defineRoute, type RouteDeps } from "@/lib/http/define-route";
 
@@ -20,19 +20,29 @@ export type AiLike = {
   ) => Promise<unknown>;
 };
 
-const workerAi = (): AiLike => (bindings() as unknown as { AI: AiLike }).AI;
+/**
+ * The Worker's AI binding.
+ * @param env The bindings; undefined outside a Worker request.
+ * @throws AppError UNAVAILABLE when there is no binding (no Worker context, or AI not bound).
+ */
+export const workerAi = (env: () => CloudflareEnv | undefined = maybeBindings): AiLike => {
+  const ai = (env() as { AI?: AiLike } | undefined)?.AI;
+  if (!ai) throw new AppError("UNAVAILABLE", "AI is not available right now.");
+  return ai;
+};
 
 /**
  * One prompt in, one reply out, on the text model.
  * @param prompt Untrusted text, at most 8 KiB.
  * @param opts Optional system message and reply cap.
  * @param deps The AI binding; the Worker's by default.
- * @throws AppError VALIDATION for an oversized prompt, UNAVAILABLE when the model returns no text.
+ * @throws AppError VALIDATION for an oversized prompt, UNAVAILABLE when there is no AI binding or
+ *   the model returns no text.
  */
 export const runText = async (
   prompt: string,
   opts: { system?: string; maxTokens?: number } = {},
-  deps: { ai: () => AiLike } = { ai: workerAi },
+  deps: { ai: () => AiLike } = { ai: () => workerAi() },
 ): Promise<string> => {
   if (new TextEncoder().encode(prompt).length > MAX_PROMPT_BYTES)
     throw new AppError("VALIDATION", "That text is too long.");
@@ -57,7 +67,7 @@ const summarizeBody = z.object({ text: z.string().min(1) });
  * @param deps defineRoute overrides for tests.
  * @param ai The AI binding; the Worker's by default.
  */
-export const summarizeRoute = (deps?: RouteDeps, ai: () => AiLike = workerAi) =>
+export const summarizeRoute = (deps?: RouteDeps, ai: () => AiLike = () => workerAi()) =>
   defineRoute(
     {
       auth: "any",
