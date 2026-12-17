@@ -9,4 +9,7 @@
 /** One page the palette can open. `keywords` match searches that the label does not contain. */
 export type NavItem = { href: string; label: string; keywords?: string[] };
 
-export const NAV: NavItem[] = [{ href: "/overview", label: "Overview" }];
+export const NAV: NavItem[] = [
+  { href: "/overview", label: "Overview" },
+  { href: "/records", label: "Records", keywords: ["table", "list"] },
+];
