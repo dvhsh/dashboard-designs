@@ -27,6 +27,13 @@ import {
   checkOneComponentPerFile,
   checkRouteFilesCompose,
 } from "./rules/components";
+import {
+  checkArbitraryValues,
+  checkRawColors,
+  checkShadows,
+  checkSkeletons,
+  checkSpacingScale,
+} from "./rules/design";
 import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import type { Violation } from "./rules/files";
@@ -75,6 +82,11 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["loading files", () => checkLoadingFiles(root), LOADING],
   ["error boundaries", () => checkBoundaryInventory(root, EXPECTED_BOUNDARIES)],
   ["ui primitives", () => checkUiPrimitives(root), UI_PRIMITIVES],
+  ["arbitrary values", () => checkArbitraryValues(root)],
+  ["raw colors", () => checkRawColors(root)],
+  ["spacing scale", () => checkSpacingScale(root)],
+  ["shadows and radii", () => checkShadows(root)],
+  ["skeletons", () => checkSkeletons(root)],
 ];
 
 describe("architecture", () => {
