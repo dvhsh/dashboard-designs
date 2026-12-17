@@ -33,7 +33,10 @@ export const offlineHtml = (app: PwaApp): string => {
  * @param app The app, for the offline page.
  * @param version Changes on every deploy (a commit SHA).
  */
-export const serviceWorkerScript = (app: PwaApp, version: string): string => `// ${app.name.replace(/\s+/g, " ")} service worker.
+export const serviceWorkerScript = (
+  app: PwaApp,
+  version: string,
+): string => `// ${app.name.replace(/\s+/g, " ")} service worker.
 const VERSION = ${JSON.stringify(version)};
 const STATIC = "static-" + VERSION;
 const PAGES = "offline-" + VERSION;
