@@ -71,12 +71,16 @@ Run the steps in this order. Each one names its check.
    done
    ```
 
-   Then install the driver and its in-memory test database:
+   Then install auth, the driver and its in-memory test database:
+
+   - Both: `bun add better-auth@latest @better-auth/api-key@latest`
 
    - MongoDB: `bun add mongodb@latest && bun add -d mongodb-memory-server@latest`
    - Postgres: `bun add pg@latest && bun add -d @types/pg@latest @electric-sql/pglite@latest`
 
    This adds `src/lib/db/` (`types.ts` with the `Db` and `Repo` interface, `index.ts` with `getDb()`, `retry.ts`, `adapter.ts`, `collections/` with the audit log), `src/utils/id.ts` (UUIDv7), and tests: a shared repository contract every adapter must pass (`tests/_helpers/db-contract.ts`) and `tests/_helpers/test-db.ts` for an in-memory database. Feature code only ever uses `getDb()` and `Repo`; the `db-driver-isolation` rule fails any other file that imports a driver. Postgres stores each collection as a `jsonb` document table, so the two adapters behave the same and swapping is one file. MongoDB transactions need a replica set (Atlas, or `mongod --replSet` locally).
+
+   It also adds auth on better-auth: `src/lib/auth/` (`permissions.ts` with the one statement, the roles and `can()`; `auth.ts` with `getAuth()`; `session.ts` with `requireUser` and `requirePageUser`; `keys.ts` for scoped service keys), `src/lib/action.ts` (server action wrapper returning `ActionResult<T>`), `src/lib/http/define-route.ts` (route wrapper: cross-site, actor, permission, rate limit, body) and `src/app/api/auth/[...all]/route.ts`. Every permission check goes through `can()`. On Postgres, better-auth's tables are created on first use.
 
 7. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone.
 
@@ -90,10 +94,10 @@ Run the steps in this order. Each one names its check.
    "typecheck": "next typegen && tsc --noEmit",
    "test": "vitest run",
    "test:ci": "vitest run --coverage",
-   "check": "bun run lint && bun run typecheck && bun run test && bun run build"
+   "check": "bun run lint && bun run typecheck && bun run test && SKIP_ENV_VALIDATION=true bun run build"
    ```
 
-9. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored).
+9. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored). `check` builds with `SKIP_ENV_VALIDATION=true`, so it passes before real values exist; a deploy build never sets it.
 
 10. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
 

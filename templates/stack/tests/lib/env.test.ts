@@ -13,6 +13,7 @@ const base = {
   NODE_ENV: "test",
   APP_URL: "http://localhost:3000",
   DATABASE_URL: "postgres://u@localhost/app",
+  BETTER_AUTH_SECRET: "s".repeat(32),
 };
 const prod = { ...base, NODE_ENV: "production" };
 
@@ -25,6 +26,10 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ NODE_ENV: "x" })).toThrow(
       /NODE_ENV[\s\S]*APP_URL|APP_URL[\s\S]*NODE_ENV/,
     );
+  });
+
+  test("auth secret must be 32+ characters", () => {
+    expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
   });
 
   test("blank values count as missing", () => {

@@ -1,0 +1,68 @@
+/**
+ * @file action.test.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description action(): the 401, 403 and 400 gates in order, and errors as results, never throws.
+ * @whererun [SERVER]
+ */
+
+import { describe, expect, test } from "vitest";
+import { z } from "zod";
+import { action } from "@/lib/action";
+import type { Actor } from "@/lib/auth/actor";
+import { AppError } from "@/lib/errors";
+
+const admin: Actor = { kind: "user", id: "u1", role: "admin" };
+const plain: Actor = { kind: "user", id: "u2", role: "user" };
+const input = z.object({ name: z.string().min(2) });
+
+const rename = (actor: Actor | null, run = async (d: { name: string }) => d.name.toUpperCase()) =>
+  action({ input, permission: "audit:read", actor: async () => actor }, run);
+
+describe("action", () => {
+  test("runs the handler with parsed input and the actor", async () => {
+    const seen: Actor[] = [];
+    const act = action({ input, permission: null, actor: async () => plain }, async (d, who) => {
+      seen.push(who);
+      return d.name;
+    });
+    expect(await act({ name: "ok" })).toEqual({ ok: true, data: "ok" });
+    expect(seen).toEqual([plain]);
+  });
+
+  test("nobody signed in is UNAUTHORIZED", async () => {
+    expect(await rename(null)({ name: "ok" })).toMatchObject({
+      ok: false,
+      error: { code: "UNAUTHORIZED" },
+    });
+  });
+
+  test("a missing permission is FORBIDDEN, before input is read", async () => {
+    expect(await rename(plain)({ name: 1 })).toMatchObject({ error: { code: "FORBIDDEN" } });
+  });
+
+  test("bad input is VALIDATION with per-field messages", async () => {
+    const result = await rename(admin)({ name: "x" });
+    expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION" } });
+    expect(result.ok === false && result.error.fields?.name).toBeTruthy();
+  });
+
+  test("an AppError from the handler keeps its code and copy", async () => {
+    const act = rename(admin, async () => {
+      throw new AppError("CONFLICT", "Name taken.");
+    });
+    expect(await act({ name: "ok" })).toEqual({
+      ok: false,
+      error: { code: "CONFLICT", message: "Name taken." },
+    });
+  });
+
+  test("anything else is INTERNAL and its message never leaks", async () => {
+    const act = rename(admin, async () => {
+      throw new Error("password=hunter2");
+    });
+    const result = await act({ name: "ok" });
+    expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL" } });
+    expect(JSON.stringify(result)).not.toContain("hunter2");
+  });
+});
