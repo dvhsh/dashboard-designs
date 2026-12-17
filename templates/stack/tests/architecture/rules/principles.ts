@@ -11,13 +11,15 @@
 import { violation } from "./design";
 import { read, sourceFiles, stripComments, type Violation } from "./files";
 
-const CLASS = /className=(?:"([^"]*)"|\{`([^`]*)`\})/g;
-const token = (name: string) => new RegExp(`(?<![\\w/-])${name}(?![\\w/-])`);
+const CLASS = /className=(?:"([^"]*)"|\{\s*["`]([^"`]*)["`]\s*\})/g;
+const token = (name: string) => new RegExp(`(?<![\\w/:-])${name}(?![\\w/-])`);
 const BG = token("bg-accent");
 const FG = token("text-accent-fg");
 const PAGE = /(?:^|\/)page\.tsx$/;
 const FRAME = /(?:^|\/)(?:page|layout)\.tsx$/;
-const ALERT = /role=["']alert["']|<InlineNotice\b[^>]*tone=["']danger["']/;
+const ALERT = /role=\{?\s*["']alert["']/;
+const NOTICE = /<InlineNotice\b/;
+const DANGER = /tone=\{?\s*["']danger["']/;
 
 /**
  * At most one primary action (the bg-accent text-accent-fg pair) per page file.
@@ -49,7 +51,10 @@ export const checkOnePrimary = (root: string): Violation[] =>
 export const checkBannerBlindness = (root: string): Violation[] =>
   sourceFiles(root, "src/app", /\.tsx$/)
     .filter((file) => FRAME.test(file))
-    .filter((file) => ALERT.test(stripComments(read(root, file))))
+    .filter((file) => {
+      const source = stripComments(read(root, file));
+      return ALERT.test(source) || (NOTICE.test(source) && DANGER.test(source));
+    })
     .map((file) =>
       violation(
         "banner-blindness",

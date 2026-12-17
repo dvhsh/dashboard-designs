@@ -3,7 +3,8 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Law of closure: a horizontal row whose next item is cut off at the edge, so
- *   the eye completes it and knows to scroll. Only an edge with more content fades.
+ *   the eye completes it and knows to scroll. Only an edge with more content fades. The mask
+ *   clips anything outside the box, so the focus ring is drawn inset.
  * @whererun [CLIENT]
  */
 
@@ -58,7 +59,7 @@ export const ScrollPeek = ({ label, children }: { label: string; children: React
       tabIndex={0}
       data-fade-start={fade.start}
       data-fade-end={fade.end}
-      className={`flex snap-x snap-mandatory gap-4 overflow-x-auto ${reduce ? "" : "scroll-smooth"} ${mask}`}
+      className={`focus-visible:ring-accent flex snap-x snap-mandatory gap-4 overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset ${reduce ? "" : "scroll-smooth"} ${mask}`}
     >
       {Children.map(children, (child) => (
         <div className="shrink-0 basis-5/6 snap-start md:basis-2/5">{child}</div>

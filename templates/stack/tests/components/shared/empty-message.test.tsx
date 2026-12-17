@@ -29,6 +29,14 @@ describe("EmptyMessage", () => {
     expect(onClear).toHaveBeenCalledOnce();
   });
 
+  test("a way out on a kind that ignores it does not compile", () => {
+    // @ts-expect-error: none drops action, so passing one is a mistake
+    const a = <EmptyMessage title="x" action={<b />} />;
+    // @ts-expect-error: first-run takes action, not onClear
+    const b = <EmptyMessage kind="first-run" title="x" action={<b />} onClear={() => {}} />;
+    expect([a, b]).toHaveLength(2);
+  });
+
   test("error Try again calls onRetry", () => {
     stubMedia();
     const onRetry = vi.fn();

@@ -34,6 +34,14 @@ describe("one-primary", () => {
     expect(files(checkOnePrimary(root))).toEqual(["src/app/b/page.tsx"]);
   });
 
+  test("hover variants do not count, a braced string does", () => {
+    const root = project({
+      "src/app/a/page.tsx": `export default () => <><a className="hover:bg-accent hover:text-accent-fg" /><a className="hover:bg-accent hover:text-accent-fg" />${PRIMARY}</>;`,
+      "src/app/b/page.tsx": `export default () => <><a className={"bg-accent text-accent-fg"} />${PRIMARY}</>;`,
+    });
+    expect(files(checkOnePrimary(root))).toEqual(["src/app/b/page.tsx"]);
+  });
+
   test("primary actions in component files are not counted", () => {
     const root = project({
       "src/components/x/form.tsx": `export const F = () => <>${PRIMARY}${PRIMARY}</>;`,
@@ -52,9 +60,17 @@ describe("banner-blindness", () => {
       "src/app/b/page.tsx":
         'export default () => <InlineNotice tone="warning" title="x" />;',
       "src/components/x/n.tsx": 'export const N = () => <div role="alert" />;',
+      "src/app/c/page.tsx":
+        'export default () => <InlineNotice tone={"danger"} title="x" />;',
+      "src/app/d/page.tsx":
+        'export default () => <InlineNotice action={<B />} onDismiss={() => x} tone="danger" title="x" />;',
+      "src/app/e/layout.tsx": 'export default () => <div role={"alert"} />;',
     });
     expect(files(checkBannerBlindness(root)).sort()).toEqual([
       "src/app/a/page.tsx",
+      "src/app/c/page.tsx",
+      "src/app/d/page.tsx",
+      "src/app/e/layout.tsx",
       "src/app/layout.tsx",
     ]);
   });
