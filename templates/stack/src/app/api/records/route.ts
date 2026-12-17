@@ -18,7 +18,9 @@ export const GET = async (request: Request): Promise<Response> => {
   if (request.signal.aborted) return new Response(null, { status: CLIENT_CLOSED });
   const query = parseListQuery(new URL(request.url).searchParams, RECORDS_LIST);
   try {
-    return Response.json(listRecords(query, request.signal), { headers: { "Cache-Control": "no-store" } });
+    return Response.json(listRecords(query, request.signal), {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     if (request.signal.aborted) return new Response(null, { status: CLIENT_CLOSED });
     throw error;

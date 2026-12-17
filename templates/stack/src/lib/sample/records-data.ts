@@ -6,7 +6,14 @@
  * @whererun [SERVER]
  */
 
-import { type Cursor, type CursorPage, decodeCursor, encodeCursor, type ListQuery, type OffsetPage } from "@/lib/data-views/paging";
+import {
+  type Cursor,
+  type CursorPage,
+  decodeCursor,
+  encodeCursor,
+  type ListQuery,
+  type OffsetPage,
+} from "@/lib/data-views/paging";
 import type { SampleRecord } from "@/lib/query/records";
 
 export { RECORD_SORTS, type SampleRecord } from "@/lib/query/records";
@@ -24,7 +31,7 @@ const ROWS: SampleRecord[] = Array.from({ length: 2000 }, (_, i) => ({
   createdAt: new Date(START + i * HOUR).toISOString(),
 }));
 
-const valueOf = (row: SampleRecord, sort: string): string | number =>
+const sortValue = (row: SampleRecord, sort: string): string | number =>
   sort === "amount" ? row.amount : sort === "title" ? row.title : row.createdAt;
 
 /** Compares by sort value, then id, both in `dir`: a total order, so keyset pages never skip ties. */
@@ -33,7 +40,10 @@ const compareKey = (a: Cursor, b: Cursor, dir: ListQuery["dir"]): number => {
   return dir === "asc" ? order : -order;
 };
 
-const keyOf = (row: SampleRecord, sort: string): Cursor => ({ v: valueOf(row, sort), id: row.id });
+const keyOf = (row: SampleRecord, sort: string): Cursor => ({
+  v: sortValue(row, sort),
+  id: row.id,
+});
 
 const matching = (query: ListQuery, signal: AbortSignal): SampleRecord[] => {
   signal.throwIfAborted();
@@ -58,7 +68,10 @@ export const listRecords = (query: ListQuery, signal: AbortSignal): OffsetPage<S
  * One keyset page: after `cursor`, or before `before`. A bad cursor reads the first page.
  * @param signal Stops the read: throws `signal.reason` once aborted.
  */
-export const listRecordsByCursor = (query: ListQuery, signal: AbortSignal): CursorPage<SampleRecord> => {
+export const listRecordsByCursor = (
+  query: ListQuery,
+  signal: AbortSignal,
+): CursorPage<SampleRecord> => {
   const rows = matching(query, signal);
   const after = decodeCursor(query.cursor);
   const before = after ? null : decodeCursor(query.before);
@@ -74,7 +87,8 @@ export const listRecordsByCursor = (query: ListQuery, signal: AbortSignal): Curs
   const lastRow = page.at(-1);
   return {
     rows: page,
-    nextCursor: lastRow && start + query.size < rows.length ? encodeCursor(keyOf(lastRow, query.sort)) : null,
+    nextCursor:
+      lastRow && start + query.size < rows.length ? encodeCursor(keyOf(lastRow, query.sort)) : null,
     prevCursor: firstRow && start > 0 ? encodeCursor(keyOf(firstRow, query.sort)) : null,
   };
 };

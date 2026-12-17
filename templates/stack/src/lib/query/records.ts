@@ -10,17 +10,24 @@ import { PAGE_SIZE } from "@/constants/data-views";
 import type { ListQuery, OffsetPage, SortDir } from "@/lib/data-views/paging";
 
 /** A sample record. A data tier replaces the sample with a table of its own. */
-export type SampleRecord = { id: string; title: string; kind: string; amount: number; createdAt: string };
+export type SampleRecord = {
+  id: string;
+  title: string;
+  kind: string;
+  amount: number;
+  createdAt: string;
+};
 
 /** Keys the records list sorts by. */
 export const RECORD_SORTS = ["createdAt", "title", "amount"] as const;
 
 /** `parseListQuery` options for the records list: newest first. */
-export const RECORDS_LIST: { sorts: readonly string[]; defaultSort: string; defaultDir: SortDir } = {
-  sorts: RECORD_SORTS,
-  defaultSort: "createdAt",
-  defaultDir: "desc",
-};
+export const RECORDS_LIST: { sorts: readonly string[]; defaultSort: string; defaultDir: SortDir } =
+  {
+    sorts: RECORD_SORTS,
+    defaultSort: "createdAt",
+    defaultDir: "desc",
+  };
 
 /** The query string for `query`, leaving out every default so equal views share one URL. */
 export const recordsSearch = (query: ListQuery): string => {

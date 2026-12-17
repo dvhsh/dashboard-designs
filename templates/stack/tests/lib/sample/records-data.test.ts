@@ -37,7 +37,11 @@ describe("listRecords", () => {
     for (const r of page.rows) expect(r.title.toLowerCase()).toContain("invoice");
   });
   test("no matches is an empty first page", () => {
-    expect(listRecords(q({ q: "zzz", page: "3" }), live())).toMatchObject({ rows: [], total: 0, page: 1 });
+    expect(listRecords(q({ q: "zzz", page: "3" }), live())).toMatchObject({
+      rows: [],
+      total: 0,
+      page: 1,
+    });
   });
   test("ties sort by id, so pages never overlap", () => {
     const a = listRecords(q({ sort: "amount", dir: "asc" }), live()).rows;

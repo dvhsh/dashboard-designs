@@ -8,7 +8,12 @@
  * @whererun [CLIENT]
  */
 
-import { type ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  type ReadonlyURLSearchParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useCallback } from "react";
 import { pageHref } from "@/lib/data-views/page-href";
 

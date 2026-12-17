@@ -257,3 +257,13 @@
     scroll-behavior: auto;
   }
 }
+
+/* Stacked table cells on phones: the column label before the value, from data-label. */
+@utility cell-label {
+  @media (width < 40rem) {
+    [data-stack] &[data-label]::before {
+      content: attr(data-label);
+      color: var(--color-muted-fg);
+    }
+  }
+}

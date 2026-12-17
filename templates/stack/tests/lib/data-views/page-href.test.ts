@@ -11,7 +11,9 @@ import { pageHref } from "@/lib/data-views/page-href";
 
 describe("pageHref", () => {
   test("keeps other params and sets the patched one", () => {
-    expect(pageHref("/records", new URLSearchParams("q=a&page=3"), { page: "4" })).toBe("/records?q=a&page=4");
+    expect(pageHref("/records", new URLSearchParams("q=a&page=3"), { page: "4" })).toBe(
+      "/records?q=a&page=4",
+    );
   });
   test("null and empty delete; nothing left gives the bare path", () => {
     expect(pageHref("/records", new URLSearchParams("page=3"), { page: null })).toBe("/records");

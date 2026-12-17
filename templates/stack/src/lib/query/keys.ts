@@ -14,6 +14,15 @@ export const queryKeys = {
   activity: () => ["activity"] as const,
   search: (q: string) => ["search", q.trim().toLowerCase()] as const,
   records: (q: ListQuery) =>
-    ["records", q.q.toLowerCase(), q.sort, q.dir, q.size, q.page, q.cursor ?? "", q.before ?? ""] as const,
+    [
+      "records",
+      q.q.toLowerCase(),
+      q.sort,
+      q.dir,
+      q.size,
+      q.page,
+      q.cursor ?? "",
+      q.before ?? "",
+    ] as const,
   commandSearch: (q: string) => ["command-search", q.trim().toLowerCase()] as const,
 };
