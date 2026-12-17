@@ -43,12 +43,14 @@ export type TargetRect = {
 
 /**
  * Desktop target size (WCAG 2.5.8): a target under 24x24 passes only when a 24 px circle on its
- * centre meets no other undersized target's circle. Links inside text are exempt.
+ * centre meets no other undersized target's circle. Links inside text, and targets with no area
+ * (nothing on screen to hit), are exempt.
  * @param rects Targets in the page.
  */
 export const spacingFindings = (rects: TargetRect[]): string[] => {
   const small = rects.filter(
-    (r) => !r.inline && (r.w < TAP_TARGET_SMALL_PX || r.h < TAP_TARGET_SMALL_PX),
+    (r) =>
+      !r.inline && r.w > 0 && r.h > 0 && (r.w < TAP_TARGET_SMALL_PX || r.h < TAP_TARGET_SMALL_PX),
   );
   const centre = (r: TargetRect) => [r.x + r.w / 2, r.y + r.h / 2] as const;
   return small

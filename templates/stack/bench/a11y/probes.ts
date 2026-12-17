@@ -74,6 +74,32 @@ const measureFocus = (page: Page): Promise<WalkStop | null> =>
   });
 
 /**
+ * Waits until nothing has scrolled for 100 ms (at most 1 s): focus can start a smooth scroll, and
+ * the stop is judged where it comes to rest.
+ * @param page The page.
+ */
+const settleScroll = (page: Page): Promise<void> =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const timers = { quiet: 0, limit: 0 };
+        const done = () => {
+          clearTimeout(timers.quiet);
+          clearTimeout(timers.limit);
+          document.removeEventListener("scroll", onScroll, true);
+          resolve();
+        };
+        const onScroll = () => {
+          clearTimeout(timers.quiet);
+          timers.quiet = window.setTimeout(done, 100);
+        };
+        timers.quiet = window.setTimeout(done, 100);
+        timers.limit = window.setTimeout(done, 1000);
+        document.addEventListener("scroll", onScroll, true);
+      }),
+  );
+
+/**
  * Tabs through the page from the top and records each stop.
  * @param page The page, freshly loaded.
  */
@@ -89,6 +115,7 @@ export const walk = async (page: Page): Promise<{ stops: WalkStop[]; expected: s
   const stops: WalkStop[] = [];
   for (let i = 0; i < WALK_CAP; i++) {
     await page.keyboard.press("Tab");
+    await settleScroll(page);
     const stop = await measureFocus(page);
     if (!stop) break;
     if (stops.length > 0 && stop.key === stops[0]?.key) break;

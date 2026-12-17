@@ -19,8 +19,9 @@ missing, a proof id does not exist, or a row says Supports with no proof.
 
 ## Bench checks
 
-`bench:a11y` runs every `benchRoutes()` page signed in, then `PUBLIC_ROUTES` (`/accessibility`,
-plus `/sign-in` and `/register` when the app has accounts) signed out.
+`bench:a11y` runs every `benchRoutes()` page signed in, then `PUBLIC_ROUTES` (`/accessibility`)
+signed out. Sign-in and register read the database even signed out, and the bench has none, so
+`manual:sr-sign-in` covers them.
 
 | Check | WCAG | Fails when |
 |---|---|---|
