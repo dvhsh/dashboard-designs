@@ -9,6 +9,6 @@
 import { RouteSkeleton } from "@/components/shared/route-skeleton";
 
 /** Root loading boundary. */
-export default function Loading() {
-  return <RouteSkeleton />;
-}
+const Loading = () => <RouteSkeleton />;
+
+export default Loading;

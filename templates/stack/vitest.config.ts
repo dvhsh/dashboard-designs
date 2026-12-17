@@ -15,6 +15,11 @@ export default defineConfig({
   resolve: { alias: { "@": src } },
   test: {
     setupFiles: ["tests/_helpers/setup.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/lib/**", "src/utils/**"],
+      thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
+    },
     projects: [
       {
         extends: true,

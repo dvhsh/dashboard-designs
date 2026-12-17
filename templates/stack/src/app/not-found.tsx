@@ -9,11 +9,11 @@
 import Link from "next/link";
 
 /** Shown for unknown routes and notFound() calls. */
-export default function NotFound() {
-  return (
+const NotFound = () => (
     <main>
       <h1>Page not found</h1>
       <Link href="/">Go home</Link>
     </main>
-  );
-}
+);
+
+export default NotFound;

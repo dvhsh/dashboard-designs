@@ -41,15 +41,16 @@ Run the steps in this order. Each one names its check.
    ```bash
    bun add next@latest react@latest react-dom@latest zod@latest
    bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
-     @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest
+     @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest
    bunx biome migrate --write
    ```
 
    Keep the scaffold's `packageManager` field (`bun@<installed>`). For a private repo, set `"license": "UNLICENSED"`.
 
-5. **Copy the stack templates** (never overwrites; it stops and lists clashes):
+5. **Copy the stack templates** (never overwrites; it stops and lists clashes). The house `biome.json` replaces the scaffold's, so remove that first:
 
    ```bash
+   rm biome.json
    bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/stack" . \
      --name "<name>" --description "<description>" --visibility <public|private> \
      --owner "<owner>" --github <handle>
@@ -58,7 +59,7 @@ Run the steps in this order. Each one names its check.
 
    This adds `vitest.config.ts`, `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/{rules,architecture.test}.ts`, `src/lib/env.ts`, and `.gitkeep` in `src/components`, `src/constants`, `src/utils`.
 
-6. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Add JSDoc to their default exports. Leave the page markup alone.
+6. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone.
 
    Replace `LayoutProps<"/">` in the layout with `Readonly<{ children: React.ReactNode }>`. Under TypeScript 7, Next's generated global `LayoutProps` and `PageProps` types do not resolve, so house code declares route props locally.
 
@@ -69,6 +70,7 @@ Run the steps in this order. Each one names its check.
    "format": "biome format --write .",
    "typecheck": "next typegen && tsc --noEmit",
    "test": "vitest run",
+   "test:ci": "vitest run --coverage",
    "check": "bun run lint && bun run typecheck && bun run test && bun run build"
    ```
 
