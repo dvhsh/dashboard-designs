@@ -27,7 +27,7 @@ describe("PrefetchLink", () => {
     const queryFn = vi.fn(async () => [1]);
     const r = render(
       <QueryClientProvider client={client}>
-        <PrefetchLink href="/reports" query={{ queryKey: ["reports"], queryFn }}>
+        <PrefetchLink href="/overview" query={{ queryKey: ["reports"], queryFn }}>
           Reports
         </PrefetchLink>
       </QueryClientProvider>,
@@ -38,7 +38,7 @@ describe("PrefetchLink", () => {
     fire(a, "touchstart");
     fire(a, "pointerover");
     expect(prefetch).toHaveBeenCalledTimes(1);
-    expect(prefetch).toHaveBeenCalledWith("/reports");
+    expect(prefetch).toHaveBeenCalledWith("/overview");
     expect(queryFn).toHaveBeenCalledTimes(1);
     r.unmount();
   });
