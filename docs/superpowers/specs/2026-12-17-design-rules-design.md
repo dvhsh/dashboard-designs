@@ -77,3 +77,11 @@ Exact colour values (OKLCH), shadow alphas, shimmer timing, sample page content,
 ## Verification
 
 Plugin check; the four generated apps: typecheck, lint, tests with coverage, `next build`. One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: no `concentric()` TS helper (the `concentric` CSS utility covers it); radius classes live in `ui/` and `shared/` because a static check cannot see nesting; the offline page takes its text colour from `PWA_APP.textColor`, since the light page background made the old fixed light text unreadable.
+
+Fixed after review, each with a test that failed first: class strings inside template `${...}` expressions and next to JSX apostrophes are now checked; shadow colours (`shadow-accent/20`) pass while `drop-`, `inset-` and `text-shadow-*` fail; `basis`, `start`, `end`, `indent`, `border-spacing`, `inset-s/e` and numeric `max-w` are on the spacing scale; in-page anchors (`href="#add"`) are not colours; the Suspense check reads only the `fallback={...}` expression; button components may spin. Also: shadcn names (`rounded-md`, `shadow-sm`, `h-9`, `bg-black/50`) map onto the tokens so primitives in `ui/` render; skeleton rows use `h-lh` at the text size they replace, so cards no longer grow 8px on load; `RouteSkeleton` announces "Loading…" instead of an empty live region; SKILL.md matches the code (exemptions, `concentric` outside a frame, wrong example marked).
+
+No deferred minors.

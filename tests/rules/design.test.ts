@@ -103,4 +103,62 @@ export const P = () => (
     });
     expect(rules(checkSkeletons(root))).toEqual(Array(5).fill("skeletons"));
   });
+
+  test("classes inside template expressions and next to JSX apostrophes are checked", () => {
+    const root = project({
+      // "$" + "{" keeps the fixture's template placeholder out of this file's own strings.
+      "src/app/a.tsx": `export const X = ({ x }: { x: boolean }) => <div className={\`flex ${"$"}{x ? "p-9" : "shadow-lg"}\`} />;`,
+      "src/app/b.tsx":
+        "export const X = () => (\n  <div>\n    <p>Don't</p>\n    <div className=\"p-9\" />\n    <p>It's</p>\n  </div>\n);",
+    });
+    expect(checkSpacingScale(root).map((v) => v.path)).toEqual([
+      "src/app/a.tsx",
+      "src/app/b.tsx",
+    ]);
+    expect(checkShadows(root).map((v) => v.message)).toEqual([
+      'src/app/a.tsx: "shadow-lg": use shadow-1, shadow-2 or shadow-3',
+    ]);
+  });
+
+  test("shadow colours pass; drop, inset and text shadows do not", () => {
+    const root = project({
+      "src/app/a.tsx": tsx("shadow-accent shadow-accent/20"),
+      "src/app/b.tsx": tsx("drop-shadow-lg text-shadow-lg inset-shadow-sm"),
+      "src/app/c.tsx": tsx("drop-shadow-[0_0_2px] basis-[3px] start-[3px]"),
+    });
+    expect(checkShadows(root).map((v) => v.path)).toEqual(
+      Array(3).fill("src/app/b.tsx"),
+    );
+    expect(rules(checkArbitraryValues(root))).toEqual(
+      Array(3).fill("arbitrary-values"),
+    );
+  });
+
+  test("every spacing utility is on the scale", () => {
+    const root = project({
+      "src/app/a.tsx": tsx(
+        "basis-9 start-9 end-9 indent-9 border-spacing-9 inset-s-9 basis-8",
+      ),
+    });
+    expect(rules(checkSpacingScale(root))).toEqual(
+      Array(6).fill("spacing-scale"),
+    );
+  });
+
+  test("in-page anchors are not colours", () => {
+    const root = project({
+      "src/app/a.tsx":
+        'export const X = () => <a href="#add" id="bad">x</a>;\nexport const l = { href: "#feed", to: "/docs#cafe" };',
+    });
+    expect(checkRawColors(root)).toEqual([]);
+  });
+
+  test("the fallback itself must be a skeleton; buttons may spin", () => {
+    const root = project({
+      "src/app/a.tsx":
+        'export const A = () => <Suspense fallback={<Spinner />} key="skeleton"><B /></Suspense>;',
+      "src/components/shared/submit-button.tsx": tsx("animate-spin"),
+    });
+    expect(checkSkeletons(root).map((v) => v.path)).toEqual(["src/app/a.tsx"]);
+  });
 });
