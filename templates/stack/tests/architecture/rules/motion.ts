@@ -21,7 +21,7 @@ const IMPORT =
 
 /** `duration-300`, `delay-75`, `ease-[...]`, `ease-in-out`, `animate-(--x)`, `transition-all`. */
 const RAW_CLASS =
-  /^(?:(?:duration|delay)-\d+(?:\.\d+)?|(?:duration|delay|ease|animate)-[[(].*|ease-(?!out$)[\w-]+|transition-all)$/;
+  /^(?:(?:duration|delay)-\d+(?:\.\d+)?|(?:duration|delay|ease|animate)-[[(].*|ease-(?!(?:out|move)$)[\w-]+|transition-all)$/;
 
 /**
  * A non-zero number set as a timing or spring value, as a key (`stiffness: 200`) or a JSX prop
