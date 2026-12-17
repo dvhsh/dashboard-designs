@@ -19,7 +19,12 @@ const prod = { ...base, NODE_ENV: "production" };
 
 describe("parseEnv", () => {
   test("parses valid env", () => {
-    expect(parseEnv(base)).toEqual({ ...base, TRUST_REQUEST_ID: false, LOG_LEVEL: "info" });
+    expect(parseEnv(base)).toEqual({
+      ...base,
+      TRUST_REQUEST_ID: false,
+      LOG_LEVEL: "info",
+      STORAGE_DIR: "./storage",
+    });
   });
 
   test("throws naming every bad key", () => {
@@ -54,6 +59,7 @@ describe("parseEnv", () => {
       ...prod,
       TRUST_REQUEST_ID: false,
       LOG_LEVEL: "info",
+      STORAGE_DIR: "./storage",
     });
   });
 
