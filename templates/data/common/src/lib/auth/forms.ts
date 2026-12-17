@@ -63,6 +63,9 @@ export const AUTH_FORM_LIMIT: RateLimitRule = { scope: "auth-form", limit: 10, w
 const WRONG = "Wrong email or password.";
 const SLOW_DOWN = "Too many tries. Wait a minute and try again.";
 const ENDED = "Your session ended. Sign in again.";
+/** Code tries per sign-in challenge (two_factor cookie), whatever the IP: 6 digits need a cap. */
+export const TOTP_TRY_LIMIT: RateLimitRule = { scope: "totp-try", limit: 5, windowSeconds: 600 };
+
 /** Emails to one address (reset or confirm links) per hour, so the forms cannot flood an inbox. */
 export const MAIL_TO_LIMIT: RateLimitRule = { scope: "mail-to", limit: 3, windowSeconds: 3600 };
 
@@ -340,6 +343,15 @@ export const confirmTotpForm = async (form: FormData, deps: FormDeps): Promise<F
  */
 export const verifyTotpForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
   if (await limited(deps)) return { error: SLOW_DOWN };
+  const challenge = /(?:^|;\s*)[\w.-]*two_factor=([^;]+)/.exec(
+    deps.headers.get("cookie") ?? "",
+  )?.[1];
+  if (
+    challenge &&
+    deps.limiter &&
+    !(await deps.limiter.hit(TOTP_TRY_LIMIT, await hashToken(challenge))).allowed
+  )
+    return { error: SLOW_DOWN };
   const parsed = codeSchema.safeParse(read(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   const body = { code: parsed.data.code, trustDevice: parsed.data.trust === "on" };

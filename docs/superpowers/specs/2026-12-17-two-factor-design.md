@@ -66,3 +66,28 @@ SMS or email one-time codes (the plugin's `otp`). Admin reset of another person'
 ## Left to the builder
 
 Exact copy. How the challenge reaches `/magic-link/verify` (a hook, or a wrapper that reuses the plugin's two-factor cookie). Layout of the Two-factor section and the backup-code display.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes:
+- **Tests live in the files that mirror `src/`** (`auth.db.test.ts`, `session.db.test.ts`, `forms.db.test.ts`), not separate two-factor files.
+- **The plugin's own HTTP `/sign-in/magic-link` always answers 404.** Links are asked for only through `magicLinkForm`, which answers the same for every email and caps mails per address.
+- **The magic-link challenge reuses twoFactor's own sign-in hook.** It copies that hook's cookies into a 302 to `/verify-2fa`. If a better-auth upgrade removes the hook, the server refuses to start.
+- **`/setup-2fa` serves only accounts the policy holds.** Everyone else sets TOTP up on Security, and only accounts with a password see it there.
+- **The dashboard gate wraps page content.** Under `"admins"` or `"required"`, it sits in a Suspense boundary with a route skeleton, so a held account never sees a page flash. The `skeletons` rule also forbids a null fallback.
+- **The QR is an `<svg>` drawn from `uqr.encode`**, black on white.
+- **`Field` takes an optional `id`**, so the sign-in-link email field does not clash with the password form's.
+
+Fixed after review. Each fix has a test that failed first:
+- **A held account could still call better-auth directly.** An admin under `"admins"` without TOTP could reach `/admin/*`, `/change-password`, sessions and keys. Now every better-auth path outside setup, sign-in and sign-out answers 403 (`TOTP_REQUIRED`) for such an account. This also covers the form actions that reach better-auth through `auth.api`.
+- **A trusted device lost its trust after one magic-link sign-in.** The rotated trust cookie is now passed on.
+- **The `2fa.enable` audit** is recorded when a signed-in account with TOTP off confirms a code. It used to be skipped by any leftover `two_factor` cookie, and it was recorded again on a repeat verify.
+- **Code guessing is capped per challenge:** 5 tries per `two_factor` cookie per 10 minutes, whatever the IP (`TOTP_TRY_LIMIT`).
+- **A better-auth upgrade that drops twoFactor's sign-in hook** now stops the server at startup, not silently.
+
+Rulings, not fixes:
+- **The mail cap in `magicLinkForm` is not split by letter case.** The reviewer asked; the `email` schema lowercases and trims, so `A@x` and `a@x` share one bucket.
+- **Under a forcing policy, every dashboard page and every better-auth call waits on one session read.**
+- **TOTP flows have not run in a real browser.** The skill's Check section lists the steps by hand.
+
+No deferred minors.
