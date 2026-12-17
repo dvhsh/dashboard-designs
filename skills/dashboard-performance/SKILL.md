@@ -25,7 +25,7 @@ The page should never wait when it doesn't have to: cached data shows before the
 
 ## 1. Show cached data first
 
-Read data with `useQuery`, never `fetch` in `useEffect` (`effect-fetch`). A cached result renders at once and refetches behind it once older than 30 s; a refocused tab refetches too.
+Read data with `useQuery`, never `fetch` in `useEffect` (`effect-fetch`; only `src/lib/streaming/` is exempt, and live data uses `useEventStream` from dashboard-streaming). A cached result renders at once and refetches behind it once older than 30 s; a refocused tab refetches too.
 
 - **First paint:** prefetch on the server and hand the cache to the browser, so the page arrives with data and no request runs on mount:
   ```tsx

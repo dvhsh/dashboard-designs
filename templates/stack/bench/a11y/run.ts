@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, type Page } from "playwright";
 import { BENCH_SIZES } from "@/constants/mobile";
-import { benchCookies, startApp } from "../lib/app";
+import { prepareContext, startApp } from "../lib/app";
 import { headingFindings } from "../lib/headings";
 import { benchRoutes } from "../lib/routes";
 import { say } from "../lib/say";
@@ -57,7 +57,7 @@ const main = async () => {
             hasTouch: size.touch,
             reducedMotion,
           });
-          await context.addCookies(benchCookies(app.url));
+          await prepareContext(context, app.url);
           const page = await context.newPage();
           await page.goto(`${app.url}${route}`, { waitUntil: "networkidle" });
           const found = [

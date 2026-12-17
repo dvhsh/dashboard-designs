@@ -10,7 +10,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Browser, chromium, type Page } from "playwright";
 import { BENCH_SIZES, type BenchSize } from "@/constants/mobile";
-import { benchCookies, startApp } from "../lib/app";
+import { prepareContext, startApp } from "../lib/app";
 import { benchRoutes } from "../lib/routes";
 import { say } from "../lib/say";
 import { type TapCandidate, tapFinding } from "../lib/tap";
@@ -113,7 +113,7 @@ const audit = async (browser: Browser, url: string, size: BenchSize, route: stri
     isMobile: size.touch,
     hasTouch: size.touch,
   });
-  await context.addCookies(benchCookies(url));
+  await prepareContext(context, url);
   const page = await context.newPage();
   try {
     try {
