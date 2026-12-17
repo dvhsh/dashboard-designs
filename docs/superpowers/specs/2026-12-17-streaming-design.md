@@ -1,6 +1,6 @@
 # Streaming: SSE routes, stream readers, live query cache
 
-Approach picked by David 2026-12-17 ("ok go ahead" on A plus the query-cache part of B). Sixth skill of `2026-12-17-skills-roadmap.md`.
+Approved by David 2026-12-17 ("approved, just get to building"). Approach picked by David ("ok go ahead" on A plus the query-cache part of B). Sixth skill of `2026-12-17-skills-roadmap.md`.
 
 ## Intent
 
