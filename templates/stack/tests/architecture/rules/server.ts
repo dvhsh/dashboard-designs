@@ -30,3 +30,49 @@ export function checkUseServerExports(root: string): Violation[] {
       }));
   });
 }
+
+const SENSITIVE =
+  /(?:^|\/)(?:auth|session|api-?keys?|audit|passkey|two-factor|permissions?)(?:\/|\.|-)/;
+const CACHED_FN =
+  /(?:function\s+(\w+)\s*\(([^)]*)\)|const\s+(\w+)\s*=\s*async\s*\(([^)]*)\)\s*=>)[^{]*\{\s*["']use cache(?::\s*\w+)?["']/g;
+
+/**
+ * Cached reads take a CacheScope so one org's or user's data is never served to another,
+ * and auth, session, key, audit and permission code never caches.
+ * @param root Project root.
+ * @param sensitive Paths that must never cache.
+ */
+export function checkCacheScope(
+  root: string,
+  sensitive: RegExp = SENSITIVE,
+): Violation[] {
+  return sourceFiles(root)
+    .filter((f) => f.startsWith("src/lib/"))
+    .flatMap((file): Violation[] => {
+      const code = stripComments(read(root, file));
+      if (!/["']use cache/.test(code)) return [];
+      if (sensitive.test(file))
+        return [
+          {
+            rule: "cache-scope",
+            path: file,
+            message: `${file} uses "use cache": auth, session, key, audit and permission code must never cache`,
+          },
+        ];
+      if (/^\s*["']use cache/.test(code))
+        return [
+          {
+            rule: "cache-scope",
+            path: file,
+            message: `${file} has a file-level "use cache": put "use cache" inside each function and give it a CacheScope parameter`,
+          },
+        ];
+      return [...code.matchAll(CACHED_FN)]
+        .filter((m) => !/:\s*CacheScope\b/.test(m[2] ?? m[4] ?? ""))
+        .map((m) => ({
+          rule: "cache-scope",
+          path: file,
+          message: `${file} caches ${m[1] ?? m[3]} without a scope: add a \`scope: CacheScope\` parameter`,
+        }));
+    });
+}
