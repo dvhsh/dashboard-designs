@@ -10,3 +10,4 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - `dashboard-governance` skill and templates (licence by visibility, AGENTS.md, CI, commitlint, dependabot, CODEOWNERS).
 - `scripts/render.ts` template renderer that never overwrites.
 - House rules in `references/` and architecture rules in `templates/stack/tests/architecture/`.
+- `dashboard-stack` skill and templates: env parsing, Vitest projects, separate `tests/` tree.

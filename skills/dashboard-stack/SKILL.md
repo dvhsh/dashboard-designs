@@ -1,0 +1,90 @@
+---
+name: dashboard-stack
+description: Use when scaffolding a new dashboard app, or auditing an existing one, on the house stack - latest Bun, Next.js (App Router), React, Tailwind CSS, TypeScript, Biome, Vitest, zod env - in the src/ layout (src/app, src/components, src/lib, src/constants, src/utils) with a separate tests/ tree and architecture tests. Stage 2 of the dashboard-designs flow, after dashboard-governance. Triggers on "set up the stack", "new next app", "scaffold the dashboard", "upgrade the stack", "audit the stack".
+---
+
+# dashboard-stack
+
+Stage 2. Turns a governed folder (stage 1) into a Next.js app that passes `bun run check`. No UI work happens here: the page stays a placeholder until the design stage.
+
+House rules live in `${CLAUDE_PLUGIN_ROOT}/references/`. Read `folder-map.md`, `file-headers.md` and `dependencies.md` before writing anything.
+
+Never write a version number from memory. Resolve latest with `bun info <pkg> version`. Before using any library API, fetch its current docs through Context7.
+
+## Mode: new
+
+Run the steps in this order. Each one names its check.
+
+1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask.
+
+2. **Scaffold in a side folder.** `create-next-app` refuses a non-empty folder, so scaffold next to it and merge:
+
+   ```bash
+   bunx create-next-app@latest .scaffold --ts --tailwind --app --src-dir --use-bun \
+     --biome --empty --import-alias "@/*" --disable-git --no-agent-feedback --yes
+   ```
+
+   Run `bunx create-next-app@latest --help` first. If a flag is gone or renamed, adapt and note it as drift in the final report.
+
+3. **Merge.** Keep governance files; take everything else from the scaffold:
+
+   ```bash
+   rm -rf .scaffold/node_modules .scaffold/.next
+   rsync -a --ignore-existing .scaffold/ ./
+   ```
+
+   `AGENTS.md` and `README.md` already exist, so the scaffold's copies are skipped. Next.js re-adds its agent-rules block to `AGENTS.md` on `next dev`; add it now so the tree stays clean: append every `<!-- BEGIN:nextjs-... -->` to `<!-- END:nextjs-... -->` block from `.scaffold/AGENTS.md` to the end of `AGENTS.md` under a `## Next.js agent rules` heading. Then `rm -rf .scaffold` and set `"name"` in `package.json` to the project name.
+
+4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
+
+   ```bash
+   bun add next@latest react@latest react-dom@latest zod@latest
+   bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
+     @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest
+   bunx biome migrate --write
+   ```
+
+   Keep the scaffold's `packageManager` field (`bun@<installed>`).
+
+5. **Copy the stack templates** (never overwrites; it stops and lists clashes):
+
+   ```bash
+   bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/stack" . \
+     --name "<name>" --description "<description>" --visibility <public|private>
+   mkdir -p docs && cp "${CLAUDE_PLUGIN_ROOT}/references/dependencies.md" docs/dependencies.md
+   ```
+
+   This adds `vitest.config.ts`, `tests/_helpers/setup.ts`, `tests/lib/env.test.ts`, `tests/architecture/{rules,architecture.test}.ts`, `src/lib/env.ts`, and `.gitkeep` in `src/components`, `src/constants`, `src/utils`.
+
+6. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Add JSDoc to their default exports. Leave the page markup alone.
+
+7. **Scripts.** Set in `package.json`:
+
+   ```json
+   "lint": "biome check .",
+   "format": "biome format --write .",
+   "typecheck": "tsc --noEmit",
+   "test": "vitest run",
+   "check": "bun run lint && bun run typecheck && bun run test && bun run build"
+   ```
+
+8. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored).
+
+9. **Gate.** `bunx biome check --write .`, then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
+
+10. **Commit.** `git add -A && git commit -m "chore: scaffold dashboard stack"`. If stage 1 created a GitHub repo, push only after the user confirms.
+
+## Mode: audit
+
+For an existing app. Change nothing without approval.
+
+1. Compare installed versions to `bun info <pkg> version` for the packages in step 1.
+2. Copy `templates/stack/tests/architecture/` and `references/dependencies.md` into a temp folder inside the app (`.audit/`), run `bunx vitest run .audit` with the app as the working directory, then delete `.audit/`.
+3. Report: version gaps, folder-map violations with the move each needs, colocated tests with their `tests/` destination, missing headers, unapproved dependencies, missing scripts, ESLint or Prettier still present.
+4. Propose the fixes as one plan. Apply only what the user approves, then run the gate from step 9.
+
+## Final report
+
+- Versions installed.
+- Gate result (`bun run check` output tail).
+- Template drift, if any.
