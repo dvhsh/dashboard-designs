@@ -43,11 +43,7 @@ export function rel(root: string, file: string): string {
  * @param dir Folder relative to root.
  * @param ext File name pattern.
  */
-export function sourceFiles(
-  root: string,
-  dir = "src",
-  ext: RegExp = /\.tsx?$/,
-): string[] {
+export function sourceFiles(root: string, dir = "src", ext: RegExp = /\.tsx?$/): string[] {
   return walk(path.join(root, dir))
     .filter((file) => ext.test(file) && !file.endsWith(".d.ts"))
     .map((file) => rel(root, file))
@@ -64,32 +60,15 @@ export function read(root: string, file: string): string {
 }
 
 /** Scanner state: plain code (with its own brace depth), inside a JSX tag, or JSX text. */
-type Mode =
-  { kind: "code"; depth: number } | { kind: "tag" } | { kind: "text" };
+type Mode = { kind: "code"; depth: number } | { kind: "tag" } | { kind: "text" };
 
 /** Characters after which `<` starts JSX rather than a comparison. */
-const JSX_AFTER = new Set([
-  "(",
-  ",",
-  "=",
-  ":",
-  "?",
-  "&",
-  "|",
-  "{",
-  "[",
-  ";",
-  ">",
-  "}",
-  "\n",
-  "",
-]);
+const JSX_AFTER = new Set(["(", ",", "=", ":", "?", "&", "|", "{", "[", ";", ">", "}", "\n", ""]);
 
 /** Whether the `<` at `i` opens a JSX element (not a comparison or a generic like `<T,>`). */
 function opensJsx(source: string, i: number): boolean {
   if (!/^<(?:[A-Za-z]|>)/.test(source.slice(i, i + 2))) return false;
-  if (/^<[A-Za-z][\w.]*\s*(?:,|extends\b)/.test(source.slice(i, i + 40)))
-    return false;
+  if (/^<[A-Za-z][\w.]*\s*(?:,|extends\b)/.test(source.slice(i, i + 40))) return false;
   const before = source.slice(0, i).trimEnd();
   return JSX_AFTER.has(before.at(-1) ?? "") || /\breturn$/.test(before);
 }
@@ -98,8 +77,7 @@ function opensJsx(source: string, i: number): boolean {
 function skipString(source: string, i: number): number {
   const quote = source[i];
   let j = i + 1;
-  while (j < source.length && source[j] !== quote)
-    j += source[j] === "\\" ? 2 : 1;
+  while (j < source.length && source[j] !== quote) j += source[j] === "\\" ? 2 : 1;
   return j + 1;
 }
 

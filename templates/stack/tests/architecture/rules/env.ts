@@ -19,9 +19,7 @@ function schemaKeys(root: string): string[] {
   if (!fs.existsSync(file)) return [];
   const code = stripComments(fs.readFileSync(file, "utf8"));
   const body = /z\.object\(\{([\s\S]*?)\}\s*\)/.exec(code)?.[1] ?? "";
-  return [...body.matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map(
-    (m) => m[1] as string,
-  );
+  return [...body.matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map((m) => m[1] as string);
 }
 
 /**
@@ -72,20 +70,10 @@ export function checkEnvExample(root: string): Violation[] {
   });
   return [...wanted].sort().flatMap((key): Violation[] => {
     const entry = entries.get(key);
-    if (!entry)
-      return [v(`${key} is read by the app but missing from .env.example`)];
-    if (!entry.commented)
-      return [v(`${key} needs a comment line above it saying what it is`)];
-    if (
-      SECRET_KEY.test(key) &&
-      entry.value !== "" &&
-      !entry.value.includes("change-me")
-    )
-      return [
-        v(
-          `${key} looks like a real secret: leave it empty or use a change-me placeholder`,
-        ),
-      ];
+    if (!entry) return [v(`${key} is read by the app but missing from .env.example`)];
+    if (!entry.commented) return [v(`${key} needs a comment line above it saying what it is`)];
+    if (SECRET_KEY.test(key) && entry.value !== "" && !entry.value.includes("change-me"))
+      return [v(`${key} looks like a real secret: leave it empty or use a change-me placeholder`)];
     return [];
   });
 }
