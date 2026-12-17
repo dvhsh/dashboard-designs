@@ -159,6 +159,7 @@
 
   /* Motion: one curve; durations step by φ (120, 190, 310 ms). Bare `transition-*` uses these. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
   --default-transition-duration: var(--duration-2);
   --default-transition-timing-function: var(--ease-out);
 
