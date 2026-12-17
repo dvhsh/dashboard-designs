@@ -1,0 +1,15 @@
+# Skills roadmap: gaps from the cps dash and ANPR audit
+
+Agreed with David 2026-12-17. Source: a grep audit of `cps-sh/dash` (2bc8e18) and `ANPR-chrome/dashboard` (ad02048) against the plugin. Each skill gets its own spec, plan, build, one review, merge, in this order. Stop at each boundary for /compact.
+
+| # | Skill | Covers | Status |
+|---|---|---|---|
+| 1 | `dashboard-commands` | ⌘K palette (cmdk), pages + actions + record search, recents, one shortcut registry, `useShortcut`, `?` shortcut sheet, checks | spec next |
+| 2 | `dashboard-data-views` | tables, URL filter state, cursor/offset paging, empty states, `tabular-nums`, virtual table body | |
+| 3 | `dashboard-feedback` | toasts, toast undo, one announcer region, hold-to-confirm, danger dialogs, `useTransition` pending UI | |
+| 4 | `dashboard-mobile` | drawers/sheets, swipe rows, bench harness (mobile, a11y, speed, baseline compare) | |
+| 5 | `dashboard-charts` | chart tokens, legends, accessible fallbacks | |
+| 6 | `dashboard-streaming` | SSE and stream readers; sanctioned exception to the effect-fetch check | |
+| 7 | governance additions | `no-dashes`, `metadata`, `reachability`, `cache-scope` from cps; `typedRoutes`; re-test Cloudflare `cacheComponents` (ANPR runs it on OpenNext) | |
+
+Each skill follows the existing shape: SKILL.md, template code in `templates/stack/src/`, a sample on the overview page, architecture checks where a static check can catch the mistake, all four apps green.
