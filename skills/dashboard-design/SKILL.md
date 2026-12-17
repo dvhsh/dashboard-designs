@@ -11,13 +11,13 @@ The whole system is the golden ratio, φ = 1.618.
 
 ## 1. Spacing: 4px grid, φ steps
 
-Each step is the previous ×φ, rounded to the nearest 4. Tailwind's default scale is removed; only these exist for `p-*`, `m-*`, `gap-*`, `space-*`, `inset-*`, `top/right/bottom/left-*`, `w-*`, `h-*`, `size-*`.
+Each step is the previous ×φ, rounded to the nearest 4. Only these steps are allowed for `p-*`, `m-*`, `gap-*`, `space-*`, `inset-*`, `top/right/bottom/left/start/end-*`, `basis-*`, `indent-*`, `border-spacing-*`, `w-*`, `h-*`, `size-*`, `max-w-*` (numeric). A 4px base unit still exists so shadcn primitives in `src/components/ui/` keep their own sizes (`h-9`); the check allows other steps only there.
 
 | Class step | 0 | px | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | px | 0 | 1 | 4 | 8 | 12 | 16 | 28 | 44 | 72 | 116 |
 
-Use: `gap-1`/`gap-2` inside a control, `gap-3`/`gap-4` between related items, `gap-5` between groups, `p-5` page gutter, `gap-6`+ between sections. Widths use fractions (`w-1/2`), `full`, `screen`, `fit` or `max-w-*`.
+Use: `gap-1`/`gap-2` inside a control, `gap-3`/`gap-4` between related items, `gap-5` between groups, `p-5` page gutter, `gap-6`+ between sections. Widths use fractions (`w-1/2`), `full`, `screen`, `fit` or named `max-w-*` (`max-w-3xl`). One line of text is `h-lh`.
 
 ```tsx
 // wrong: off-scale and arbitrary          // right
@@ -43,13 +43,13 @@ A rounded box inside a rounded box keeps parallel corners: inner radius = outer 
 | px | 4 | 8 | 12 | 16 | 28 |
 
 ```tsx
-// wrong: inner corner bulges past the outer curve
+// WRONG (and fails the check outside shared/): inner corner bulges past the outer curve
 <Card><img className="rounded-5" /></Card>
 // right: 28 - 16 = 12px, computed
 <Card><img className="concentric" /></Card>
 ```
 
-`frame` (used by `Card`) sets outer 28px and padding 16px. Outside a frame, `concentric` falls back to 8px. Radius classes (`rounded-*`) are allowed only in `src/components/ui/` and `src/components/shared/`; feature code gets corners from those surfaces, `concentric`, `rounded-full` or `rounded-none` (`shadows` rule).
+`frame` (used by `Card`) sets outer 28px and padding 16px. Only `frame` sets `--radius-outer` and `--pad`: outside a frame, including inside a plain `Surface`, `concentric` is 8px. A new padded container that holds rounded children should use `frame` or set both variables. `rounded-full` and `rounded-none` are allowed everywhere; every other `rounded-*` only in `src/components/ui/` and `src/components/shared/`, so feature code gets corners from shared surfaces or `concentric` (`shadows` rule). shadcn's `rounded-sm/md/lg/xl` map onto the scale for primitives.
 
 ## 4. Surface elevation
 
@@ -70,7 +70,7 @@ Every elevation shadow (`--shadow-1..3`) has exactly three layers:
 2. **Contact**: small offset, tight blur, higher alpha, grounds the edge.
 3. **Edge highlight**: `inset 0 1px 0 var(--highlight)`, a lit top edge.
 
-Only `shadow-1`, `shadow-2`, `shadow-3`, `shadow-none` are allowed; `shadow`, `shadow-lg`, `shadow-[...]` fail (`shadows`). Prefer the `surface-N` utility, which pairs the shadow with its colour.
+Only `shadow-1`, `shadow-2`, `shadow-3`, `shadow-none` set depth; `shadow`, `shadow-lg`, `drop-shadow-*`, `inset-shadow-*`, `text-shadow-*` fail (`shadows`), and `shadow-[...]` fails `arbitrary-values`. A shadow colour from a role (`shadow-accent/20`) is fine. Prefer the `surface-N` utility, which pairs the shadow with its colour. shadcn's `shadow-xs/sm/md/lg` map onto the levels for primitives in `ui/`.
 
 ## 6. 60:30:10 colour
 
@@ -80,15 +80,16 @@ Only `shadow-1`, `shadow-2`, `shadow-3`, `shadow-none` are allowed; `shadow`, `s
 | Secondary | `bg-secondary`, `text-secondary-fg`, `text-muted-fg`, `border` | ~30% |
 | Accent | `bg-accent`, `text-accent`, `text-accent-fg`, focus rings | ~10% |
 
-Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger`, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` except `theme.css` and `src/constants/pwa.ts` fail (`raw-colors`).
+Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger`, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` fail (`raw-colors`), except in `theme.css`, `src/constants/pwa.ts` (the manifest and offline page need literals: keep them equal to the light theme's page background and text) and `src/app/manifest.ts`. In-page anchors (`href="#add"`) are not colours.
 
 ## 7. Skeleton loaders
 
 - Every route has a `loading.tsx` that renders `RouteSkeleton` or another `*Skeleton` from `src/components/shared/` (`loading-files`).
 - Every `<Suspense>` has `fallback={<...Skeleton />}` (`skeletons`).
 - A skeleton has the exact shape of what it replaces: same card, same row heights, same grid. Content arriving must not move anything.
-- Build them from `<Skeleton className="h-4 w-1/3" />` blocks inside the real container (`CardSkeleton` is a `Card`).
-- No spinners for content. `animate-spin` and `*spinner*` files are allowed only in `src/components/ui/` (button pending states).
+- Build them from `<Skeleton className="h-lh w-1/3 text-sm" />` blocks inside the real container (`CardSkeleton` is a `Card`). `h-lh` at the text size of the line it replaces makes the heights match exactly.
+- No spinners for content. `animate-spin` is allowed only in button components (a file named `*button*`) and `src/components/ui/`, for pending actions; `*spinner*` files only in `ui/`.
+- The busy region (`RouteSkeleton`) has `aria-busy` and a visually hidden "Loading…"; skeleton blocks are `aria-hidden`.
 - The shimmer stops under `prefers-reduced-motion`.
 
 ```tsx

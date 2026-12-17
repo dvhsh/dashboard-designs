@@ -16,11 +16,71 @@ const THEME = "src/app/theme.css";
 // The web manifest needs literal colours; they live with the PWA constants.
 const COLOR_EXEMPT = new Set([THEME, "src/app/manifest.ts", "src/constants/pwa.ts"]);
 
-/** Contents of every string literal in a source file (quotes and template literals). */
-const strings = (source: string): string[] =>
-  [...stripComments(source).matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].map(
-    (m) => m[2] as string,
-  );
+/** A string literal's text and the code just before it (for the attribute or key it sets). */
+type Literal = { text: string; before: string };
+
+/** Index of the `}` that closes the `{` at `open`, skipping strings inside. */
+const closeBrace = (code: string, open: number): number => {
+  let depth = 0;
+  for (let j = open; j < code.length; j++) {
+    const ch = code[j];
+    if (ch === '"' || ch === "'" || ch === "`") j = skipLiteral(code, j) - 1;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return j;
+  }
+  return code.length;
+};
+
+/** Index just past the literal starting at `i`; template `${...}` parts are skipped whole. */
+const skipLiteral = (code: string, i: number): number => {
+  const quote = code[i];
+  let j = i + 1;
+  while (j < code.length && code[j] !== quote) {
+    if (code[j] === "\\") j += 2;
+    else if (quote === "`" && code[j] === "$" && code[j + 1] === "{")
+      j = closeBrace(code, j + 1) + 1;
+    else j++;
+  }
+  return j + 1;
+};
+
+/** Every string literal in code, template literals split so `${...}` strings count on their own. */
+const literals = (code: string): Literal[] => {
+  const out: Literal[] = [];
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    const before = code.slice(Math.max(0, i - 16), i);
+    if (ch === '"' || ch === "'") {
+      const end = skipLiteral(code, i);
+      out.push({ text: code.slice(i + 1, end - 1), before });
+      i = end;
+    } else if (ch === "`") {
+      let j = i + 1;
+      let text = "";
+      while (j < code.length && code[j] !== "`") {
+        if (code[j] === "\\") {
+          text += code.slice(j, j + 2);
+          j += 2;
+        } else if (code[j] === "$" && code[j + 1] === "{") {
+          const close = closeBrace(code, j + 1);
+          out.push(...literals(code.slice(j + 2, close)));
+          text += " ";
+          j = close + 1;
+        } else {
+          text += code[j];
+          j++;
+        }
+      }
+      out.push({ text, before });
+      i = j + 1;
+    } else i++;
+  }
+  return out;
+};
+
+/** String literals of a source file, with comments and JSX text (apostrophes) removed first. */
+const strings = (source: string): Literal[] => literals(stripComments(source, true));
 
 /**
  * A class token without variants (`md:`, `hover:`) or the important flag (`!p-4`, `p-4!`).
@@ -40,7 +100,7 @@ export const bareClass = (token: string): string => {
 /** Every class-like token in a file's string literals, with its bare form. */
 const classes = (source: string): { token: string; bare: string }[] =>
   strings(source)
-    .flatMap((s) => s.split(/\s+/))
+    .flatMap(({ text }) => text.split(/\s+/))
     .filter(Boolean)
     .map((token) => ({ token, bare: bareClass(token) }));
 
@@ -53,7 +113,7 @@ const violation = (rule: string, file: string, message: string): Violation => ({
 });
 
 const ARBITRARY =
-  /^-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|w|h|size|min-w|min-h|max-w|max-h|translate-[xy]|scroll-[mp][xytrblse]?|text|bg|border(?:-[xytrblse])?|ring|outline|fill|stroke|from|via|to|decoration|divide|caret|placeholder|shadow|rounded(?:-[a-z]+)?|font|leading|tracking)-[[(]/;
+  /^-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xyse])?|top|right|bottom|left|start|end|basis|indent|border-spacing(?:-[xy])?|w|h|size|min-w|min-h|max-w|max-h|translate-[xy]|scroll-[mp][xytrblse]?|text|bg|border(?:-[xytrblse])?|ring|outline|fill|stroke|from|via|to|decoration|divide|caret|placeholder|(?:drop-|inset-|text-)?shadow|rounded(?:-[a-z]+)?|font|leading|tracking)-[[(]/;
 
 /**
  * No arbitrary values (`p-[3px]`, `bg-[#fff]`, `text-(--x)`) on spacing, colour, radius, shadow
@@ -71,6 +131,9 @@ export const checkArbitraryValues = (root: string): Violation[] =>
         ),
     );
 
+/** `href="#add"`, `id: "#feed"`: in-page anchors, not colours. */
+const ANCHOR = /\b(?:href|id|to|htmlFor|hash)\s*[=:]\s*\{?\s*$/;
+
 const COLOR =
   /(?:^|[\s(,:=])(#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?:rgba?|hsla?|oklch|oklab|color-mix)\()/gi;
 
@@ -83,7 +146,11 @@ export const checkRawColors = (root: string): Violation[] =>
     .filter((f) => !COLOR_EXEMPT.has(f))
     .flatMap((file) => {
       const text = read(root, file);
-      const haystack = file.endsWith(".css") ? [text] : strings(text);
+      const haystack = file.endsWith(".css")
+        ? [text]
+        : strings(text)
+            .filter(({ before }) => !ANCHOR.test(before))
+            .map((l) => l.text);
       return haystack.flatMap((s) =>
         [...s.matchAll(COLOR)].map((m) =>
           violation(
@@ -96,7 +163,7 @@ export const checkRawColors = (root: string): Violation[] =>
     });
 
 const SPACING =
-  /^-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|w|h|size|min-w|min-h|max-h|translate-[xy]|scroll-[mp][xytrblse]?)-(\d+(?:\.\d+)?)$/;
+  /^-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xyse])?|top|right|bottom|left|start|end|basis|indent|border-spacing(?:-[xy])?|w|h|size|min-w|min-h|max-w|max-h|translate-[xy]|scroll-[mp][xytrblse]?)-(\d+(?:\.\d+)?)$/;
 
 /**
  * Spacing steps are `0`, `px` and `1`–`8` (4, 8, 12, 16, 28, 44, 72, 116 px).
@@ -116,8 +183,11 @@ export const checkSpacingScale = (root: string): Violation[] =>
         ),
     );
 
-const SHADOW = /^shadow(?:-(.+))?$/;
+const SHADOW = /^(drop-|inset-|text-)?shadow(?:-(.+))?$/;
 const ELEVATION = new Set(["1", "2", "3", "none"]);
+/** `shadow-accent/20` sets the shadow's colour from a role, not its depth. */
+const SHADOW_COLOR =
+  /^(?:dominant|secondary|accent|danger|warning|success|border|muted-fg|transparent|current|black|white)(?:-fg)?(?:\/\d+)?$/;
 const ROUNDED = /^rounded(?:-.+)?$/;
 const FREE_RADIUS = new Set(["rounded-none", "rounded-full"]);
 
@@ -132,7 +202,12 @@ export const checkShadows = (root: string): Violation[] =>
     .flatMap((file) =>
       classes(read(root, file)).flatMap(({ token, bare }): Violation[] => {
         const shadow = SHADOW.exec(bare);
-        if (shadow && !ELEVATION.has(shadow[1] ?? ""))
+        const value = shadow?.[2] ?? "";
+        // Bracket values belong to arbitrary-values; elevation and colour tokens are fine.
+        const allowed = shadow?.[1]
+          ? value === "none"
+          : ELEVATION.has(value) || SHADOW_COLOR.test(value);
+        if (shadow && !/^[[(]/.test(value) && !allowed)
           return [violation("shadows", file, `"${token}": use shadow-1, shadow-2 or shadow-3`)];
         if (ROUNDED.test(bare) && !FREE_RADIUS.has(bare) && !file.startsWith(SHARED))
           return [
@@ -160,19 +235,28 @@ const suspenseTags = (source: string): string[] =>
     return source.slice((m.index as number) + m[0].length, i);
   });
 
+/** The expression inside `fallback={...}`, braces balanced; empty when there is none. */
+const fallbackOf = (attrs: string): string => {
+  const at = attrs.search(/\bfallback=\{/);
+  if (at === -1) return "";
+  const open = attrs.indexOf("{", at);
+  return attrs.slice(open + 1, closeBrace(attrs, open));
+};
+
 /**
- * Every Suspense boundary falls back to a skeleton; spinners only inside `src/components/ui/`.
+ * Every Suspense boundary falls back to a skeleton; spinners only in button components and
+ * `src/components/ui/`.
  * @param root Project root.
  */
 export const checkSkeletons = (root: string): Violation[] =>
   sourceFiles(root, "src", /\.tsx$/).flatMap((file) => {
     const source = stripComments(read(root, file));
     const fallbacks = suspenseTags(source)
-      .filter((attrs) => !/fallback=\{[\s\S]*skeleton/i.test(attrs))
+      .filter((attrs) => !/skeleton/i.test(fallbackOf(attrs)))
       .map(() => violation("skeletons", file, "<Suspense> needs fallback={<...Skeleton />}"));
-    if (file.startsWith(UI)) return fallbacks;
+    if (file.startsWith(UI) || /button/i.test(path.posix.basename(file))) return fallbacks;
     const spin = classes(source).some(({ bare }) => bare === "animate-spin")
-      ? [violation("skeletons", file, "animate-spin outside a button: show a skeleton")]
+      ? [violation("skeletons", file, "animate-spin outside a button component: show a skeleton")]
       : [];
     const named = /spinner/i.test(path.posix.basename(file))
       ? [violation("skeletons", file, "spinner component: content loads behind skeletons")]

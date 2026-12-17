@@ -9,15 +9,11 @@
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { Skeleton } from "@/components/shared/skeleton";
 
-/** Busy region every loading.tsx renders, so screen readers hear one consistent state. */
+/** Busy region every loading.tsx renders, screen readers hear "Loading…"; the blocks are hidden. */
 export const RouteSkeleton = () => (
-  <div
-    aria-busy="true"
-    aria-live="polite"
-    data-route-skeleton
-    className="mx-auto flex max-w-5xl flex-col gap-5 p-5"
-  >
-    <Skeleton className="h-6 w-1/4" />
+  <div aria-busy="true" data-route-skeleton className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
+    <span className="sr-only">Loading…</span>
+    <Skeleton className="h-lh w-1/4 text-xl" />
     <div className="grid gap-4 md:grid-cols-3">
       <CardSkeleton />
       <CardSkeleton />

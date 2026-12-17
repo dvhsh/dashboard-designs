@@ -15,6 +15,9 @@
   --text-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
   --color-*: initial;
 
   /* Spacing: 4px base, each step ×φ, rounded to the nearest 4. p-1 … p-8. */
@@ -26,6 +29,9 @@
   --spacing-6: 44px;
   --spacing-7: 72px;
   --spacing-8: 116px;
+  /* Base unit for shadcn primitives in src/components/ui/ (h-9, px-2.5). The architecture
+     tests allow only steps 0-8 everywhere else. */
+  --spacing: 4px;
 
   /* Type: √φ steps from 16px; every second step is a φ step. */
   --text-xs: 12px;
@@ -49,6 +55,13 @@
   --radius-3: 12px;
   --radius-4: 16px;
   --radius-5: 28px;
+  /* shadcn names, mapped onto the scale. Only src/components/ui/ uses them. */
+  --radius-xs: var(--radius-1);
+  --radius-sm: var(--radius-1);
+  --radius-md: var(--radius-2);
+  --radius-lg: var(--radius-3);
+  --radius-xl: var(--radius-4);
+  --radius-2xl: var(--radius-5);
 
   /* Elevation shadows: ambient, contact, edge highlight. Level 0 has none. */
   --shadow-1:
@@ -57,6 +70,13 @@
     0 12px 28px oklch(0 0 0 / 0.08), 0 2px 4px oklch(0 0 0 / 0.08), inset 0 1px 0 var(--highlight);
   --shadow-3:
     0 28px 72px oklch(0 0 0 / 0.16), 0 4px 8px oklch(0 0 0 / 0.1), inset 0 1px 0 var(--highlight);
+
+  /* shadcn names, mapped onto the elevation levels. Only src/components/ui/ uses them. */
+  --shadow-xs: var(--shadow-1);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-3);
+  --shadow-xl: var(--shadow-3);
 
   /* Colour roles. Dominant ~60% of area, secondary ~30%, accent ~10%. */
   --color-dominant: oklch(0.985 0.002 260);
@@ -77,6 +97,9 @@
   --color-surface-2: oklch(1 0 0);
   --color-surface-3: oklch(1 0 0);
   --color-transparent: transparent;
+  /* For overlays (bg-black/50) and text on status colours in primitives. */
+  --color-black: oklch(0 0 0);
+  --color-white: oklch(1 0 0);
   --color-current: currentColor;
 
   /* shadcn names, so primitives in src/components/ui/ follow the roles. */
