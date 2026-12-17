@@ -25,6 +25,12 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `radix-ui`                  | runtime | Pulled in by shadcn primitives             |
 | `sonner`                    | runtime | Toasts                                     |
 | `motion`                    | runtime | Animation, imported as `motion/react`      |
+| `@next/mdx` | runtime | Compiles help pages (`src/content/help/*.mdx`) at build time |
+| `@mdx-js/loader` | runtime | The MDX loader `@next/mdx` runs |
+| `@mdx-js/react` | runtime | `useMDXComponents` maps MDX tags to `src/components/mdx/` |
+| `@shikijs/rehype` | runtime | Highlights MDX code blocks while they compile; never imported from `src/` |
+| `shiki` | runtime | The highlighter `@shikijs/rehype` runs at build time; no highlighter ships to the browser or Worker |
+| `@types/mdx` | dev | Types for `.mdx` imports |
 | `@tanstack/react-query` | runtime | Client cache: cached data first, cancellation, optimistic updates |
 | `@tanstack/react-virtual` | runtime | Virtualized long lists |
 | `cmdk` | runtime | Command palette: combobox semantics, filtering, keyboard navigation (brings `@radix-ui/react-dialog`) |
