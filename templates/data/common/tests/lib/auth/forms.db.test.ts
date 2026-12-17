@@ -7,22 +7,29 @@
  * @whererun [SERVER]
  */
 
+import { base32 } from "@better-auth/utils/base32";
+import { createOTP } from "@better-auth/utils/otp";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { RESET_SENT } from "@/constants/auth";
 import type { Auth } from "@/lib/auth/auth";
 import {
   changePasswordForm,
+  confirmTotpForm,
+  disableTotpForm,
+  enableTotpForm,
   type FormDeps,
   forgotPasswordForm,
   listKeys,
   listSessions,
   lostPasskeyForm,
   magicLinkForm,
+  regenerateBackupCodesForm,
   registerForm,
   renameForm,
   resetPasswordForm,
   revokeSession,
   signInForm,
+  verifyTotpForm,
 } from "@/lib/auth/forms";
 import { createInvite } from "@/lib/auth/invites";
 import { createServiceKey } from "@/lib/auth/keys";
@@ -112,7 +119,10 @@ describe("registerForm", () => {
   test("with passwords off, registers with no password and hands back an enrol token", async () => {
     const passkeyOnly = {
       ...deps,
-      auth: testAuth({ signIn: { password: false, passkey: true, magicLink: false, totp: false }, mailDb: async () => db }),
+      auth: testAuth({
+        signIn: { password: false, passkey: true, magicLink: false, totp: false },
+        mailDb: async () => db,
+      }),
     };
     const done = await registerForm(form({ name: "A", email: "a@x.dev" }), passkeyOnly);
     expect(done.ok).toBe(true);
@@ -415,7 +425,11 @@ describe("review fixes", () => {
 describe("lostPasskeyForm", () => {
   const passkeyDeps = (): FormDeps => ({
     ...deps,
-    auth: testAuth({ mailer, signIn: { password: false, passkey: true, magicLink: false, totp: false }, mailDb: async () => db }),
+    auth: testAuth({
+      mailer,
+      signIn: { password: false, passkey: true, magicLink: false, totp: false },
+      mailDb: async () => db,
+    }),
   });
 
   test("an account gets an add-a-passkey link that resolves to it; an unknown email gets nothing", async () => {
@@ -493,10 +507,104 @@ describe("magicLinkForm", () => {
       limiter: createRateLimiter({ kv: memoryKv() }),
     };
     await signUp(d.auth, "a@x.dev");
-    for (let i = 0; i < 5; i++) expect(await magicLinkForm(form({ email: "a@x.dev" }), d)).toEqual(sent);
+    for (let i = 0; i < 5; i++)
+      expect(await magicLinkForm(form({ email: "a@x.dev" }), d)).toEqual(sent);
     expect(mailer.sent).toHaveLength(3);
     const started = Date.now();
     await magicLinkForm(form({ email: "nobody@x.dev" }), { ...d, minResponseMs: 60 });
     expect(Date.now() - started).toBeGreaterThanOrEqual(55);
+  });
+});
+
+describe("two-factor forms", () => {
+  const codeFor = (uri: string): Promise<string> =>
+    createOTP(
+      new TextDecoder().decode(base32.decode(new URL(uri).searchParams.get("secret") ?? "")),
+    ).totp();
+
+  const cookieOf = (res: Response): Headers =>
+    new Headers({
+      cookie: res.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; "),
+    });
+
+  /** Sign up and turn TOTP on through the forms; returns the URI, backup codes and new headers. */
+  const setUp = async () => {
+    const { headers } = await signUp(auth, "t@x.dev");
+    const on = await enableTotpForm(form({ password }), { ...deps, headers });
+    expect(on.ok).toBe(true);
+    const uri = on.totpURI ?? "";
+    expect(on.backupCodes).toHaveLength(10);
+    const done = await confirmTotpForm(form({ code: await codeFor(uri) }), { ...deps, headers });
+    expect(done).toEqual({ ok: true });
+    return { uri, backupCodes: on.backupCodes ?? [] };
+  };
+
+  /** A password sign-in over HTTP: its two_factor cookie, as the browser would hold it. */
+  const challenge = async (): Promise<Headers> =>
+    cookieOf(
+      await auth.handler(
+        new Request("http://localhost:3000/api/auth/sign-in/email", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email: "t@x.dev", password }),
+        }),
+      ),
+    );
+
+  test("enable with a wrong password is refused", async () => {
+    const { headers } = await signUp(auth, "t@x.dev");
+    expect(
+      await enableTotpForm(form({ password: "wrong password!" }), { ...deps, headers }),
+    ).toEqual({
+      fields: { password: "That is not your password." },
+    });
+  });
+
+  test("signInForm on a TOTP account asks for the code", async () => {
+    await setUp();
+    expect(await signInForm(form({ email: "t@x.dev", password }), deps)).toEqual({
+      ok: true,
+      twoFactor: true,
+    });
+  });
+
+  test("verifyTotpForm: a wrong code is refused, the right one or a backup code signs in", async () => {
+    const { uri, backupCodes } = await setUp();
+    const headers = await challenge();
+    expect(await verifyTotpForm(form({ code: "000000" }), { ...deps, headers })).toMatchObject({
+      fields: { code: "That code did not work." },
+    });
+    expect(await verifyTotpForm(form({ code: await codeFor(uri) }), { ...deps, headers })).toEqual({
+      ok: true,
+    });
+    const again = await challenge();
+    expect(
+      await verifyTotpForm(form({ code: backupCodes[0] ?? "" }), { ...deps, headers: again }),
+    ).toEqual({ ok: true });
+  });
+
+  test("regenerate and disable need the password", async () => {
+    const { uri } = await setUp();
+    const signedIn = cookieOf(
+      await auth.handler(
+        new Request("http://localhost:3000/api/auth/two-factor/verify-totp", {
+          method: "POST",
+          headers: { ...Object.fromEntries(await challenge()), "content-type": "application/json" },
+          body: JSON.stringify({ code: await codeFor(uri) }),
+        }),
+      ),
+    );
+    const d = { ...deps, headers: signedIn };
+    const wrong = { fields: { password: "That is not your password." } };
+    expect(await regenerateBackupCodesForm(form({ password: "wrong password!" }), d)).toEqual(
+      wrong,
+    );
+    const fresh = await regenerateBackupCodesForm(form({ password }), d);
+    expect(fresh.backupCodes).toHaveLength(10);
+    expect(await disableTotpForm(form({ password: "wrong password!" }), d)).toEqual(wrong);
+    expect(await disableTotpForm(form({ password }), d)).toEqual({ ok: true });
   });
 });

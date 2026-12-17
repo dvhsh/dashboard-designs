@@ -6,11 +6,11 @@
  * @whererun [SERVER]
  */
 
-import { beforeEach, describe, expect, test } from "vitest";
-import type { Auth } from "@/lib/auth/auth";
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
+import { beforeEach, describe, expect, test } from "vitest";
 import { type SignInMethods, TOTP_REQUIRED } from "@/constants/auth";
+import type { Auth } from "@/lib/auth/auth";
 import { actorFrom, requirePageUser, requireSetupUser, requireUser } from "@/lib/auth/session";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 
@@ -184,14 +184,18 @@ describe("TOTP policy", () => {
     const userId = signedUp.userId;
     const headers = await enable(a, signedUp.headers);
     expect((await requireUser(as(a, headers))).id).toBe(userId);
-    const off = await post(a, "/two-factor/disable", headers, { password: "correct horse battery" });
+    const off = await post(a, "/two-factor/disable", headers, {
+      password: "correct horse battery",
+    });
     expect(off.status).toBe(403);
   });
 
   test("optional: TOTP can be turned off", async () => {
     const a = policy("optional");
     const headers = await enable(a, (await signUp(a, "a@x.dev")).headers);
-    const off = await post(a, "/two-factor/disable", headers, { password: "correct horse battery" });
+    const off = await post(a, "/two-factor/disable", headers, {
+      password: "correct horse battery",
+    });
     expect(off.status).toBe(200);
   });
 });

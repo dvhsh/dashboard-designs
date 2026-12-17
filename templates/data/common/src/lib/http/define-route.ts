@@ -8,11 +8,11 @@
 
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
+import { TOTP_REQUIRED } from "@/constants/auth";
 import type { Actor } from "@/lib/auth/actor";
 import { API_KEY_HEADER, getAuth } from "@/lib/auth/auth";
 import { can, type Permission } from "@/lib/auth/permissions";
 import { actorFrom } from "@/lib/auth/session";
-import { TOTP_REQUIRED } from "@/constants/auth";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { MAX_BODY_BYTES, parseJsonBody } from "@/lib/http/body";

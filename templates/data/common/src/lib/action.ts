@@ -9,11 +9,11 @@
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
+import { TOTP_REQUIRED } from "@/constants/auth";
 import type { Actor } from "@/lib/auth/actor";
 import { getAuth } from "@/lib/auth/auth";
 import { can, type Permission } from "@/lib/auth/permissions";
 import { actorFrom } from "@/lib/auth/session";
-import { TOTP_REQUIRED } from "@/constants/auth";
 import { AppError, type AppErrorCode, toErrorBody } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
 import { reportError } from "@/lib/observability/report-error";
