@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { PASSWORD_MIN } from "@/constants/auth";
 import { FORGOT_MIN_MS } from "@/constants/mail";
-import type { Auth } from "@/lib/auth/auth";
+import { type Auth, signInMethods } from "@/lib/auth/auth";
 import { hashToken, registerAccount } from "@/lib/auth/invites";
 import { issueEnrolment } from "@/lib/auth/passkeys";
 import { recordAudit } from "@/lib/db/collections/audit-log";
@@ -206,7 +206,10 @@ export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<F
   const parsed = forgotSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   const ctx = await deps.auth.$context;
-  const found = await ctx.internalAdapter.findUserByEmail(parsed.data.email);
+  // Passkeys off: the page is a 404, but the action can still be posted to. Same answer, no mail.
+  const found = signInMethods(deps.auth).passkey
+    ? await ctx.internalAdapter.findUserByEmail(parsed.data.email)
+    : null;
   if (found && (await mayMail(deps, parsed.data.email))) {
     const { user } = found;
     const token = await issueEnrolment(user.id, "recover", deps);

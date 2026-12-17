@@ -18,7 +18,7 @@ Every app ships every sign-in method, and `SIGN_IN` in `src/constants/auth.ts` p
 | File | Use |
 |---|---|
 | `src/constants/auth.ts` | `SIGN_IN`, `ENROL_TTL_MS` (15 min), `RECOVER_TTL_MS` (1 h), `LAST_METHOD`, `RECOVER_SENT` |
-| `src/lib/auth/auth.ts` | The `@better-auth/passkey` plugin: always loaded (its table and types stay), its endpoints answer 404 while `SIGN_IN.passkey` is off |
+| `src/lib/auth/auth.ts` | The `@better-auth/passkey` plugin: always loaded (its table and types stay), its endpoints answer 404 while `SIGN_IN.passkey` is off. better-auth's own passkey list, rename and delete always 404 (passkeys.ts does them, audited and guarded). Password endpoints 404 while `SIGN_IN.password` is off. A signed-in passkey add needs a fresh session (1 day). With verification on, no session for an unconfirmed email, passkey or not |
 | `src/lib/auth/passkeys.ts` | Enrol tokens (`issueEnrolment`, `resolveEnrolment`, `consumeEnrolment`) and your own passkeys (`listPasskeys`, `renamePasskey`, `removePasskey`, `canRemove`, `hasPassword`) |
 | `src/lib/auth/client.ts` | The only browser auth client: `signInWithPasskey`, `addPasskey`, `autofillReady`. `auth-client-imports` fails any other file importing `better-auth/client`, `better-auth/react` or `@better-auth/*/client` |
 | `src/lib/db/collections/passkey-enrolments.ts` | Enrol tokens, stored as hashes |
