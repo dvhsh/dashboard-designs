@@ -11,6 +11,7 @@ import { useActionState, useEffect } from "react";
 import { renameAction } from "@/app/(dashboard)/settings/actions";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
+import { CheckDraw } from "@/components/shared/motion/check-draw";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { announce } from "@/lib/feedback/announce";
 
@@ -33,7 +34,12 @@ export const NameForm = ({ name }: { name: string }) => {
       <FormError message={state.error} />
       <div className="flex items-center gap-3">
         <SubmitButton pendingLabel="Saving">Save</SubmitButton>
-        {state.ok ? <p className="text-muted-fg text-sm">{"Saved"}</p> : null}
+        {state.ok ? (
+          <p className="text-success inline-flex items-center gap-1 text-sm">
+            <CheckDraw drawn className="size-3" />
+            Saved
+          </p>
+        ) : null}
       </div>
     </form>
   );

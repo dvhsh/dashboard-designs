@@ -25,6 +25,8 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 
 When a second area needs a component, move it to `shared/` and generalize it (`AvatarCard`, not `UserAvatarCard`).
 
+`components/shared/motion/` holds every motion pattern, and `motion/expressive/` the playful ones, fenced away from data, tables and forms (`dashboard-motion`). `components/motion-gallery/` is the area behind the flagged `/motion` gallery.
+
 - One component per `.tsx` file, exported or private. The file is named after it: `invite-user-dialog.tsx` exports `InviteUserDialog`.
 - Route files (`page`, `layout`, `loading`, `error`, `not-found`, `global-error`, `template`, `default`) declare only their default export and compose imported components.
 - Raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>`, `<dialog>` appear only in `components/ui/`.

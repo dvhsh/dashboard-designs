@@ -12,7 +12,11 @@ import { code, violation } from "./design";
 import { read, stripComments, type Violation } from "./files";
 
 const EXPRESSIVE = /from\s*["']@\/components\/shared\/motion\/expressive\/([\w-]+)["']/g;
-const FENCED_DIRS = ["src/components/data-views/", "src/components/charts/", "src/components/records/"];
+const FENCED_DIRS = [
+  "src/components/data-views/",
+  "src/components/charts/",
+  "src/components/records/",
+];
 const FENCED_IMPORT = /from\s*["']@\/components\/ui\/(?:table|input|select|checkbox)["']/;
 const FENCED_TAG = /<(?:form|table)[\s>/]/;
 

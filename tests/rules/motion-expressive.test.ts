@@ -12,8 +12,10 @@ import { checkMotionValues } from "../../templates/stack/tests/architecture/rule
 import { checkExpressiveFence } from "../../templates/stack/tests/architecture/rules/motion-expressive";
 import { project } from "../_helpers/project";
 
-const LIKE = 'import { LikeButton } from "@/components/shared/motion/expressive/like-button";\n';
-const CONFETTI = 'import { useConfetti } from "@/components/shared/motion/expressive/confetti";\n';
+const LIKE =
+  'import { LikeButton } from "@/components/shared/motion/expressive/like-button";\n';
+const CONFETTI =
+  'import { useConfetti } from "@/components/shared/motion/expressive/confetti";\n';
 const files = (v: { path: string }[]) => v.map((x) => x.path);
 
 describe("motion-expressive", () => {
@@ -38,12 +40,15 @@ describe("motion-expressive", () => {
       "src/app/(dashboard)/b/page.tsx": `${LIKE}export default () => null;`,
       "src/components/overview/hero.tsx": `${LIKE}export const Hero = () => <section />;`,
     });
-    expect(files(checkExpressiveFence(root))).toEqual(["src/app/(dashboard)/a/page.tsx"]);
+    expect(files(checkExpressiveFence(root))).toEqual([
+      "src/app/(dashboard)/a/page.tsx",
+    ]);
   });
 
   test("ease-move is a token class", () => {
     const root = project({
-      "src/app/a.tsx": 'export const X = () => <div className="ease-move transition-transform" />;',
+      "src/app/a.tsx":
+        'export const X = () => <div className="ease-move transition-transform" />;',
     });
     expect(checkMotionValues(root)).toEqual([]);
   });
