@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { type WalkStop, walkFindings } from "../../bench/lib/keyboard";
+import { outlineDrawn, WALK_CAP, type WalkStop, walkFindings } from "../../bench/lib/keyboard";
 
 const stop = (key: string, over: Partial<WalkStop> = {}): WalkStop => ({
   key,
@@ -58,5 +58,26 @@ describe("walkFindings", () => {
     expect(
       walkFindings([skip, stop("a", { coveredPoints: 5 })], ["a"], { forced: false }),
     ).toContain("obscured: a");
+  });
+  test("focus cycling between two elements is a trap", () => {
+    const stops = [skip, stop("a"), stop("b"), stop("c"), stop("b"), stop("c")];
+    expect(walkFindings(stops, ["a", "b", "c"], { forced: false })).toContain("trap: b");
+  });
+
+  test("a walk that hits the cap never wrapped, so it is a trap", () => {
+    const stops = [skip, ...Array.from({ length: WALK_CAP - 1 }, (_, i) => stop(`k${i}`))];
+    expect(walkFindings(stops, [], { forced: false }).some((f) => f.startsWith("trap"))).toBe(true);
+  });
+});
+
+describe("outlineDrawn", () => {
+  test("a solid visible outline counts", () => {
+    expect(outlineDrawn({ style: "solid", width: "2px", color: "rgb(0, 0, 255)" })).toBe(true);
+  });
+  test("none, zero width and a transparent outline do not count", () => {
+    expect(outlineDrawn({ style: "none", width: "2px", color: "rgb(0, 0, 255)" })).toBe(false);
+    expect(outlineDrawn({ style: "solid", width: "0px", color: "rgb(0, 0, 255)" })).toBe(false);
+    expect(outlineDrawn({ style: "solid", width: "2px", color: "rgba(0, 0, 0, 0)" })).toBe(false);
+    expect(outlineDrawn({ style: "solid", width: "2px", color: "transparent" })).toBe(false);
   });
 });

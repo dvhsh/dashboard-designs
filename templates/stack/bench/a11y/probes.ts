@@ -7,7 +7,7 @@
  */
 
 import type { Page } from "playwright";
-import { WALK_CAP, type WalkStop } from "../lib/keyboard";
+import { outlineDrawn, WALK_CAP, type WalkStop } from "../lib/keyboard";
 import type { ClipBox } from "../lib/layout";
 import type { TargetRect } from "../lib/tap";
 
@@ -29,7 +29,7 @@ const stampExpected = (page: Page): Promise<string[]> =>
       const keys: string[] = [];
       document.querySelectorAll<HTMLElement>(focusable).forEach((el, i) => {
         el.dataset.walkKey = `w${i}`;
-        const disabled = (el as HTMLButtonElement).disabled === true;
+        const disabled = el.matches(":disabled");
         const visible =
           el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
         const skip = el.closest(skipped) || el.getAttribute("href") === "#main";
@@ -40,13 +40,20 @@ const stampExpected = (page: Page): Promise<string[]> =>
     { focusable: FOCUSABLE, skipped: SKIPPED },
   );
 
-/** Measures the focused element. */
-const measureFocus = (page: Page): Promise<WalkStop | null> =>
-  page.evaluate(() => {
+/**
+ * Measures the focused element. An element mounted after the stamp gets its own key on first
+ * focus, so late elements never share one.
+ */
+const measureFocus = async (page: Page): Promise<WalkStop | null> => {
+  const raw = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) return null;
     const style = getComputedStyle(el);
-    const outline = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;
+    const outline = {
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      color: style.outlineColor,
+    };
     const focusShadow = style.boxShadow;
     const r = el.getBoundingClientRect();
     const inset = 1;
@@ -62,8 +69,13 @@ const measureFocus = (page: Page): Promise<WalkStop | null> =>
       return top !== null && top !== el && !el.contains(top) && !top.contains(el);
     }).length;
     const blurredShadow = el.dataset.walkShadow ?? "none";
+    if (!el.dataset.walkKey) {
+      const late = Number(document.documentElement.dataset.walkLate ?? 0) + 1;
+      document.documentElement.dataset.walkLate = String(late);
+      el.dataset.walkKey = `late${late}`;
+    }
     return {
-      key: el.dataset.walkKey ?? el.tagName,
+      key: el.dataset.walkKey,
       label:
         (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName).trim().slice(0, 40) ||
         el.tagName,
@@ -72,6 +84,8 @@ const measureFocus = (page: Page): Promise<WalkStop | null> =>
       coveredPoints: covered,
     };
   });
+  return raw ? { ...raw, outline: outlineDrawn(raw.outline) } : null;
+};
 
 /**
  * Waits until nothing has scrolled for 100 ms (at most 1 s): focus can start a smooth scroll, and
@@ -124,7 +138,10 @@ export const walk = async (page: Page): Promise<{ stops: WalkStop[]; expected: s
   return { stops, expected };
 };
 
-/** The scrolling element's widths, with sideways-scrolling tables, figures and regions exempt. */
+/**
+ * The page's scrolling widths. Content that scrolls inside its own box (a wide table) does not
+ * widen the page, so it never fails here.
+ */
 export const reflow = (page: Page): Promise<{ scrollWidth: number; clientWidth: number }> =>
   page.evaluate(() => {
     const root = document.scrollingElement ?? document.documentElement;

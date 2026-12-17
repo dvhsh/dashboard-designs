@@ -39,6 +39,21 @@ describe("focus-outline", () => {
     });
     expect(files(checkFocusOutline(root))).toEqual(["src/a.tsx", "src/c.tsx"]);
   });
+
+  test("a transparent outline is no replacement, and cn() strings are read", () => {
+    const root = project({
+      "src/a.tsx": tsx(
+        '<input className="outline-none focus-visible:outline-transparent" />',
+      ),
+      "src/b.tsx": tsx('<input className={cn("outline-none", x)} />'),
+      "src/c.tsx": tsx('<input className={`outline-none ${x ? "a" : "b"}`} />'),
+    });
+    expect(files(checkFocusOutline(root))).toEqual([
+      "src/a.tsx",
+      "src/b.tsx",
+      "src/c.tsx",
+    ]);
+  });
 });
 
 describe("chart-alternative", () => {
@@ -81,6 +96,19 @@ describe("drag-alternative", () => {
   });
 });
 
+describe("drag-alternative gestures", () => {
+  test("pan gestures and drag controls count as drag sites", () => {
+    const root = project({
+      "src/components/p.tsx": tsx("<motion.div onPan={f} />"),
+      "src/components/q.tsx": "const c = useDragControls();",
+    });
+    expect(files(checkDragAlternative(root))).toEqual([
+      "src/components/p.tsx",
+      "src/components/q.tsx",
+    ]);
+  });
+});
+
 describe("accessible-auth", () => {
   test("blocking paste or autocomplete on sign-in pages fails", () => {
     const root = project({
@@ -94,10 +122,14 @@ describe("accessible-auth", () => {
         '<input autoComplete="new-password" />',
       ),
       "src/app/(dashboard)/x/page.tsx": tsx('<input autoComplete="off" />'),
+      "src/components/settings/pw.tsx": tsx(
+        '<input type={show ? "text" : "password"} autoComplete={"off"} />',
+      ),
     });
     expect(files(checkAccessibleAuth(root))).toEqual([
       "src/app/(auth)/register/page.tsx",
       "src/app/(auth)/sign-in/page.tsx",
+      "src/components/settings/pw.tsx",
     ]);
   });
 });

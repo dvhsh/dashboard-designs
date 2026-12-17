@@ -43,7 +43,7 @@ export type TargetRect = {
 
 /**
  * Desktop target size (WCAG 2.5.8): a target under 24x24 passes only when a 24 px circle on its
- * centre meets no other undersized target's circle. Links inside text, and targets with no area
+ * centre meets no other target's box and no other undersized target's circle. Links inside text, and targets with no area
  * (nothing on screen to hit), are exempt.
  * @param rects Targets in the page.
  */
@@ -53,13 +53,21 @@ export const spacingFindings = (rects: TargetRect[]): string[] => {
       !r.inline && r.w > 0 && r.h > 0 && (r.w < TAP_TARGET_SMALL_PX || r.h < TAP_TARGET_SMALL_PX),
   );
   const centre = (r: TargetRect) => [r.x + r.w / 2, r.y + r.h / 2] as const;
+  const others = rects.filter((r) => r.w > 0 && r.h > 0);
+  const radius = TAP_TARGET_SMALL_PX / 2;
+  /** Distance from a point to a box (0 inside it). */
+  const toBox = ([px, py]: readonly [number, number], b: TargetRect) =>
+    Math.hypot(Math.max(b.x - px, 0, px - (b.x + b.w)), Math.max(b.y - py, 0, py - (b.y + b.h)));
   return small
     .filter((r) =>
-      small.some((o) => {
+      others.some((o) => {
         if (o === r) return false;
-        const [ax, ay] = centre(r);
-        const [bx, by] = centre(o);
-        return Math.hypot(ax - bx, ay - by) < TAP_TARGET_SMALL_PX;
+        const c = centre(r);
+        if (small.includes(o)) {
+          const [bx, by] = centre(o);
+          return Math.hypot(c[0] - bx, c[1] - by) < TAP_TARGET_SMALL_PX;
+        }
+        return toBox(c, o) < radius;
       }),
     )
     .map((r) => `target-size: ${r.label} ${Math.round(r.w)}x${Math.round(r.h)}`);
