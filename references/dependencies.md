@@ -15,6 +15,7 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `@types/pg` | dev | Types for `pg` |
 | `redis`                     | runtime | Cache store                                |
 | `pino`                      | runtime | Structured logs                            |
+| `pino-pretty` | dev | Readable logs in development |
 | `cmdk`                      | runtime | Command palette                            |
 | `@modelcontextprotocol/sdk` | runtime | The dashboard's MCP server                 |
 | `radix-ui`                  | runtime | Pulled in by shadcn primitives             |

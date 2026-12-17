@@ -39,8 +39,8 @@ Run the steps in this order. Each one names its check.
 4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
 
    ```bash
-   bun add next@latest react@latest react-dom@latest zod@latest redis@latest
-   bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
+   bun add next@latest react@latest react-dom@latest zod@latest redis@latest pino@latest web-vitals@latest
+   bun add -d @biomejs/biome@latest pino-pretty@latest typescript@latest @types/node@latest @types/react@latest \
      @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest
    bunx biome migrate --write
    ```
