@@ -14,11 +14,37 @@ export type Stat = {
   decimals: number;
   suffix: string;
   change: string;
+  /** The last fourteen days, oldest first, for the card's sparkline. */
+  trend: number[];
 };
 
 /** The overview's three stats. */
 export const getStats = async (): Promise<Stat[]> => [
-  { label: "Active users", value: 1204, decimals: 0, suffix: "", change: "+4.2%" },
-  { label: "Requests today", value: 38910, decimals: 0, suffix: "", change: "+1.1%" },
-  { label: "Error rate", value: 0.12, decimals: 2, suffix: "%", change: "-0.03%" },
+  {
+    label: "Active users",
+    value: 1204,
+    decimals: 0,
+    suffix: "",
+    change: "+4.2%",
+    trend: [1101, 1120, 1098, 1135, 1150, 1142, 1160, 1158, 1171, 1169, 1180, 1188, 1195, 1204],
+  },
+  {
+    label: "Requests today",
+    value: 38910,
+    decimals: 0,
+    suffix: "",
+    change: "+1.1%",
+    trend: [
+      38110, 38420, 37980, 38200, 38510, 38330, 38600, 38450, 38700, 38520, 38810, 38640, 38870,
+      38910,
+    ],
+  },
+  {
+    label: "Error rate",
+    value: 0.12,
+    decimals: 2,
+    suffix: "%",
+    change: "-0.03%",
+    trend: [0.16, 0.15, 0.17, 0.15, 0.14, 0.15, 0.14, 0.13, 0.14, 0.13, 0.13, 0.12, 0.13, 0.12],
+  },
 ];
