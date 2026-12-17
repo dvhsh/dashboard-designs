@@ -18,6 +18,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
 | `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 24 shared motion patterns |
+| `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with
 

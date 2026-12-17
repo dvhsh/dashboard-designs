@@ -10,6 +10,8 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - Architecture rules `arbitrary-values`, `raw-colors`, `spacing-scale`, `shadows` and `skeletons`.
 - `dashboard-motion` skill: durations on φ (120, 190, 310 ms), one ease-out curve, springs without bounce, one reduced-motion rule, and 24 motion patterns in `src/components/shared/motion/` on `motion`. Theme switching (system, light, dark) through `light-dark()` colours and `ThemeScript`. Sample `/overview` activity panel.
 - Architecture rules `motion-values`, `motion-imports` and `reduced-motion`.
+- `dashboard-performance` skill: TanStack Query client cache with server prefetch, optimistic updates with rollback, debounced search that cancels old requests, `VirtualList`, `<Img>` (AVIF/WebP, blur, `sizes`; Cloudflare Images loader on Workers), `next/font` with a size-matched fallback, `PrefetchLink`, and pointer-down `Press`. Sample search and optimistic activity on `/overview`.
+- Architecture rules `effect-fetch`, `raw-img`, `query-signal`, `img-sizes` and `font-loading`.
 - Deploy target choice, `coolify` or `cloudflare` (`templates/target/`). Docker, pino, Prometheus `/api/metrics`, Redis Kv and disk storage move to the Coolify target; the stack keeps the `Logger`, `Metrics`, `Kv` and `Storage` types.
 - Cloudflare target: `wrangler.jsonc`, OpenNext config, bindings module, console JSON logger, Workers KV Kv, Analytics Engine metrics, R2 storage, Workers AI helper with `POST /api/ai/summarize` (`ai:use`), and `/admin/metrics` charts read from the Analytics Engine SQL API.
 - `d1` database variant: JSON document tables on D1, transactions as one atomic batch, shared contract tests on Miniflare.
