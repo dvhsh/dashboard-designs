@@ -10,8 +10,12 @@
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Press } from "@/components/shared/motion/press";
+import { TextSwap } from "@/components/shared/motion/text-swap";
 
-/** Submit for the enclosing form. Disabled and busy while it is pending. */
+/**
+ * Submit for the enclosing form. Disabled and busy while it is pending; a text label swaps to
+ * `pendingLabel` with TextSwap, so the width never jumps.
+ */
 export const SubmitButton = ({
   children,
   pendingLabel,
@@ -27,7 +31,13 @@ export const SubmitButton = ({
       aria-busy={pending}
       className="bg-accent text-accent-fg concentric px-4 py-2 text-sm font-medium disabled:opacity-50"
     >
-      {pending ? pendingLabel : children}
+      {typeof children === "string" ? (
+        <TextSwap text={pending ? pendingLabel : children} />
+      ) : pending ? (
+        pendingLabel
+      ) : (
+        children
+      )}
     </Press>
   );
 };

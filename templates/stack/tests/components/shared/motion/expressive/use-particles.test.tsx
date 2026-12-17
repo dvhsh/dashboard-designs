@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { Press } from "@/components/shared/motion/press";
 import { useParticles } from "@/components/shared/motion/expressive/use-particles";
+import { Press } from "@/components/shared/motion/press";
 import { PARTICLE_COUNT } from "@/constants/motion";
 import { act, render, stubMedia } from "../../../../_helpers/render";
 

@@ -1,6 +1,6 @@
 ---
 name: dashboard-motion
-description: Use when adding or reviewing animation, transitions or interaction feedback in a dashboard-designs app - button press, tabs, counters, expanding cards, sorting, drag and drop, swipe, undo, theme switching, progress, skeleton-to-content, input errors, hold to confirm, toolbars, empty states, spotlight, magnetic buttons, particles, overscroll - or when motion feels slow, bouncy, janky or distracting. Stage 3 alongside dashboard-design. Triggers on "animate", "animation", "transition", "motion", "framer", "spring", "easing", "duration", "reduced motion", "micro-interaction", "feels janky".
+description: Use when adding or reviewing animation, transitions or interaction feedback in a dashboard-designs app - button press, tabs, counters, expanding cards, sorting, drag and drop, swipe, undo, theme switching, progress, skeleton-to-content, input errors, hold to confirm, toolbars, empty states, spotlight, magnetic buttons, particles, overscroll, origin-aware menus and popovers, dropdown morph, search expand, button to progress, text swaps, checkmark draw, toggle squash, odometer, number pop, shimmer text, text reveal, input clear, avatar fan-out, toast stack, theme wipe, drag lift, and the expressive tier (liquid heart like button, gooey plus, text decode, confetti, 3D and velocity tilt, card stack, carousel depth, organic shimmer) - or when motion feels slow, bouncy, janky or distracting. Stage 3 alongside dashboard-design. Triggers on "transitions", "micro-interactions list", "expressive", "playful", "confetti", "like button", "odometer", "text decode", "tilt", "popover", "dropdown", "animate", "animation", "transition", "motion", "framer", "spring", "easing", "duration", "reduced motion", "micro-interaction", "feels janky".
 ---
 
 # Dashboard motion rules
@@ -26,8 +26,14 @@ Durations step by the golden ratio, like spacing.
 | `DRAG_ELASTIC` | | 0.1 | stretch past drag limits |
 | `UNDO_TIMEOUT_MS` | | 5000 | undo window |
 | `LAYOUT_ROW_LIMIT` | | 100 | rows above this skip layout animation |
+| `EASE_IN_OUT` | `ease-move`, `--ease-move` | `cubic-bezier(0.65, 0, 0.35, 1)` | something travelling while visible (a thumb, a slide); never enters or exits |
+| `POPOVER_SCALE` | | 0.95 | menus, dropdowns and popovers start here, never from 0 |
+| `exitDuration(d)`, `EXIT_RATIO` | | 0.62 × entry | every exit: one golden step shorter than its entrance |
+| `CHECK_DRAW`, `ODOMETER_SPRING`, `PROGRESS_DONE_MS`, `SQUASH_STRETCH`, `DRAG_LIFT_SCALE`, `STACK_SCALE_STEP`, `STACK_VISIBLE` | | 190 ms, layout spring, 1500, 1.15, 1.03, 0.05, 3 | the patterns of the same names |
+| `EXPRESSIVE` | | 0.6 s, spring damping ratio ≈ 0.5, overshoot 1.2 | expressive tier only |
+| `TILT_MAX_DEG`, `DECODE_STEP_MS`, `CONFETTI_COUNT`, `CAROUSEL_SIDE_SCALE`, `SHIMMER_DRIFT` | | 8, 30, 24, 0.85, 8 s | expressive patterns |
 
-Bare `transition-colors` and friends already use 190 ms and the curve. Springs are critically damped: no bounce anywhere.
+Bare `transition-colors` and friends already use 190 ms and the curve. Strict springs are critically damped: no bounce. Dropdowns run `DURATION.base` in and `exitDuration(DURATION.base)` out; there is no 250 ms token.
 
 ## Rules
 
@@ -39,6 +45,9 @@ Bare `transition-colors` and friends already use 190 ms and the curve. Springs a
 6. **One import site.** Only `src/components/shared/motion/` imports `motion` (`import`, `export … from` or `require`); `framer-motion` is banned (`motion-imports`). Feature code composes the shared components.
 7. **Direction means something.** Forward enters from the right, back from the left; new items enter where they will rest; toolbars rise from the edge they live on.
 8. **Big lists stay still.** Above 100 rows, `MotionRows` renders plain rows: no layout, entrance or exit animation. Lists that can grow that long render through `VirtualList` (`dashboard-performance`).
+9. **Exits are shorter.** Anything with an enter and an exit leaves in `exitDuration(enter)`.
+10. **Popovers grow from their trigger.** `PopoverMotion`: scale from `POPOVER_SCALE` at the trigger's edge, with a fade.
+11. **Expressive stays fenced** (`motion-expressive`). Components in `shared/motion/expressive/` never sit in `components/data-views/`, `components/charts/`, `components/records/`, or a file that renders `<form>` or `<table>` or imports the `ui` table, input, select or checkbox. A `page.tsx` imports at most one. Squash and stretch, anticipation, follow-through, arcs and overshoot live only there.
 
 ```tsx
 // wrong                                                   // right
@@ -78,15 +87,51 @@ All live in `src/components/shared/motion/`.
 | Empty-state transition | `EmptyState` | list to empty and back |
 | Staggered entrance | `Stagger` | first paint of card grids and sections |
 
-**Decorative limits** (`Magnetic`, `Spotlight`, `useParticles`, `Overscroll`): at most one per view; never inside tables, forms or dense data; pointer effects only on fine pointers; all off under reduced motion (built in). Particles mark rare wins (first project created), never routine saves.
+New strict patterns:
+
+| Pattern | Use | When / never |
+|---|---|---|
+| Origin-aware menu | `PopoverMotion` | every menu, dropdown and popover; `side` is where it opens |
+| Dropdown morph | `MenuMorph` | submenus and confirm steps inside one surface |
+| Search expand | `SearchExpand` | search in a crowded toolbar; Escape returns focus |
+| Button to progress | `ProgressButton` | one awaited action (publish, export); presses while busy do nothing; failures go to `onError` |
+| Text state swap | `TextSwap` | Save, Saving, Saved; `SubmitButton` uses it for text labels |
+| Checkmark draw | `CheckDraw`, `CheckboxCheck` | success ticks (`FieldFeedback`, Saved); a checkbox whose tick draws |
+| Toggle squash | `ToggleSquash` | on/off settings (`role="switch"`) |
+| Number odometer | `Odometer` | meters and totals that change in place; `AnimatedNumber` counts instead |
+| Number pop-in | `NumberPop` | badge counts |
+| Shimmer text | `ShimmerText` | "Generating…" while a stream runs |
+| Text reveal | `TextReveal` | a page heading on first paint; never body text |
+| Input clear | `InputClear` | clearable filters; the value empties at once, only the dissolve animates |
+| Learn more hover | `LearnMoreHover` | a text link with an arrow |
+| Avatar fan-out | `AvatarGroup` | who is on a record; names on focus too |
+| Toast stack | `Toaster` | collapsed behind the newest; hover or focus expands and pauses |
+| Theme wipe | `ThemeSwitch` | a circle from the click point (view transitions); others swap at once |
+| Drag lift | `SortableList` | the dragged row lifts (scale 1.03, elevation 3) |
+
+**Expressive tier** (`src/components/shared/motion/expressive/`, `EXPRESSIVE` tokens, bounce allowed):
+
+| Pattern | Use | When / never |
+|---|---|---|
+| Liquid heart | `LikeButton` | likes and favourites on content; never on data rows |
+| Gooey plus | `GooeyPlus` | a floating create menu; a real menu (arrows, Escape) |
+| Text decode | `TextDecode` | one reveal moment (a key shown, access granted); screen readers get the final text |
+| Confetti | `useConfetti` | rare wins only, never routine saves |
+| 3D and velocity tilt | `Tilt` | a hero or showcase card; fine pointers only |
+| Card stack hover | `CardStack` | a fan of reports or templates |
+| Carousel depth | `CarouselDepth` | showcase slides (plans, onboarding); arrow keys |
+| Organic shimmer | `OrganicShimmer` | a hero or empty state that should feel alive |
+| Magnetic, spotlight, overscroll, particles | `Magnetic`, `Spotlight`, `Overscroll`, `useParticles` | one per view, as before |
+
+Every expressive pattern shows its end state under reduced motion, stays interruptible, and keeps keyboard and screen readers whole.
 
 ## Wiring
 
-The root layout renders `<ThemeScript />` first in `<body>`, then `<MotionProvider>` around everything, with `<RouteProgress />` inside it, and `suppressHydrationWarning` on `<html>`. `src/app/(dashboard)/overview/` shows the patterns together.
+The root layout renders `<ThemeScript />` first in `<body>`, then `<MotionProvider>` around everything, with `<RouteProgress />` inside it, and `suppressHydrationWarning` on `<html>`. `src/app/(dashboard)/overview/` shows the patterns in use. `/motion` shows every one live: it answers 404 unless `MOTION_GALLERY=true` (read at build), is not in the nav, and the bench builds with it on, so `bench:a11y` and `bench:mobile` cover every pattern.
 
 ## Adding a pattern
 
-Put it in `src/components/shared/motion/`, take every timing from the constants (add a token there and, for CSS, in `theme.css`), respect reduced motion, and test its behaviour (callbacks, timing, keyboard) in `tests/components/shared/motion/`, not its markup.
+Put it in `src/components/shared/motion/` (or `expressive/` if it bounces or decorates), add it to `GALLERY_ENTRIES` in `src/components/motion-gallery/entries.ts` with a demo (a test fails otherwise), take every timing from the constants (add a token there and, for CSS, in `theme.css`), respect reduced motion, and test its behaviour (callbacks, timing, keyboard) in `tests/components/shared/motion/`, not its markup.
 
 ## Check
 
