@@ -21,6 +21,7 @@ import {
 } from "./config";
 import { type Allowlist, applyAllowlist } from "./rules/allowlist";
 import { checkBoundaries } from "./rules/boundaries";
+import { checkCloudflareIsolation, checkNoNodeOnlyOnWorkers } from "./rules/cloudflare";
 import {
   checkComponentFileNames,
   checkOneComponentPerFile,
@@ -63,6 +64,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["route files compose", () => checkRouteFilesCompose(root)],
   ["swallowed errors", () => checkSwallowedErrors(root), SWALLOWED],
   ["no console", () => checkNoConsole(root), CONSOLE],
+  ["cloudflare isolation", () => checkCloudflareIsolation(root)],
+  ["no node-only packages on workers", () => checkNoNodeOnlyOnWorkers(root)],
   ["arrow functions", () => checkArrowFunctions(root)],
   ["use server exports", () => checkUseServerExports(root)],
   ["cache scope", () => checkCacheScope(root)],
