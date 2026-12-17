@@ -45,9 +45,12 @@ describe("one-primary", () => {
 describe("banner-blindness", () => {
   test("role alert in a layout and a danger notice in a page fail, warning passes", () => {
     const root = project({
-      "src/app/layout.tsx": 'export default () => <div role="alert">Down</div>;',
-      "src/app/a/page.tsx": 'export default () => <InlineNotice tone="danger" title="x" />;',
-      "src/app/b/page.tsx": 'export default () => <InlineNotice tone="warning" title="x" />;',
+      "src/app/layout.tsx":
+        'export default () => <div role="alert">Down</div>;',
+      "src/app/a/page.tsx":
+        'export default () => <InlineNotice tone="danger" title="x" />;',
+      "src/app/b/page.tsx":
+        'export default () => <InlineNotice tone="warning" title="x" />;',
       "src/components/x/n.tsx": 'export const N = () => <div role="alert" />;',
     });
     expect(files(checkBannerBlindness(root)).sort()).toEqual([

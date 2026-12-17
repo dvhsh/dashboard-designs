@@ -27,6 +27,8 @@ When a second area needs a component, move it to `shared/` and generalize it (`A
 
 `components/shared/motion/` holds every motion pattern, and `motion/expressive/` the playful ones, fenced away from data, tables and forms (`dashboard-motion`). `components/motion-gallery/` is the area behind the flagged `/motion` gallery.
 
+`lib/setup/` holds the first-run setup steps the overview checklist reads (`dashboard-principles`). The stack has none; a data tier replaces `steps.ts`.
+
 - One component per `.tsx` file, exported or private. The file is named after it: `invite-user-dialog.tsx` exports `InviteUserDialog`.
 - Route files (`page`, `layout`, `loading`, `error`, `not-found`, `global-error`, `template`, `default`) declare only their default export and compose imported components.
 - Raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>`, `<dialog>` appear only in `components/ui/`.
