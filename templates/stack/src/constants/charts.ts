@@ -1,7 +1,7 @@
 /**
  * @file charts.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Chart limits: how many series one chart may carry and the default heights.
  * @whererun [SHARED]
  */
@@ -14,3 +14,9 @@ export const CHART_HEIGHT = 240;
 
 /** Sparkline height in px. */
 export const SPARKLINE_HEIGHT = 28;
+
+/**
+ * Line and area dash per series index, so series differ by more than colour (WCAG 1.4.1) and
+ * stay apart in forced colors, where every stroke turns one colour. The first is solid.
+ */
+export const SERIES_DASH = ["", "6 3", "2 3", "8 3 2 3", "4 4", "1 2"] as const;
