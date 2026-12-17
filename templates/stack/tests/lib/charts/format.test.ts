@@ -31,6 +31,10 @@ describe("formatX", () => {
     expect(formatX("2026-12-01", "month")).toBe("Dec 2026");
   });
 
+  test("a timestamp without a zone is UTC (Analytics Engine sends these)", () => {
+    expect(formatX("2026-12-01 14:00:00", "hour")).toBe("Dec 1, 14:00");
+  });
+
   test("category and unparseable dates pass through", () => {
     expect(formatX("North", "category")).toBe("North");
     expect(formatX(3, "category")).toBe("3");

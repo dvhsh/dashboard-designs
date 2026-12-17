@@ -44,13 +44,18 @@ export const formatValue = (value: number | null | undefined, format: ChartForma
   return format === "duration" ? `${text} ms` : text;
 };
 
+/** `2026-12-01 14:00:00` or `2026-12-01T14:00`: a date and time with no zone, read as UTC. */
+const NO_ZONE = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
+
 /**
- * Formats an x value. A date that does not parse is shown as given.
+ * Formats an x value. A date and time without a zone is UTC. A date that does not parse is shown as given.
  * @param value The x value.
  * @param format Which format.
  */
 export const formatX = (value: string | number, format: XFormat): string => {
   if (format === "category") return String(value);
-  const date = new Date(value);
+  const date = new Date(
+    typeof value === "string" && NO_ZONE.test(value) ? `${value.replace(" ", "T")}Z` : value,
+  );
   return Number.isNaN(date.getTime()) ? String(value) : DATE[format].format(date);
 };

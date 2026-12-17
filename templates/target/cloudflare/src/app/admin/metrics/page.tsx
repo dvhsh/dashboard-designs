@@ -8,16 +8,24 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MetricsChart } from "@/components/shared/metrics-chart";
-import { loadMetrics } from "@/lib/analytics/query";
+import { LineChart } from "@/components/shared/charts/line-chart";
+import { loadMetrics, type Point } from "@/lib/analytics/query";
 import { can } from "@/lib/auth/permissions";
 import { requirePageUser } from "@/lib/auth/session";
+import type { ChartSpec } from "@/lib/charts/series";
 
 export const metadata: Metadata = { title: "Metrics" };
 
-const count = (v: number) => Math.round(v).toLocaleString("en-US");
-const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
-const seconds = (v: number) => `${(v * 1000).toFixed(0)} ms`;
+/** Analytics points as chart rows: `{ t, value }`, with `scale` applied (p95 arrives in seconds). */
+const rows = (points: Point[], scale = 1) =>
+  points.map((p) => ({ t: p.t, value: Number.isFinite(p.value) ? p.value * scale : null }));
+
+/** Each metric is one hourly series named `value`. */
+const HOURLY: Pick<ChartSpec, "xKey" | "xFormat" | "series"> = {
+  xKey: "t",
+  xFormat: "hour",
+  series: ["value"],
+};
 
 /** Admin-only metrics for the last 24 hours. Users without metrics:read get a 404. */
 const MetricsPage = async () => {
@@ -29,9 +37,27 @@ const MetricsPage = async () => {
       <h1 className="text-xl font-semibold">Metrics, last 24 hours</h1>
       {metrics.ok ? (
         <>
-          <MetricsChart title="Requests per hour" points={metrics.requests} format={count} />
-          <MetricsChart title="Error rate (5xx)" points={metrics.errorRate} format={percent} />
-          <MetricsChart title="p95 latency" points={metrics.p95} format={seconds} />
+          <LineChart
+            title="Requests per hour"
+            data={rows(metrics.requests)}
+            labels={{ value: "Requests" }}
+            {...HOURLY}
+            format="number"
+          />
+          <LineChart
+            title="Error rate (5xx)"
+            data={rows(metrics.errorRate)}
+            labels={{ value: "Error rate" }}
+            {...HOURLY}
+            format="percent"
+          />
+          <LineChart
+            title="p95 latency"
+            data={rows(metrics.p95, 1000)}
+            labels={{ value: "p95" }}
+            {...HOURLY}
+            format="duration"
+          />
         </>
       ) : (
         <p className="text-muted-fg">Metrics are unavailable right now.</p>

@@ -7,6 +7,7 @@
  */
 
 import { Card } from "@/components/shared/card";
+import { Sparkline } from "@/components/shared/charts/sparkline";
 import { AnimatedNumber } from "@/components/shared/motion/animated-number";
 import { Stagger } from "@/components/shared/motion/stagger";
 import { getStats } from "@/lib/sample/stats";
@@ -25,6 +26,7 @@ export const OverviewStats = async () => {
           <p className="concentric bg-secondary text-secondary-fg w-fit px-2 text-xs">
             {stat.change}
           </p>
+          <Sparkline data={stat.trend} />
         </Card>
       ))}
     </Stagger>
