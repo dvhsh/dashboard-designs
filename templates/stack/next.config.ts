@@ -38,7 +38,8 @@ const nextConfig: NextConfig = {
 
 /**
  * Help pages compile here. Turbopack takes plugins only as names with JSON options, so the themes
- * are names and `defaultColor: false` emits `--shiki-light`/`--shiki-dark` for theme.css to pick.
+ * are names and `defaultColor: false` emits `--shiki-light`/`--shiki-dark` for theme.css to pick. A fence in an unlisted language
+ * renders as plain text; `language-<id>` on the code names the CodeBlock label.
  */
 const withMDX = createMDX({
   options: {
@@ -48,6 +49,8 @@ const withMDX = createMDX({
         {
           themes: { light: "github-light", dark: "github-dark" },
           defaultColor: false,
+          addLanguageClass: true,
+          fallbackLanguage: "text",
           langs: ["ts", "tsx", "js", "json", "bash", "css", "sql", "diff", "md"],
         },
       ],

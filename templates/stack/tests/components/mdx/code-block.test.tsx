@@ -55,6 +55,24 @@ describe("CodeBlock", () => {
     expect(copy().getAttribute("aria-label")).toBe("Copy code");
   });
 
+  test("the label comes from Shiki's language class; the text fallback has none", () => {
+    stubMedia();
+    render(
+      <>
+        <CodeBlock tabIndex={0}>
+          <code className="language-ts">x</code>
+        </CodeBlock>
+        <CodeBlock>
+          <code className="language-text">y</code>
+        </CodeBlock>
+      </>,
+    );
+    expect([...document.querySelectorAll("[data-code-label]")].map((l) => l.textContent)).toEqual([
+      "ts",
+    ]);
+    expect(document.querySelector("pre")?.hasAttribute("tabindex")).toBe(false);
+  });
+
   test("no language, no label; the scroll region is focusable and named", () => {
     stubMedia();
     render(

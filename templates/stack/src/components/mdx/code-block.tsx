@@ -8,7 +8,15 @@
 
 "use client";
 
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import {
+  Children,
+  type ComponentProps,
+  isValidElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { MorphIcon } from "@/components/shared/motion/morph-icon";
 import { Press } from "@/components/shared/motion/press";
 import { announce } from "@/lib/feedback/announce";
@@ -17,15 +25,29 @@ import { announce } from "@/lib/feedback/announce";
 const COPIED_MS = 2000;
 
 /**
+ * The language Shiki named on the inner code (`language-ts`), shown as the label. "text" is the
+ * fallback for an unlisted language, so it gets no label.
+ * @param children The `pre` children.
+ */
+const languageOf = (children: ReactNode): string | undefined => {
+  const code = Children.toArray(children)[0];
+  if (!isValidElement<{ className?: string }>(code)) return undefined;
+  const lang = /(?:^|\s)language-([\w-]+)/.exec(code.props.className ?? "")?.[1];
+  return lang === "text" ? undefined : lang;
+};
+
+/**
  * Replaces MDX's `pre`.
- * @param props `pre` props from Shiki; `data-language` names the label.
+ * @param props `pre` props from Shiki. Its own tab stop is dropped: the scroll region is the stop.
  */
 export const CodeBlock = ({
   children,
   className = "",
-  "data-language": language,
+  "data-language": named,
+  tabIndex: _shikiTabStop,
   ...rest
 }: ComponentProps<"pre"> & { "data-language"?: string }) => {
+  const language = named ?? languageOf(children);
   const pre = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
