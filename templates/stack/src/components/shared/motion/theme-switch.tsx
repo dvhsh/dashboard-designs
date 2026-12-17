@@ -62,6 +62,7 @@ export const ThemeSwitch = () => {
   };
   return (
     <Press
+      activateOn="pointerdown"
       onClick={cycle}
       aria-label={`Theme: ${shown}. Switch to ${nextTheme(shown)}`}
       className={`bg-secondary text-secondary-fg h-6 rounded-full px-3 text-sm capitalize transition-opacity ${theme ? "" : "opacity-0"}`}
