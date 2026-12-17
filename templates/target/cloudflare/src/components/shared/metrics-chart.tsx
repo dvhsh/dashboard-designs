@@ -33,22 +33,22 @@ export const MetricsChart = ({ title, points, format }: MetricsChartProps) => {
   return (
     <Card>
       <figure className="flex flex-col gap-2">
-      <figcaption className="flex items-baseline justify-between text-sm">
-        <span className="font-medium">{title}</span>
-        <span className="text-muted-fg tabular-nums">
-          {latest === undefined ? "No data" : format(latest)}
-        </span>
-      </figcaption>
-      {values.length > 1 ? (
-        <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="h-7 w-full text-accent"
-          role="img"
-          aria-label={title}
-        >
-          <polyline points={line} fill="none" stroke="currentColor" strokeWidth={2} />
-        </svg>
-      ) : null}
+        <figcaption className="flex items-baseline justify-between text-sm">
+          <span className="font-medium">{title}</span>
+          <span className="text-muted-fg tabular-nums">
+            {latest === undefined ? "No data" : format(latest)}
+          </span>
+        </figcaption>
+        {values.length > 1 ? (
+          <svg
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            className="text-accent h-7 w-full"
+            role="img"
+            aria-label={title}
+          >
+            <polyline points={line} fill="none" stroke="currentColor" strokeWidth={2} />
+          </svg>
+        ) : null}
       </figure>
     </Card>
   );
