@@ -13,6 +13,7 @@ import {
   checkDependencies,
   checkFileHeaders,
   checkFolderMap,
+  checkForbiddenFiles,
   checkNoColocatedTests,
   parseAllowedDeps,
 } from "../templates/stack/tests/architecture/rules";
@@ -46,6 +47,26 @@ describe("architecture rules", () => {
   test("rejects bad whererun", () => {
     expect(checkFileHeaders(fx("bad-whererun"))[0]?.message).toMatch(
       /@whererun/,
+    );
+  });
+
+  test("flags eslint and prettier config files", () => {
+    expect(checkFolderMap(fx("good"))).toEqual([]);
+    expect(checkForbiddenFiles(fx("good"))).toEqual([]);
+    expect(
+      checkForbiddenFiles(fx("forbidden-config")).map((v) => v.path),
+    ).toEqual([".prettierrc", "eslint.config.mjs"]);
+  });
+
+  test("says header is misplaced when a directive comes first", () => {
+    expect(checkFileHeaders(fx("directive-first"))[0]?.message).toMatch(
+      /before "use client"/,
+    );
+  });
+
+  test("rejects unrendered or malformed @created", () => {
+    expect(checkFileHeaders(fx("bad-created"))[0]?.message).toMatch(
+      /@created must be YYYY-MM-DD/,
     );
   });
 

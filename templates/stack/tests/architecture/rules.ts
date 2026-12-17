@@ -33,6 +33,9 @@ const HEADER_TAGS = [
   "@whererun",
 ];
 const WHERERUN = /^\[(SERVER|CLIENT|SHARED)\]$/;
+const CREATED = /^\d{4}-\d{2}-\d{2}$/;
+const FORBIDDEN_ROOT =
+  /^(eslint\.config\.\w+|\.eslintrc(\.\w+)?|\.eslintignore|\.prettierrc(\.\w+)?|prettier\.config\.\w+|\.prettierignore)$/;
 const SKIP_DIRS = new Set(["node_modules", ".next", "fixtures"]);
 
 /** Walk a directory and return every file path, skipping build and dependency folders. */
@@ -102,29 +105,46 @@ export function checkFileHeaders(
     .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
     .flatMap((file): Violation[] => {
       const p = rel(root, file);
-      const block = fs
-        .readFileSync(file, "utf8")
-        .match(/^\s*\/\*\*([\s\S]*?)\*\//)?.[1];
+      const fail = (message: string): Violation[] => [
+        { rule: "file-header", path: p, message: `${p} ${message}` },
+      ];
+      const text = fs.readFileSync(file, "utf8");
+      const block = text.match(/^\s*\/\*\*([\s\S]*?)\*\//)?.[1];
+      if (!block) {
+        const directive = text.match(/^\s*["'](use \w+)["']/)?.[1];
+        if (directive && HEADER_TAGS.every((tag) => text.includes(tag)))
+          return fail(`header must come before "${directive}"`);
+      }
       const missing = HEADER_TAGS.filter((tag) => !block?.includes(tag));
       if (!block || missing.length > 0)
-        return [
-          {
-            rule: "file-header",
-            path: p,
-            message: `${p} header is missing ${missing.join(", ")}`,
-          },
-        ];
+        return fail(`header is missing ${missing.join(", ")}`);
+      const created = block.match(/@created\s+(\S+)/)?.[1] ?? "";
+      if (!CREATED.test(created))
+        return fail(`@created must be YYYY-MM-DD, got ${created || "nothing"}`);
       const where = block.match(/@whererun\s+(\S+)/)?.[1] ?? "";
       if (!WHERERUN.test(where))
-        return [
-          {
-            rule: "file-header",
-            path: p,
-            message: `${p} @whererun must be [SERVER], [CLIENT] or [SHARED], got ${where || "nothing"}`,
-          },
-        ];
+        return fail(
+          `@whererun must be [SERVER], [CLIENT] or [SHARED], got ${where || "nothing"}`,
+        );
       return [];
     });
+}
+
+/**
+ * Biome is the only linter and formatter: no ESLint or Prettier config at the root.
+ * @param root Project root.
+ * @returns One violation per leftover config file.
+ */
+export function checkForbiddenFiles(root: string): Violation[] {
+  return fs
+    .readdirSync(root)
+    .filter((name) => FORBIDDEN_ROOT.test(name))
+    .sort()
+    .map((name) => ({
+      rule: "forbidden-files",
+      path: name,
+      message: `${name}: remove it, Biome is the only linter and formatter`,
+    }));
 }
 
 /**

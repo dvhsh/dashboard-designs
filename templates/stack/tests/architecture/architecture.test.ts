@@ -13,6 +13,7 @@ import {
   checkDependencies,
   checkFileHeaders,
   checkFolderMap,
+  checkForbiddenFiles,
   checkNoColocatedTests,
   parseAllowedDeps,
 } from "./rules";
@@ -25,6 +26,10 @@ const allowed = parseAllowedDeps(
 describe("architecture", () => {
   test("folder map", () => {
     expect(checkFolderMap(root)).toEqual([]);
+  });
+
+  test("no eslint or prettier config", () => {
+    expect(checkForbiddenFiles(root)).toEqual([]);
   });
 
   test("no colocated tests", () => {

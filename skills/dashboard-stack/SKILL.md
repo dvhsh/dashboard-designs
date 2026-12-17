@@ -87,6 +87,7 @@ For an existing app. Change nothing without approval.
 
    ```bash
    mkdir -p tests/.audit && cp "${CLAUDE_PLUGIN_ROOT}"/templates/stack/tests/architecture/*.ts tests/.audit/
+   sed -i.bak "s/{{created}}/$(date +%F)/" tests/.audit/*.ts && rm tests/.audit/*.bak
    [ -f docs/dependencies.md ] || { mkdir -p docs && cp "${CLAUDE_PLUGIN_ROOT}/references/dependencies.md" docs/ && touch .audit-added-deps; }
    bunx vitest run tests/.audit --reporter=verbose
    rm -rf tests/.audit; [ -f .audit-added-deps ] && rm -rf docs/dependencies.md .audit-added-deps
