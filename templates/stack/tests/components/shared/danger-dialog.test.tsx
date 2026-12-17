@@ -90,4 +90,15 @@ describe("DangerDialog", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("Server said no");
     expect(button("Reset").disabled).toBe(false);
   });
+
+  test("it cannot be cancelled while the action runs", async () => {
+    const { onClose } = setup(() => new Promise(() => {}));
+    act(() => button("Reset").click());
+    await flush();
+    expect(button("Cancel").disabled).toBe(true);
+    act(() => {
+      document.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

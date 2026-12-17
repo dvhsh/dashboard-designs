@@ -69,4 +69,12 @@ describe("announce", () => {
     tick();
     expect(() => clear()).not.toThrow();
   });
+
+  test("two messages inside the delay are both read", () => {
+    render(<AnnouncerRegion />);
+    announce("Invoice 1 deleted");
+    announce("Restored Invoice 1");
+    tick();
+    expect(polite()).toBe("Invoice 1 deleted Restored Invoice 1");
+  });
 });

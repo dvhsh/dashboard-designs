@@ -23,7 +23,7 @@ import { dismiss, getToasts, subscribe, type Toast } from "@/lib/feedback/toast-
 const NONE: readonly Toast[] = [];
 
 const useHidden = (): boolean => {
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
   useEffect(() => {
     const sync = () => setHidden(document.hidden);
     sync();
@@ -52,15 +52,38 @@ export const Toaster = () => {
   const onBlur = (e: FocusEvent) => {
     if (!inside(e.relatedTarget)) setFocused(false);
   };
+  /** Focus back where it came from; if that is gone (a deleted row's button), to <main>. */
+  const giveBackFocus = () => {
+    setFocused(false);
+    const target = returnTo.current?.isConnected
+      ? returnTo.current
+      : document.querySelector("main");
+    if (target && target === document.querySelector("main") && !target.hasAttribute("tabindex"))
+      target.setAttribute("tabindex", "-1");
+    target?.focus();
+  };
+  /** Close a toast from inside it; a removed node fires no blur, so focus is handed back here. */
+  const close = (id: string) => {
+    const had = inside(document.activeElement);
+    dismiss(id);
+    if (had) giveBackFocus();
+  };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
     const item = (e.target as HTMLElement).closest<HTMLElement>("[data-toast]");
     if (!item?.dataset.toast) return;
     e.preventDefault();
-    dismiss(item.dataset.toast);
-    setFocused(false);
-    returnTo.current?.focus();
+    close(item.dataset.toast);
   };
+
+  // A removed toast fires no mouseleave or blur: re-check whenever the stack changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: toasts is the trigger, not an input.
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    if (!el.contains(document.activeElement)) setFocused(false);
+    if (!el.matches(":hover")) setHovered(false);
+  }, [toasts]);
 
   return (
     <ol
@@ -75,7 +98,7 @@ export const Toaster = () => {
     >
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
-          <ToastItem key={t.id} toast={t} paused={hovered || focused || hidden} />
+          <ToastItem key={t.id} toast={t} paused={hovered || focused || hidden} onClose={close} />
         ))}
       </AnimatePresence>
     </ol>

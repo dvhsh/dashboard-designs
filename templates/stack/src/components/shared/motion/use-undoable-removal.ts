@@ -126,7 +126,7 @@ export const useUndoableRemoval = <T>({
     return () => {
       for (const { item, timer } of live.values()) {
         clearTimeout(timer);
-        commit.current(item);
+        void Promise.resolve(commit.current(item)).catch(() => {}); // onCommit reports its own failure; nobody awaits an unmount.
       }
       live.clear();
     };

@@ -53,9 +53,9 @@ toast("Draft saved", { action: { label: "View", run: () => router.push(href) } }
 
 - `info` and `success` close after `TOAST_DURATION_MS`. **Errors stay until dismissed**: a message that vanishes before it is read is lost.
 - Timers pause while the stack is hovered or focused, and while the tab is hidden.
-- At most `TOAST_LIMIT` show; past it the oldest non-error closes. Errors are never pushed out.
-- Each toast has a close button; Escape closes the focused toast and focus goes back to where it was.
-- Every toast is announced (errors assertively). Do not also call `announce` for it.
+- At most `TOAST_LIMIT` show; past it the oldest non-error closes. Errors are never pushed out. An Undo toast pushed out this way closes early and its delete goes through: deleting many rows in a burst keeps Undo only for the last three. Bulk actions want one toast for the batch ("12 invoices deleted", Undo restores all).
+- Each toast has a close button; Escape closes the focused toast and focus goes back to where it was, or to `<main>` when that element is gone (a deleted row's button).
+- Every toast is announced (errors assertively); messages inside one announce delay are read together. Do not also call `announce` for it.
 - Toast what happened, past tense, naming the thing: "Invoice 12 deleted", not "Success!". A failure says what failed: "Couldn't delete Invoice 12".
 - Inline beats toast for errors tied to a field or a panel: put them there, as a visible `role="alert"` line.
 
@@ -107,7 +107,7 @@ Return 204, or 404 for an unknown id. Soft delete (`deleted_at`) when the data m
 />
 ```
 
-- Cancel has first focus, so Enter never confirms by accident. Escape and a backdrop click cancel; focus returns to the button that opened it.
+- Cancel has first focus, so Enter never confirms by accident. Escape and a backdrop click cancel; focus returns to the button that opened it. While the action runs nothing closes the dialog, so its outcome is always seen.
 - With `confirmText`, Confirm stays disabled until the field matches exactly (case counts). Use the thing's own name, not "DELETE".
 - Confirm runs once in a transition and shows it is busy. A failure keeps the dialog open with the reason in a `role="alert"` line; success closes it and toasts.
 - The confirm label is the action ("Delete workspace"), never "OK" or "Yes".
@@ -130,7 +130,8 @@ Return 204, or 404 for an unknown id. Soft delete (`deleted_at`) when the data m
 useEffect(() => (status ? announce(status) : undefined), [status]);
 ```
 
-- One polite and one assertive region exist, in `AnnouncerRegion`. `aria-live` or `role="status"` anywhere else fails `live-regions`: two regions speak over each other. Call `announce`.
+- One polite and one assertive region exist, in `AnnouncerRegion`. `aria-live`, `role="status"` or `role="log"` anywhere else fails `live-regions`: two regions speak over each other. Call `announce`.
+- A visible error line beside what failed (a form, a panel, `DangerDialog`) keeps `role="alert"`: it is read when it appears and stays on screen.
 - Announce results the eye sees but a screen reader would not: result counts, a reorder ("Moved Billing to position 2 of 5"), "Saved".
 - `assertive` is for errors only. A repeated message is read again.
 - Returning `announce`'s `clear` from an effect withdraws a stale message when the state moves on.

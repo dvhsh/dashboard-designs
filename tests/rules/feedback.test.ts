@@ -24,6 +24,9 @@ describe("feedback rules", () => {
 // aria-live="polite" in a comment
 const s = schema.alert("x");
 announce("Saved");`,
+      "src/components/shared/local.tsx": `const confirm = () => run();
+export const L = () => <p>Please confirm (required)</p>;
+confirm();`,
     });
     expect([...checkLiveRegions(root), ...checkBrowserDialogs(root)]).toEqual(
       [],
@@ -36,11 +39,15 @@ announce("Saved");`,
         'export const A = () => <p aria-live="polite" />;',
       "src/components/b.tsx": 'export const B = () => <p role="status" />;',
       "src/components/c.tsx": "export const C = () => <p aria-live={live} />;",
+      "src/components/d.tsx": 'export const D = () => <p role={"status"} />;',
+      "src/components/e.tsx": 'export const E = () => <ol role="log" />;',
     });
     expect(paths(checkLiveRegions(root)).sort()).toEqual([
       "src/components/a.tsx",
       "src/components/b.tsx",
       "src/components/c.tsx",
+      "src/components/d.tsx",
+      "src/components/e.tsx",
     ]);
   });
 
