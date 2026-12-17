@@ -14,9 +14,20 @@ import { safeNext } from "@/utils/safe-next";
 /** Search params as Next passes them. */
 export type Search = Record<string, string | string[] | undefined>;
 
-/** The request-time part: the session check and `?next=`. */
+const NOTICES: Record<string, string> = {
+  reset: "Password changed. Sign in with the new one.",
+  verify: "Check your email: we sent a link to confirm your account.",
+};
+
+/** The request-time part: the session check, `?next=` and a `?notice=` from a redirect. */
 export const SignInBody = async ({ searchParams }: { searchParams: Promise<Search> }) => {
   if (await signedIn()) redirect("/overview");
-  const { next } = await searchParams;
-  return <SignInForm next={safeNext(typeof next === "string" ? next : "/overview")} />;
+  const { next, notice } = await searchParams;
+  const message = typeof notice === "string" ? NOTICES[notice] : undefined;
+  return (
+    <>
+      {message ? <p>{message}</p> : null}
+      <SignInForm next={safeNext(typeof next === "string" ? next : "/overview")} />
+    </>
+  );
 };

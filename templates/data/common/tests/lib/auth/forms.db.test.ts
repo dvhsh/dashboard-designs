@@ -2,19 +2,23 @@
  * @file forms.db.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The default pages' form handlers: sign-in, register, password, name, sessions, keys.
+ * @description The default pages' form handlers: sign-in, register, forgot and reset password,
+ * password change, name, sessions, keys, and email verification.
  * @whererun [SERVER]
  */
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { RESET_SENT } from "@/constants/auth";
 import type { Auth } from "@/lib/auth/auth";
 import {
   changePasswordForm,
   type FormDeps,
+  forgotPasswordForm,
   listKeys,
   listSessions,
   registerForm,
   renameForm,
+  resetPasswordForm,
   revokeSession,
   signInForm,
 } from "@/lib/auth/forms";
@@ -23,6 +27,7 @@ import { createServiceKey } from "@/lib/auth/keys";
 import type { Db } from "@/lib/db/types";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { memoryKv } from "@/lib/kv";
+import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -36,11 +41,21 @@ const form = (fields: Record<string, string>): FormData => {
 let auth: Auth;
 let db: Db;
 let deps: FormDeps;
+let mailer: MemoryMailer;
 beforeEach(async () => {
-  auth = testAuth();
+  mailer = memoryMailer();
+  auth = testAuth({ mailer });
   db = await openTestDb();
-  deps = { auth, db, headers: new Headers({ "x-real-ip": "1.2.3.4" }) };
+  deps = { auth, db, headers: new Headers({ "x-real-ip": "1.2.3.4" }), mailer, minResponseMs: 0 };
 });
+
+/** The token in the last reset email's link. */
+const mailedToken = (): string => {
+  const text = mailer.sent.at(-1)?.text ?? "";
+  const m = /reset-password\?token=([\w%-]+)/.exec(text);
+  if (!m) throw new Error("no reset link mailed");
+  return decodeURIComponent(m[1] as string);
+};
 
 describe("signInForm", () => {
   test("signs in; a wrong password and an unknown email get the same message", async () => {
@@ -188,5 +203,198 @@ describe("account", () => {
     const rows = await listKeys(signedIn);
     expect(rows).toMatchObject([{ id: created.id, name: "ci", enabled: true }]);
     expect(JSON.stringify(rows)).not.toContain(created.key);
+  });
+});
+
+describe("forgotPasswordForm and resetPasswordForm", () => {
+  test("an account and an unknown email get the same answer; only the account gets mail", async () => {
+    await signUp(auth, "a@x.dev");
+    expect(await forgotPasswordForm(form({ email: "A@x.dev" }), deps)).toEqual({ ok: true });
+    expect(await forgotPasswordForm(form({ email: "nobody@x.dev" }), deps)).toEqual({ ok: true });
+    expect(mailer.sent.map((m) => m.to)).toEqual(["a@x.dev"]);
+    expect(mailer.sent[0]?.subject).toBe("Reset your password");
+    expect(RESET_SENT).toMatch(/If that email has an account/);
+  });
+
+  test("the mailed link sets a new password, signs out every session, and sends a notice", async () => {
+    const { headers } = await signUp(auth, "a@x.dev");
+    await forgotPasswordForm(form({ email: "a@x.dev" }), deps);
+    const token = mailedToken();
+    expect(await resetPasswordForm(form({ token, newPassword: "brand new pass" }), deps)).toEqual({
+      ok: true,
+    });
+    expect(await auth.api.getSession({ headers })).toBeNull();
+    expect(mailer.sent.at(-1)?.subject).toBe("Your password was changed");
+    const signIn = await signInForm(form({ email: "a@x.dev", password: "brand new pass" }), deps);
+    expect(signIn).toEqual({ ok: true });
+    const again = await resetPasswordForm(form({ token, newPassword: "another pass" }), deps);
+    expect(again.error).toMatch(/expired or was used/);
+  });
+
+  test("a bad token and a short password are refused", async () => {
+    const bad = await resetPasswordForm(form({ token: "nope", newPassword: "long enough" }), deps);
+    expect(bad.error).toMatch(/expired or was used/);
+    expect(await resetPasswordForm(form({ newPassword: "long enough" }), deps)).toEqual({
+      error: bad.error,
+    });
+    const short = await resetPasswordForm(form({ token: "t", newPassword: "short" }), deps);
+    expect(Object.keys(short.fields ?? {})).toEqual(["newPassword"]);
+  });
+
+  test("forgot-password shares the auth form limit", async () => {
+    const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
+    for (let i = 0; i < 10; i++) await forgotPasswordForm(form({ email: "a@x.dev" }), limited);
+    expect((await forgotPasswordForm(form({ email: "a@x.dev" }), limited)).error).toMatch(
+      /Too many tries/,
+    );
+  });
+});
+
+describe("changePasswordForm notice", () => {
+  test("a password change mails the owner", async () => {
+    const { headers } = await signUp(auth, "a@x.dev");
+    const state = await changePasswordForm(
+      form({ currentPassword: password, newPassword: "a new password" }),
+      { ...deps, headers },
+    );
+    expect(state).toEqual({ ok: true });
+    expect(mailer.sent.map((m) => [m.to, m.subject])).toEqual([
+      ["a@x.dev", "Your password was changed"],
+    ]);
+  });
+});
+
+describe("email verification", () => {
+  beforeEach(() => {
+    auth = testAuth({ mailer, requireVerification: true });
+    deps = { ...deps, auth };
+  });
+
+  test("the first account is the admin and counts as confirmed", async () => {
+    const state = await registerForm(
+      form({ name: "Ada", email: "ada@x.dev", password: "long enough" }),
+      deps,
+    );
+    expect(state).toEqual({ ok: true });
+    expect(mailer.sent).toEqual([]);
+  });
+
+  test("an invited account must confirm before it can sign in", async () => {
+    await registerForm(form({ name: "Ada", email: "ada@x.dev", password: "long enough" }), deps);
+    const admin = (
+      await auth.api.signInEmail({ body: { email: "ada@x.dev", password: "long enough" } })
+    ).user;
+    const invite = await createInvite(
+      { kind: "user", id: admin.id, role: "admin" },
+      { role: "user", email: null },
+      { db },
+    );
+    const state = await registerForm(
+      form({ name: "Bo", email: "bo@x.dev", password: "long enough", token: invite.token }),
+      deps,
+    );
+    expect(state).toEqual({ ok: true, verify: true });
+    expect(mailer.sent.map((m) => [m.to, m.subject])).toEqual([["bo@x.dev", "Confirm your email"]]);
+    const blocked = await signInForm(form({ email: "bo@x.dev", password: "long enough" }), deps);
+    expect(blocked.error).toMatch(/Confirm your email first/);
+    expect(mailer.sent).toHaveLength(2);
+  });
+});
+
+describe("review fixes", () => {
+  const hangOn = (subject: string): MemoryMailer => {
+    const inner = memoryMailer();
+    return {
+      ...inner,
+      send: (m) => (m.subject === subject ? new Promise(() => undefined) : inner.send(m)),
+    };
+  };
+
+  test("forgot-password mails one address at most 3 times an hour, answering the same", async () => {
+    await signUp(auth, "a@x.dev");
+    const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
+    for (let i = 0; i < 5; i++)
+      expect(await forgotPasswordForm(form({ email: "a@x.dev" }), limited)).toEqual({ ok: true });
+    expect(mailer.sent).toHaveLength(3);
+  });
+
+  test("forgot-password takes at least the minimum time, account or not", async () => {
+    const started = Date.now();
+    await forgotPasswordForm(form({ email: "nobody@x.dev" }), { ...deps, minResponseMs: 60 });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(55);
+  });
+
+  test("a reset password the server refuses for length is a field error, not an expired link", async () => {
+    const refuse = Object.assign(new Error("short"), {
+      statusCode: 400,
+      body: { code: "PASSWORD_TOO_SHORT" },
+    });
+    const stub = {
+      ...auth,
+      api: { ...auth.api, resetPassword: async () => Promise.reject(refuse) },
+    };
+    const state = await resetPasswordForm(form({ token: "t", newPassword: "long enough" }), {
+      ...deps,
+      auth: stub as unknown as Auth,
+    });
+    expect(Object.keys(state.fields ?? {})).toEqual(["newPassword"]);
+  });
+
+  test("a password change does not wait for the notice", async () => {
+    const { headers } = await signUp(auth, "a@x.dev");
+    const tasks: Promise<unknown>[] = [];
+    const state = await changePasswordForm(
+      form({ currentPassword: password, newPassword: "a new password" }),
+      {
+        ...deps,
+        headers,
+        mailer: hangOn("Your password was changed"),
+        defer: (t) => tasks.push(t),
+      },
+    );
+    expect(state).toEqual({ ok: true });
+    expect(tasks).toHaveLength(1);
+  }, 2000);
+
+  test("a reset does not wait for the notice", async () => {
+    const slow = hangOn("Your password was changed");
+    const tasks: Promise<unknown>[] = [];
+    auth = testAuth({ mailer: slow, background: (t) => void tasks.push(t) });
+    await signUp(auth, "a@x.dev");
+    await auth.api.requestPasswordReset({ body: { email: "a@x.dev" } });
+    await Promise.all(tasks.splice(0));
+    const text = (slow as MemoryMailer).sent.at(-1)?.text ?? "";
+    const token = decodeURIComponent(/token=([\w%-]+)/.exec(text)?.[1] ?? "");
+    const state = await resetPasswordForm(form({ token, newPassword: "brand new pass" }), {
+      ...deps,
+      auth,
+    });
+    expect(state).toEqual({ ok: true });
+  }, 2000);
+
+  test("verification on: the first admin is confirmed in one write", async () => {
+    auth = testAuth({ mailer, requireVerification: true });
+    const adapter = (await auth.$context).internalAdapter;
+    const spy = vi.spyOn(adapter, "updateUser").mockRejectedValue(new Error("db blip"));
+    const state = await registerForm(
+      form({ name: "Ada", email: "ada@x.dev", password: "long enough" }),
+      { ...deps, auth },
+    );
+    expect(state).toEqual({ ok: true });
+    spy.mockRestore();
+  });
+
+  test("an unconfirmed account trying to sign in gets at most 3 links an hour", async () => {
+    auth = testAuth({ mailer, requireVerification: true });
+    const d = { ...deps, auth, limiter: createRateLimiter({ kv: memoryKv() }) };
+    await registerForm(form({ name: "Ada", email: "ada@x.dev", password: "long enough" }), d);
+    await auth.api.createUser({
+      body: { name: "Bo", email: "bo@x.dev", password: "long enough", role: "user" },
+    });
+    for (let i = 0; i < 5; i++) {
+      const state = await signInForm(form({ email: "bo@x.dev", password: "long enough" }), d);
+      expect(state.error).toMatch(/Confirm your email first/);
+    }
+    expect(mailer.sent.filter((m) => m.to === "bo@x.dev")).toHaveLength(3);
   });
 });

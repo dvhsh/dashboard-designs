@@ -35,6 +35,12 @@ const fields = {
   CF_ANALYTICS_TOKEN: z.string().min(1).optional(),
   /** Lowest level written: fatal, error, warn, info, debug, trace or silent. */
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  /** Resend API key (`re_…`), a secret. Unset outside production: mail is logged, not sent. */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** Sender, on a domain verified at the provider: `App <noreply@example.com>`. */
+  MAIL_FROM: z.string().min(3).optional(),
+  /** true lets a production server run with no mail key: reset and invite emails are not sent. */
+  MAIL_DISABLED: z.stringbool().default(false),
 };
 
 const schema = z.object(fields);
@@ -59,6 +65,7 @@ const PLACEHOLDERS: Env = {
   TRUST_REQUEST_ID: false,
   LOG_LEVEL: "info",
   STORAGE_DIR: "./storage",
+  MAIL_DISABLED: true,
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */
@@ -97,9 +104,14 @@ export const parseEnv = (
     (issue) => `${issue.path.join(".")}: ${issue.message}`,
   );
   for (const key of REQUIRED[target]) if (!values[key]) problems.push(`${key}: required`);
-  if (values.NODE_ENV === "production" && source.NEXT_PHASE !== NEXT_BUILD)
+  if (values.RESEND_API_KEY && !values.MAIL_FROM)
+    problems.push("MAIL_FROM: required when RESEND_API_KEY is set");
+  if (values.NODE_ENV === "production" && source.NEXT_PHASE !== NEXT_BUILD) {
     for (const key of PRODUCTION_ONLY[target])
       if (!values[key]) problems.push(`${key}: required in production`);
+    if (!values.RESEND_API_KEY && !result.data?.MAIL_DISABLED)
+      problems.push("RESEND_API_KEY: required in production (or set MAIL_DISABLED=true)");
+  }
   if (result.success && problems.length === 0) return result.data;
   throw new Error(`Invalid environment:\n${problems.join("\n")}`);
 };
