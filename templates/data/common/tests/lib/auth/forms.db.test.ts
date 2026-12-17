@@ -105,6 +105,16 @@ describe("registerForm", () => {
       await registerForm(form({ name: "B", email: "b@x.dev", password, token }), deps),
     ).toEqual({ ok: true });
   });
+
+  test("with passwords off, registers with no password and hands back an enrol token", async () => {
+    const passkeyOnly = {
+      ...deps,
+      auth: testAuth({ signIn: { password: false, passkey: true }, mailDb: async () => db }),
+    };
+    const done = await registerForm(form({ name: "A", email: "a@x.dev" }), passkeyOnly);
+    expect(done.ok).toBe(true);
+    expect(done.enrol).toMatch(/^[\w-]{43}$/);
+  });
 });
 
 describe("registerForm sign-in", () => {

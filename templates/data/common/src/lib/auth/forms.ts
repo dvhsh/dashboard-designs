@@ -28,6 +28,8 @@ export type FormState = {
   signIn?: boolean;
   /** The account exists and must confirm its email first. */
   verify?: boolean;
+  /** Passwords off: the one-time token the browser registers the first passkey with. */
+  enrol?: string;
   error?: string;
   fields?: Record<string, string>;
   values?: Record<string, string>;
@@ -68,6 +70,7 @@ const name = z.string().trim().min(1, "Enter your name.").max(100, "Use at most 
 
 const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
 const registerSchema = z.object({ name, email, password, token: z.string().optional() });
+const passkeyRegisterSchema = z.object({ name, email, token: z.string().optional() });
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Enter your password."),
   newPassword: password,
@@ -134,11 +137,13 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
   const raw = read(form);
   const values = { name: raw.name ?? "", email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  const parsed = registerSchema.safeParse(raw);
+  const withPassword = Boolean(deps.auth.options.emailAndPassword?.enabled);
+  const parsed = (withPassword ? registerSchema : passkeyRegisterSchema).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   let verify = false;
+  let enrol: string | undefined;
   try {
-    ({ verify } = await registerAccount(
+    ({ verify, enrol } = await registerAccount(
       { ...parsed.data, token: parsed.data.token || undefined },
       deps,
     ));
@@ -147,8 +152,12 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
       return { error: error.message, values };
     throw error;
   }
-  if (verify) return { ok: true, verify: true };
-  const { email: address, password: secret } = parsed.data;
+  if (verify) return { ok: true, verify: true, ...(enrol ? { enrol } : {}) };
+  if (enrol) return { ok: true, enrol };
+  const { email: address, password: secret = "" } = parsed.data as {
+    email: string;
+    password?: string;
+  };
   try {
     await deps.auth.api.signInEmail({
       body: { email: address, password: secret },
