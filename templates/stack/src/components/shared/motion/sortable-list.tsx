@@ -2,7 +2,7 @@
  * @file sortable-list.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Animated sorting and drag and drop: drag a row to reorder; neighbours slide out of the way on a layout spring. Alt+ArrowUp/Down moves the focused row, and a live region says where it went.
+ * @description Animated sorting and drag and drop: drag a row to reorder; neighbours slide out of the way on a layout spring. Move up and Move down buttons do the same with one click or tap (WCAG 2.5.7), Alt+ArrowUp/Down moves the focused row, and a live region says where it went.
  * @whererun [CLIENT]
  */
 
@@ -12,6 +12,7 @@ import { Reorder } from "motion/react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { DRAG_LIFT_SCALE, SPRING_LAYOUT } from "@/constants/motion";
 import { announce } from "@/lib/feedback/announce";
+import { Press } from "./press";
 
 /**
  * `items` with the item at `from` moved to `to`; out-of-range moves return a copy unchanged.
@@ -49,13 +50,18 @@ export const SortableList = <T,>({
   render: (item: T) => ReactNode;
 }) => {
   const [lifted, setLifted] = useState<string | null>(null);
-  const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
-    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
-    const to = index + (event.key === "ArrowUp" ? -1 : 1);
-    if (to < 0 || to >= items.length) return;
-    event.preventDefault();
+  /** Moves the row at `index` by `by` places and says where it went. */
+  const shift = (index: number, by: -1 | 1) => {
+    const to = index + by;
+    if (to < 0 || to >= items.length) return false;
     onReorder(move(items, index, to));
     announce(`Moved ${label(items[index] as T)} to position ${to + 1} of ${items.length}`);
+    return true;
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
+    if (event.target !== event.currentTarget) return;
+    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    if (shift(index, event.key === "ArrowUp" ? -1 : 1)) event.preventDefault();
   };
   return (
     <Reorder.Group axis="y" values={items} onReorder={onReorder} className="flex flex-col gap-2">
@@ -70,9 +76,29 @@ export const SortableList = <T,>({
           whileDrag={{ scale: DRAG_LIFT_SCALE, zIndex: 1 }}
           onDragStart={() => setLifted(getId(item))}
           onDragEnd={() => setLifted(null)}
-          className={`cursor-grab active:cursor-grabbing ${lifted === getId(item) ? "surface-3 rounded-3" : ""}`}
+          className={`group flex cursor-grab items-center gap-2 active:cursor-grabbing ${lifted === getId(item) ? "surface-3 rounded-3" : ""}`}
         >
-          {render(item)}
+          <div className="min-w-0 flex-1">{render(item)}</div>
+          <div className="flex gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+            <Press
+              type="button"
+              aria-label={`Move ${label(item)} up`}
+              disabled={index === 0}
+              onClick={() => shift(index, -1)}
+              className="rounded-2 min-h-5 min-w-5 border px-2 py-1 text-sm disabled:opacity-40 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
+            >
+              ↑
+            </Press>
+            <Press
+              type="button"
+              aria-label={`Move ${label(item)} down`}
+              disabled={index === items.length - 1}
+              onClick={() => shift(index, 1)}
+              className="rounded-2 min-h-5 min-w-5 border px-2 py-1 text-sm disabled:opacity-40 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
+            >
+              ↓
+            </Press>
+          </div>
         </Reorder.Item>
       ))}
     </Reorder.Group>

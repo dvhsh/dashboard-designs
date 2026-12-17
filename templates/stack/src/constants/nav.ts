@@ -30,6 +30,8 @@ export type ParentLink = { parent: string; file: string; link?: string };
 export const PARENT_LINKED: Record<string, ParentLink> = {
   // The motion gallery: off unless MOTION_GALLERY=true; the bench visits it.
   "/motion": { parent: "bench", file: "bench/lib/routes.ts", link: "/motion" },
+  // The accessibility statement: linked from the sidebar and drawer footers (and the sign-in card).
+  "/accessibility": { parent: "/overview", file: "src/components/shared/app-shell.tsx" },
   // Signed-out pages link to each other; the proxy sends every signed-out visitor to sign-in.
   "/sign-in": { parent: "/register", file: "src/app/(auth)/register/page.tsx" },
   "/register": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },

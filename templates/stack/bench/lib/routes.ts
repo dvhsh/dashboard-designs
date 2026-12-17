@@ -24,3 +24,10 @@ export const benchRoutes = (): string[] =>
   [...new Set<string>([...NAV.map((item) => item.href), ...BENCH_EXTRA])]
     .filter((href) => !(href in BENCH_SKIP))
     .sort();
+
+/**
+ * Pages the bench visits with no session cookie. Sign-in and register are left out: they read the
+ * database even signed out, which the bench does not have, so the manual pass covers them
+ * (docs/a11y/manual.md, sr-sign-in).
+ */
+export const PUBLIC_ROUTES: string[] = ["/accessibility"];
