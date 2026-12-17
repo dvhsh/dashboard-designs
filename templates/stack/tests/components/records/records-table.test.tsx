@@ -8,13 +8,15 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { UNDO_TIMEOUT_MS } from "@/constants/motion";
+import { getToasts, resetToasts } from "@/lib/feedback/toast-store";
 import { act, render } from "../../_helpers/render";
 
 const push = vi.fn();
 const replace = vi.fn();
 let search = "";
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace, prefetch: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/records",
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -165,5 +167,24 @@ describe("RecordsTable", () => {
     await wait(10);
     expect(view.container.textContent).toContain("T c");
     expect(view.container.textContent).not.toContain("T a");
+  });
+
+  test("Delete hides the row, offers Undo, then deletes on the server", async () => {
+    stubFetch();
+    const view = mount("");
+    await wait(10);
+    pending[0]?.resolve(["a", "b"]);
+    await wait(10);
+    vi.useFakeTimers();
+    const del = view.container.querySelector(
+      "button[aria-label='Delete T a']",
+    ) as HTMLButtonElement;
+    act(() => del.click());
+    expect(view.container.textContent).not.toContain("T a");
+    expect(getToasts()[0]?.message).toBe("T a deleted");
+    act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS));
+    vi.useRealTimers();
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/records/a", { method: "DELETE" });
+    act(() => resetToasts());
   });
 });

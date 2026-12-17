@@ -53,3 +53,15 @@ export const fetchRecords = async (
   if (!res.ok) throw new Error(`records failed: ${res.status}`);
   return (await res.json()) as OffsetPage<SampleRecord>;
 };
+
+/** Delete one record on the server. Throws when the answer is not ok. */
+export const deleteRecordRequest = async (id: string): Promise<void> => {
+  const res = await fetch(`/api/records/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
+};
+
+/** Restore every sample record. Throws when the answer is not ok. */
+export const resetRecordsRequest = async (): Promise<void> => {
+  const res = await fetch("/api/records/reset", { method: "POST" });
+  if (!res.ok) throw new Error(`Reset failed: ${res.status}`);
+};
