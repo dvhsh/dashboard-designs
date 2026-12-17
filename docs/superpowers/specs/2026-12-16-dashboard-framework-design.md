@@ -221,7 +221,7 @@ Each step is a release; each is verified by running it on an empty folder and ch
 
 ## Calls made after the builder check (Claude's, David can override)
 
-- **Data layer:** `src/lib/db/` holds the adapter plus a small repository interface (Mongo driver or Drizzle on Postgres). Templates for anything that persists come in both variants. The audit log goes to the DB (queryable in a settings page) and to pino.
+- **Data layer:** `src/lib/db/` holds the adapter plus a small repository interface (Mongo driver, or `pg` with jsonb document tables; see 2026-12-17-data-layer-design.md). Templates for anything that persists come in both variants. The audit log goes to the DB (queryable in a settings page) and to pino.
 - **Gates on an empty folder:** tests run against an in-memory DB (mongodb-memory-server or PGlite) and the memory cache store. The env schema has a `test` mode. CI needs no service containers.
 - **Templates and "latest":** each plugin release is verified by running it on an empty folder against the then-current versions. At run time the skill checks each API it copies against Context7 and fixes drift in place, then flags the drift for `dashboard-learn`.
 - **Reference code:** templates are ported from the local cps dash (`~/Documents/dev/cps-sh/dash`) and ANPR (`~/Documents/dev/ANPR-chrome/dashboard`) code, with `@cps/*` SDK calls removed.

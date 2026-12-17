@@ -7,3 +7,4 @@
  */
 
 process.env.APP_URL ??= "http://localhost:3000";
+process.env.DATABASE_URL ??= "postgres://test@localhost/test";

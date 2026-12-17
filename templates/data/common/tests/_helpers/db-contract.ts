@@ -1,0 +1,199 @@
+/**
+ * @file db-contract.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Behaviour every database adapter must have. Each adapter's test runs it.
+ * @whererun [SERVER]
+ */
+
+import { describe, expect, test } from "vitest";
+import type { Db } from "@/lib/db/types";
+import { defineCollection } from "@/lib/db/types";
+import { AppError } from "@/lib/errors";
+
+type Thing = {
+  id: string;
+  name: string;
+  org: string;
+  tags: string[];
+  note?: string | null;
+  code?: string | null;
+};
+
+/** A collection only the contract uses. */
+export const things = defineCollection<Thing>("contract_things", [
+  { fields: ["name"], unique: true },
+  { fields: ["org"] },
+  { fields: ["code"], unique: true },
+]);
+
+/**
+ * Run the repository contract.
+ * @param open A fresh, empty Db with `things` and the app's collections created.
+ */
+export const dbContract = (open: () => Promise<Db>): void => {
+  describe("repository contract", () => {
+    test("insert, then find by id and by field", async () => {
+      const db = await open();
+      const repo = db.repo(things);
+      const made = await repo.insert({ name: "a", org: "o1", tags: ["x"] });
+      expect(made.id).toMatch(/^[0-9a-f-]{36}$/);
+      expect(await repo.findById(made.id)).toEqual(made);
+      expect(await repo.findOne({ org: "o1" })).toEqual(made);
+      expect(await repo.findOne({ id: made.id })).toEqual(made);
+      expect(await repo.findById("missing")).toBeNull();
+      expect(await repo.findOne({ org: "none" })).toBeNull();
+    });
+
+    test("a caller-chosen id is kept", async () => {
+      const repo = (await open()).repo(things);
+      expect((await repo.insert({ id: "fixed", name: "f", org: "o", tags: [] })).id).toBe("fixed");
+      expect((await repo.findById("fixed"))?.name).toBe("f");
+    });
+
+    test("a duplicate unique field is AppError CONFLICT", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "same", org: "o", tags: [] });
+      await expect(repo.insert({ name: "same", org: "o", tags: [] })).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+      await expect(repo.insert({ name: "same", org: "o", tags: [] })).rejects.toBeInstanceOf(
+        AppError,
+      );
+    });
+
+    test("findMany pages by id in both orders and filters", async () => {
+      const repo = (await open()).repo(things);
+      for (const [i, org] of ["a", "b", "a", "a", "b"].entries())
+        await repo.insert({ id: `id${i}`, name: `n${i}`, org, tags: [] });
+      const first = await repo.findMany({ limit: 2 });
+      expect(first.items.map((t) => t.id)).toEqual(["id0", "id1"]);
+      const second = await repo.findMany({ limit: 2, after: first.next ?? undefined });
+      expect(second.items.map((t) => t.id)).toEqual(["id2", "id3"]);
+      const last = await repo.findMany({ limit: 2, after: second.next ?? undefined });
+      expect(last).toEqual({ items: [expect.objectContaining({ id: "id4" })], next: null });
+      const newest = await repo.findMany({ order: "desc", limit: 2, where: { org: "a" } });
+      expect(newest.items.map((t) => t.id)).toEqual(["id3", "id2"]);
+      const older = await repo.findMany({ order: "desc", where: { org: "a" }, after: "id2" });
+      expect(older).toEqual({ items: [expect.objectContaining({ id: "id0" })], next: null });
+    });
+
+    test("update merges top-level fields and never changes the id", async () => {
+      const repo = (await open()).repo(things);
+      const made = await repo.insert({ name: "u", org: "o", tags: ["a"] });
+      const updated = await repo.update(made.id, { tags: ["b"], id: "hijack" } as never);
+      expect(updated).toEqual({ ...made, tags: ["b"] });
+      expect(await repo.update("missing", { name: "x" })).toBeNull();
+    });
+
+    test("an update that breaks a unique index is CONFLICT", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "taken", org: "o", tags: [] });
+      const other = await repo.insert({ name: "free", org: "o", tags: [] });
+      await expect(repo.update(other.id, { name: "taken" })).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+    });
+
+    test("remove reports whether something was removed", async () => {
+      const repo = (await open()).repo(things);
+      const made = await repo.insert({ name: "r", org: "o", tags: [] });
+      expect(await repo.remove(made.id)).toBe(true);
+      expect(await repo.remove(made.id)).toBe(false);
+    });
+
+    test("a transaction commits together, and rolls back on a throw", async () => {
+      const db = await open();
+      const result = await db.transaction(async (tx) => {
+        await tx.repo(things).insert({ id: "t1", name: "t1", org: "o", tags: [] });
+        return tx.transaction(async (inner) =>
+          inner.repo(things).insert({ id: "t2", name: "t2", org: "o", tags: [] }),
+        );
+      });
+      expect(result.id).toBe("t2");
+      expect(await db.repo(things).findById("t1")).not.toBeNull();
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.repo(things).insert({ id: "t3", name: "t3", org: "o", tags: [] });
+          throw new Error("abort");
+        }),
+      ).rejects.toThrow("abort");
+      expect(await db.repo(things).findById("t3")).toBeNull();
+    });
+
+    test("where and ids from untrusted input cannot inject operators", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "secret", org: "o", tags: [] });
+      const bad = [
+        () => repo.findOne({ name: { $ne: null } } as never),
+        () => repo.findOne({ $where: "1" } as never),
+        () => repo.findOne({ "a.b": "x" } as never),
+        () => repo.findOne({ tags: ["a"] } as never),
+        () => repo.findById({ $gt: "" } as never),
+        () => repo.update({ $gt: "" } as never, { name: "x" }),
+        () => repo.remove({ $gt: "" } as never),
+        () => repo.insert({ name: "x", org: "o", tags: [], _id: "evil" } as never),
+        () => repo.insert({ name: "x", org: "o", tags: [], $set: 1 } as never),
+      ];
+      for (const run of bad) await expect(run()).rejects.toMatchObject({ code: "VALIDATION" });
+    });
+
+    test("undefined in where or patch is ignored; an empty patch changes nothing", async () => {
+      const repo = (await open()).repo(things);
+      const made = await repo.insert({ name: "w", org: "o", tags: [] });
+      expect(await repo.findOne({ org: "o", name: undefined })).toEqual(made);
+      expect(await repo.update(made.id, {})).toEqual(made);
+      expect(await repo.update(made.id, { name: undefined, org: "p" })).toEqual({
+        ...made,
+        org: "p",
+      });
+    });
+
+    test("null in where matches a null or missing field", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ id: "n1", name: "n1", org: "o", tags: [], note: null });
+      await repo.insert({ id: "n2", name: "n2", org: "o", tags: [] });
+      await repo.insert({ id: "n3", name: "n3", org: "o", tags: [], note: "x" });
+      const found = await repo.findMany({ where: { note: null } });
+      expect(found.items.map((t) => t.id)).toEqual(["n1", "n2"]);
+    });
+
+    test("a unique index allows many documents without the field", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "m1", org: "o", tags: [] });
+      await repo.insert({ name: "m2", org: "o", tags: [] });
+      await repo.insert({ name: "m5", org: "o", tags: [], code: null });
+      await repo.insert({ name: "m6", org: "o", tags: [], code: null });
+      await repo.insert({ name: "m3", org: "o", tags: [], code: "c" });
+      await expect(
+        repo.insert({ name: "m4", org: "o", tags: [], code: "c" }),
+      ).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+    });
+
+    test("caller-chosen ids page in byte order", async () => {
+      const repo = (await open()).repo(things);
+      for (const id of ["b", "B", "a", "_"])
+        await repo.insert({ id, name: id, org: "o", tags: [] });
+      expect((await repo.findMany()).items.map((t) => t.id)).toEqual(["B", "_", "a", "b"]);
+      expect((await repo.findMany({ after: "_" })).items.map((t) => t.id)).toEqual(["a", "b"]);
+    });
+
+    test("a CONFLICT inside a transaction rolls the whole transaction back", async () => {
+      const db = await open();
+      await db.repo(things).insert({ name: "dup", org: "o", tags: [] });
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.repo(things).insert({ id: "c1", name: "c1", org: "o", tags: [] });
+          await tx.repo(things).insert({ name: "dup", org: "o", tags: [] });
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await db.repo(things).findById("c1")).toBeNull();
+    });
+
+    test("ping answers", async () => {
+      await expect((await open()).ping()).resolves.toBeUndefined();
+    });
+  });
+};
