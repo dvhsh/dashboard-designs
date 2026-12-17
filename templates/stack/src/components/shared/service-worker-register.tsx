@@ -10,11 +10,11 @@
 import { useEffect } from "react";
 
 /** Renders nothing. */
-export const ServiceWorkerRegister = (): null => {
+const ServiceWorkerRegister = (): null => {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     const register = () => {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined); // The app works without it; only install and offline are lost.
     };
     if (document.readyState === "complete") return register();
     window.addEventListener("load", register, { once: true });
@@ -22,3 +22,5 @@ export const ServiceWorkerRegister = (): null => {
   }, []);
   return null;
 };
+
+export default ServiceWorkerRegister;
