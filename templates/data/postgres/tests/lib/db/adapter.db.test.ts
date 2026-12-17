@@ -118,6 +118,15 @@ describe("auth database", () => {
     expect(authDatabase("postgres://u@localhost/app")).toHaveProperty("connect");
   });
 
+  test("migrateAuth reports a first failure at warn, then retries once", async () => {
+    const first = new Error("relation already exists");
+    const migrate = vi.fn().mockRejectedValueOnce(first).mockResolvedValueOnce(undefined);
+    const report = vi.fn();
+    await migrateAuth({}, { migrate, report });
+    expect(migrate).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenCalledWith("warn", first, { kind: "authMigration" });
+  });
+
   test("migrateAuth creates better-auth's tables, and running it again is harmless", async () => {
     const auth = createAuth({
       database: pglitePool(new PGlite()) as never,

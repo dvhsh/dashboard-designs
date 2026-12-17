@@ -2,7 +2,7 @@
  * @file vitest.config.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Vitest projects: node for logic, jsdom for components. Tests live in tests/.
+ * @description Vitest projects: unit (node), components (jsdom) and integration (*.db.test.ts, a real database). Tests live in tests/.
  * @whererun [SERVER]
  */
 
@@ -15,6 +15,8 @@ export default defineConfig({
   resolve: { alias: { "@": src } },
   test: {
     setupFiles: ["tests/_helpers/setup.ts"],
+    // A timezone west of UTC, so date bugs that hide in UTC show up.
+    env: { TZ: "America/Los_Angeles" },
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/utils/**"],
@@ -24,18 +26,29 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: "node",
+          name: "unit",
           environment: "node",
           include: ["tests/**/*.test.ts"],
-          exclude: ["tests/components/**", "tests/fixtures/**"],
+          exclude: ["tests/components/**", "tests/fixtures/**", "tests/**/*.db.test.ts"],
         },
       },
       {
         extends: true,
         test: {
-          name: "dom",
+          name: "components",
           environment: "jsdom",
           include: ["tests/components/**/*.test.tsx"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          environment: "node",
+          include: ["tests/**/*.db.test.ts"],
+          // One database server for the whole run; the first start may download it.
+          globalSetup: ["tests/_helpers/global-setup.ts"],
+          hookTimeout: 120_000,
         },
       },
     ],

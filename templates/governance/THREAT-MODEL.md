@@ -1,4 +1,5 @@
 # Threat model: {{name}}
+
 <!-- threat-model-format: 1 -->
 
 Written {{created}} from the dashboard-designs base. Update it in the same change as any new route, role, secret, integration or public path. A reviewer checks each change against the invariants below.
@@ -46,19 +47,22 @@ Written {{created}} from the dashboard-designs base. Update it in the same chang
 ## Surfaces
 
 ### S1 Proxy and headers
+
 - paths: `src/proxy.ts`, `src/lib/auth/public-paths.ts`, `src/constants/security-headers.ts`, `next.config.ts`
 - reached by: P1-P4
 - invariants:
-  - I1 A page outside `PUBLIC_PATHS` without a session cookie redirects to `/sign-in`, and `next` is always a same-origin path (`safeNext`).
+  - I1 A page outside `PUBLIC_PATHS` without a session cookie redirects to `/sign-in`, and `next` is always a same-origin path (`safeNext`). The proxy is a convenience, not the gate: its matcher skips static-looking paths (`.png`, `.txt` and so on), so pages and routes check the session themselves (I3, I4).
   - I2 Every response, the proxy's redirects included, carries the security headers.
 
 ### S2 Pages and server actions
+
 - paths: `src/app/**/page.tsx`, `src/lib/action.ts`
 - reached by: P2, P3
 - invariants:
-  - I3 Every page that reads data calls `requirePageUser` first; every action runs through `action()` with a permission.
+  - I3 Every page that reads data calls `requirePageUser` first. Every action runs through `action()`: it needs a signed-in user (never an API key) and the permission it names; `permission: null` means any signed-in user and must be a deliberate choice.
 
 ### S3 API routes
+
 - paths: `src/app/api/**/route.ts`, `src/lib/http/define-route.ts`
 - reached by: P1-P4
 - invariants:
@@ -67,6 +71,7 @@ Written {{created}} from the dashboard-designs base. Update it in the same chang
   - I6 `/api/metrics` needs an API key with `metrics:read`.
 
 ### S4 Auth
+
 - paths: `src/lib/auth/`, `src/app/api/auth/[...all]/route.ts`
 - reached by: P1-P4
 - invariants:
@@ -74,12 +79,14 @@ Written {{created}} from the dashboard-designs base. Update it in the same chang
   - I8 API keys carry their own permissions and never inherit their creator's role.
 
 ### S5 Cron and service routes
+
 - paths: routes using the bearer guard
 - reached by: P5's scheduler
 - invariants:
   - I9 They compare `CRON_SECRET` in constant time and answer 503 when it is unset.
 
 ### S6 Service worker
+
 - paths: `src/app/sw.js/route.ts`, `src/lib/pwa/service-worker.ts`
 - reached by: every browser
 - invariants:

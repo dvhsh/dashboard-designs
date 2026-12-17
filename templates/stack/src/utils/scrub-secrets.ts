@@ -2,7 +2,7 @@
  * @file scrub-secrets.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Masks credentials in free text: auth scheme values, secret JSON fields and secret query or form parameters.
+ * @description Masks credentials in free text: auth scheme values, secret JSON fields, secret parameters and email addresses.
  * @whererun [SHARED]
  */
 
@@ -26,6 +26,11 @@ const PARAM = new RegExp(
   "gi",
 );
 
+/** `name=value` mid-line (stack traces, logs): only the strict names, after a space or `,;(`. */
+const INLINE = new RegExp(`([\\s,;(])((?:${FIELDS})=)[^\\s&#,;)"']+`, "gi");
+/** An email address: browser text and error messages can carry them. */
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
 /**
  * `text` with credentials, secret JSON values and secret parameters masked. Names are kept.
  * @param text Any log or error text.
@@ -34,7 +39,9 @@ export const scrubSecrets = (text: string): string =>
   text
     .replace(AUTH_SCHEME, `$1 ${REDACT_CENSOR}`)
     .replace(JSON_FIELD, `$1"${REDACT_CENSOR}"`)
-    .replace(PARAM, `$1$2${REDACT_CENSOR}`);
+    .replace(PARAM, `$1$2${REDACT_CENSOR}`)
+    .replace(INLINE, `$1$2${REDACT_CENSOR}`)
+    .replace(EMAIL, REDACT_CENSOR);
 
 /**
  * A path or URL without its query string and fragment.
