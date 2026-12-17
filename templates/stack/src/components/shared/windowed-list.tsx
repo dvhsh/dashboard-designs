@@ -22,7 +22,7 @@ export type ListProps<T> = {
   renderItem: (item: T) => ReactNode;
   /** Accessible name of the list. */
   label: string;
-  /** Classes for the scroll box, e.g. its height; `max-h-screen` when absent. */
+  /** Classes for the scroll box, e.g. its height; `max-h-dvh` when absent. */
   className?: string;
 };
 

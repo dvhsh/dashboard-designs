@@ -72,7 +72,7 @@ const archive = useMutation({
 
 ## 4. Virtualize long lists
 
-Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualList>`: at or below the limit it renders every row; above it, only the rows in view plus 8 each way. Rows are measured, so they may vary in height; give the scroll box a height through `className`, which replaces the default `max-h-screen`. Animated lists (`MotionRows`) already stop animating layout past the same limit. No check: a static check cannot know how long a list gets.
+Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualList>`: at or below the limit it renders every row; above it, only the rows in view plus 8 each way. Rows are measured, so they may vary in height; give the scroll box a height through `className`, which replaces the default `max-h-dvh`. Animated lists (`MotionRows`) already stop animating layout past the same limit. No check: a static check cannot know how long a list gets.
 
 ## 5. Images: modern formats at the right size, blur placeholders
 

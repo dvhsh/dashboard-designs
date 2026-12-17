@@ -102,7 +102,7 @@ export const CommandPalette = () => {
           Search failed. Try again.
         </p>
       )}
-      <Command.List className="max-h-screen overflow-y-auto py-2">
+      <Command.List className="max-h-dvh overflow-y-auto py-2">
         {/* cmdk counts only items its own filter scored; server results are already matched. */}
         {groups.length === 0 && (
           <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No results</Command.Empty>
