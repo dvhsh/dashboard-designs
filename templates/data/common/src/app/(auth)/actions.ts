@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import {
   type FormState,
   forgotPasswordForm,
+  lostPasskeyForm,
   registerForm,
   resetPasswordForm,
   signInForm,
@@ -29,6 +30,8 @@ export const signInAction = async (_: FormState, form: FormData): Promise<FormSt
 /** Make the account, sign in, go to the overview. */
 export const registerAction = async (_: FormState, form: FormData): Promise<FormState> => {
   const state = await registerForm(form, await formDeps());
+  // Passwords off: the form stays to run the passkey ceremony with the enrol token.
+  if (state.enrol) return state;
   if (state.verify) redirect("/sign-in?notice=verify");
   if (state.signIn) redirect("/sign-in");
   if (state.ok) redirect("/overview");
@@ -45,3 +48,7 @@ export const resetPasswordAction = async (_: FormState, form: FormData): Promise
   if (state.ok) redirect("/sign-in?notice=reset");
   return state;
 };
+
+/** Ask for a link to add a passkey; the answer is the same for every email. */
+export const lostPasskeyAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  lostPasskeyForm(form, await formDeps());

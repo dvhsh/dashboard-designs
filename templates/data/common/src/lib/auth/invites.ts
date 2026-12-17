@@ -10,6 +10,7 @@
 import { INVITE_TOKEN_BYTES, INVITE_TTL_MS, OPEN_SIGNUP } from "@/constants/auth";
 import type { Actor } from "@/lib/auth/actor";
 import type { Auth } from "@/lib/auth/auth";
+import { issueEnrolment } from "@/lib/auth/passkeys";
 import { can, ROLES } from "@/lib/auth/permissions";
 import { recordAudit } from "@/lib/db/collections/audit-log";
 import { type Invite, inviteClaims, invites } from "@/lib/db/collections/invites";
@@ -164,8 +165,8 @@ export const signupMode = async ({
   return openSignup ? "open" : "invite";
 };
 
-/** What a person types to make an account. */
-export type Registration = { name: string; email: string; password: string; token?: string };
+/** What a person types to make an account. No password when SIGN_IN.password is off. */
+export type Registration = { name: string; email: string; password?: string; token?: string };
 
 const claim = async (db: Db, key: string, now: Date): Promise<string | null> => {
   try {
@@ -180,18 +181,22 @@ const claim = async (db: Db, key: string, now: Date): Promise<string | null> => 
 const verifying = (auth: Auth): boolean =>
   Boolean(auth.options.emailAndPassword?.requireEmailVerification);
 
+/** False when SIGN_IN.password is off: accounts are made without one and enrol a passkey. */
+const passwords = (auth: Auth): boolean => Boolean(auth.options.emailAndPassword?.enabled);
+
 const createAccount = async (
   auth: Auth,
   { name, email, password }: Registration,
   role: string,
   verified = false,
 ): Promise<string> => {
+  if (passwords(auth) && !password) throw new AppError("VALIDATION", "Enter a password.");
   try {
     const made = await auth.api.createUser({
       body: {
         name,
         email: email.trim().toLowerCase(),
-        password,
+        ...(passwords(auth) ? { password } : {}),
         role: role as "user",
         ...(verified ? { data: { emailVerified: true } } : {}),
       },
@@ -204,23 +209,28 @@ const createAccount = async (
   }
 };
 
-/** A new account, and whether it must confirm its email before signing in. */
-export type Registered = { userId: string; role: string; verify: boolean };
+/**
+ * A new account, and whether it must confirm its email before signing in. `enrol` (passwords
+ * off) is a one-time token the browser registers the account's first passkey with.
+ */
+export type Registered = { userId: string; role: string; verify: boolean; enrol?: string };
 
 /**
  * With verification on, mail a link to a new account. The first admin is created confirmed
  * (one write, see createAccount), so it never needs a link.
  */
 const afterCreate = async (
-  auth: Auth,
+  { auth, db }: { auth: Auth; db: Db },
   { userId, role, email }: { userId: string; role: string; email: string },
   trusted: boolean,
 ): Promise<Registered> => {
-  if (!verifying(auth) || trusted) return { userId, role, verify: false };
+  const enrol = passwords(auth) ? undefined : await issueEnrolment(userId, "signup", { db, auth });
+  const made = { userId, role, ...(enrol ? { enrol } : {}) };
+  if (!verifying(auth) || trusted) return { ...made, verify: false };
   await auth.api.sendVerificationEmail({
     body: { email: email.trim().toLowerCase(), callbackURL: "/overview" },
   });
-  return { userId, role, verify: true };
+  return { ...made, verify: true };
 };
 
 /**
@@ -260,7 +270,7 @@ export const registerAccount = async (
       targetId: invite.id,
       after: { role: invite.role },
     });
-    return afterCreate(auth, { userId, role: invite.role, email: input.email }, false);
+    return afterCreate({ auth, db }, { userId, role: invite.role, email: input.email }, false);
   }
   if ((await userCount(auth)) === 0) {
     const claimId = await claim(db, BOOTSTRAP, at);
@@ -272,10 +282,10 @@ export const registerAccount = async (
         await db.repo(inviteClaims).remove(claimId);
         throw error;
       }
-      return afterCreate(auth, { userId, role: "admin", email: input.email }, true);
+      return afterCreate({ auth, db }, { userId, role: "admin", email: input.email }, true);
     }
   }
   if (!openSignup) throw new AppError("FORBIDDEN", CLOSED);
   const userId = await createAccount(auth, input, "user");
-  return afterCreate(auth, { userId, role: "user", email: input.email }, false);
+  return afterCreate({ auth, db }, { userId, role: "user", email: input.email }, false);
 };

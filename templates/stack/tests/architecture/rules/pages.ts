@@ -20,6 +20,8 @@ const ROUTES = [
   "/invite",
   "/forgot-password",
   "/reset-password",
+  "/lost-passkey",
+  "/add-passkey",
   "/settings",
   "/settings/security",
 ];

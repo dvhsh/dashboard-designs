@@ -1,6 +1,6 @@
 ---
 name: dashboard-pages
-description: Use when adding, changing or reviewing the pages every dashboard-designs app ships - sign-in, register, invite links, the 404 page, the error pages, settings, security (password, devices, API keys) - or when sign-up should open or close, the first admin cannot get in, an invite link fails, a user is sent to a /sign-in that 404s, or default-pages fails. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish and dashboard-email. Triggers on "sign in", "login page", "register", "sign up", "invite", "invite link", "first user", "admin account", "404", "not found page", "500", "error page", "settings page", "security page", "change password", "sessions", "devices", "API keys page".
+description: Use when adding, changing or reviewing the pages every dashboard-designs app ships - sign-in, register, invite links, the 404 page, the error pages, settings, security (password, devices, API keys) - or when sign-up should open or close, the first admin cannot get in, an invite link fails, a user is sent to a /sign-in that 404s, or default-pages fails. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish, dashboard-email and dashboard-auth-methods. Triggers on "sign in", "login page", "register", "sign up", "invite", "invite link", "first user", "admin account", "404", "not found page", "500", "error page", "settings page", "security page", "change password", "sessions", "devices", "API keys page".
 ---
 
 # Dashboard default pages
@@ -65,6 +65,7 @@ An admin opens Settings, picks a role and, optionally, the one email that may us
 - When the account is made but signing in fails, register sends the user to `/sign-in` instead of an error page (a resubmit would say the email exists).
 - Register says when an email already has an account. That is only reachable with an invite, on first run or with `OPEN_SIGNUP`; with open sign-up it tells anyone which emails exist, as every open sign-up form does.
 - The forms are server actions with `useActionState`: they work before JavaScript loads. Errors sit under their field (`aria-describedby`, `aria-invalid`); a form-level error is an alert.
+- Which sign-in methods the pages offer (passwords, passkeys, passkey-only) comes from `SIGN_IN`: see `dashboard-auth-methods`.
 - Forgot and reset password, the password-changed notice and email verification (off by default) send mail: see `dashboard-email`. With `MAIL_DISABLED`, an admin resets a password with better-auth's admin `setUserPassword`.
 
 ## 4. Settings and security

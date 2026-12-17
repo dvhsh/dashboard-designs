@@ -1,6 +1,6 @@
 ---
 name: dashboard-commands
-description: Use when adding or reviewing keyboard shortcuts, the command palette, page actions or record search in a dashboard-designs app - anything a user should reach from the keyboard - or when a shortcut fires while typing, two shortcuts collide, or a page has actions the palette cannot find. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-polish, dashboard-pages and dashboard-email. Triggers on "command palette", "cmd k", "⌘K", "ctrl k", "cmdk", "keyboard shortcut", "keybind", "hotkey", "shortcut sheet", "jump to", "quick search", "keydown".
+description: Use when adding or reviewing keyboard shortcuts, the command palette, page actions or record search in a dashboard-designs app - anything a user should reach from the keyboard - or when a shortcut fires while typing, two shortcuts collide, or a page has actions the palette cannot find. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-polish, dashboard-pages, dashboard-email and dashboard-auth-methods. Triggers on "command palette", "cmd k", "⌘K", "ctrl k", "cmdk", "keyboard shortcut", "keybind", "hotkey", "shortcut sheet", "jump to", "quick search", "keydown".
 ---
 
 # Dashboard commands

@@ -20,6 +20,8 @@ const ALL = {
   "src/app/(auth)/invite/page.tsx": page,
   "src/app/(auth)/forgot-password/page.tsx": page,
   "src/app/(auth)/reset-password/page.tsx": page,
+  "src/app/(auth)/lost-passkey/page.tsx": page,
+  "src/app/(auth)/add-passkey/page.tsx": page,
   "src/app/(dashboard)/settings/page.tsx": page,
   "src/app/(dashboard)/settings/security/page.tsx": page,
 };

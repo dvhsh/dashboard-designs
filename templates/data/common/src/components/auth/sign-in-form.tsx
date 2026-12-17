@@ -13,6 +13,7 @@ import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Input } from "@/components/ui/input";
+import { SIGN_IN } from "@/constants/auth";
 
 /** The sign-in form. `next` is where to go after; the server checks it is same-site. */
 export const SignInForm = ({ next }: { next: string }) => {
@@ -24,7 +25,7 @@ export const SignInForm = ({ next }: { next: string }) => {
         name="email"
         label="Email"
         type="email"
-        autoComplete="email"
+        autoComplete={SIGN_IN.passkey ? "username webauthn" : "email"}
         required
         defaultValue={state.values?.email}
         error={state.fields?.email}

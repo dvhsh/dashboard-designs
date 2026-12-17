@@ -14,6 +14,9 @@ export const PUBLIC_PATHS: readonly string[] = [
   // Password reset: the visitor cannot sign in.
   "/forgot-password",
   "/reset-password",
+  // Passkey recovery: the visitor lost their way in.
+  "/lost-passkey",
+  "/add-passkey",
   // Invite links: the visitor has no account yet.
   "/invite",
   // defineRoute authenticates every route itself, and API-key callers send no cookie.

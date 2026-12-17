@@ -12,8 +12,21 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const migrateAuth = vi.fn(async () => {});
 vi.mock("@/lib/db/adapter", () => ({
   authDatabase: () =>
-    memoryAdapter({ user: [], session: [], account: [], verification: [], apikey: [] }),
+    memoryAdapter({
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+      apikey: [],
+      passkey: [],
+    }),
   migrateAuth: (...args: unknown[]) => migrateAuth(...(args as [])),
+}));
+
+// Password sign-in end to end, whatever SIGN_IN this app ships with.
+vi.mock("@/constants/auth", async (real) => ({
+  ...(await real<typeof import("@/constants/auth")>()),
+  SIGN_IN: { password: true, passkey: true },
 }));
 
 const { authRoute, getAuth } = await import("@/lib/auth/auth");
