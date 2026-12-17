@@ -40,6 +40,17 @@ describe("ChartFigure", () => {
     r.unmount();
   });
 
+  test("more than six series fails on the server render, not later in the browser", () => {
+    const series = ["a", "b", "c", "d", "e", "f", "g"];
+    expect(() =>
+      render(
+        <ChartFigure title="Too many" spec={{ ...spec, series }} height={100}>
+          <p>drawing</p>
+        </ChartFigure>,
+      ),
+    ).toThrow(/6/);
+  });
+
   test("empty data shows a message instead of the drawing", () => {
     const r = render(
       <ChartFigure title="Traffic" spec={{ ...spec, data: [] }} height={100}>

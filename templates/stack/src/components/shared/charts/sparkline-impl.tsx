@@ -19,7 +19,10 @@ export const SparklineImpl = ({ data, height }: SparklineImplProps) => {
   const reduced = useReducedMotionPref();
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data.map((v, i) => ({ i, v }))} accessibilityLayer={false}>
+      <LineChart
+        data={data.map((v, i) => ({ i, v: Number.isFinite(v) ? v : null }))}
+        accessibilityLayer={false}
+      >
         <Line
           dataKey="v"
           stroke="var(--color-chart-1)"

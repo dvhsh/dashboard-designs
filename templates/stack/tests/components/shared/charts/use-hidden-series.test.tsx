@@ -41,6 +41,12 @@ describe("useHiddenSeries with ChartLegend", () => {
     click(r.container, "Visits");
     click(r.container, "Signups");
     expect(pressed(r.container)).toEqual(["false", "true"]);
+    const last = [...r.container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Signups",
+    );
+    expect(last?.getAttribute("aria-disabled")).toBe("true");
+    click(r.container, "Visits");
+    expect(last?.getAttribute("aria-disabled")).toBeNull();
     r.unmount();
   });
 

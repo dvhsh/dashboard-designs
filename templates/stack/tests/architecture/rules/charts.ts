@@ -11,11 +11,31 @@ import { read, stripComments, type Violation } from "./files";
 
 const CHARTS_DIR = "src/components/shared/charts/";
 
-/** `from "recharts"`, `import("recharts")`, `require("recharts")`. */
-const RECHARTS = /(?:from\s*|import\s*\(\s*|require\s*\(\s*)["']recharts(?:\/[\w-]+)*["']/;
+/** `from "recharts"`, `import "recharts"`, `import("recharts")`, `require("recharts")`. */
+const RECHARTS = /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']recharts(?:\/[\w-]+)*["']/;
 
-/** A static value import of an `-impl` module (`import type` is erased, so it is fine). */
-const STATIC_IMPL = /^\s*import\s+(?!type\b)[^;]*?\bfrom\s*["'][^"']*-impl["']/m;
+/** Every static `import … from` and `export … from`: the clause and the module it names. */
+const STATIC = /^\s*(?:import|export)\s+([^;]*?)\bfrom\s*["']([^"']+)["']/gm;
+
+const IMPL_MODULE = /-impl(?:\.tsx?)?$/;
+
+/** `type X`, `{ type A, type B }`: erased at build, so it loads nothing. */
+const typeOnly = (clause: string) =>
+  /^type\b/.test(clause.trim()) ||
+  (/^\{[^}]*\}$/.test(clause.trim()) &&
+    clause
+      .trim()
+      .slice(1, -1)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .every((s) => s.startsWith("type ")));
+
+/** Whether `specifier`, imported from `file`, is a chart `-impl` module. */
+const chartImpl = (file: string, specifier: string) =>
+  IMPL_MODULE.test(specifier) &&
+  (specifier.includes("components/shared/charts/") ||
+    (file.startsWith(CHARTS_DIR) && specifier.startsWith("./")));
 
 const isImpl = (file: string) => file.startsWith(CHARTS_DIR) && file.endsWith("-impl.tsx");
 
@@ -38,13 +58,16 @@ export const checkChartImports = (root: string): Violation[] =>
   );
 
 /**
- * An `-impl` module is loaded with `next/dynamic` (or statically by another chart `-impl`), so
+ * A chart `-impl` module (under shared/charts) is loaded with `next/dynamic` (or statically by another chart `-impl`), so
  * recharts never lands in a route's first-load JS.
  * @param root Project root.
  */
 export const checkChartLazy = (root: string): Violation[] =>
   code(root).flatMap((file) =>
-    !isImpl(file) && STATIC_IMPL.test(stripComments(read(root, file)))
+    !isImpl(file) &&
+    [...stripComments(read(root, file)).matchAll(STATIC)].some(
+      (m) => !typeOnly(m[1] as string) && chartImpl(file, m[2] as string),
+    )
       ? [
           violation(
             "chart-lazy",
