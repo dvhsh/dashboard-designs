@@ -29,6 +29,10 @@ const fields = {
   TRUST_REQUEST_ID: z.stringbool().default(false),
   /** Where file storage keeps files on Coolify (mount a volume). Unused on Cloudflare (R2). */
   STORAGE_DIR: z.string().min(1).default("./storage"),
+  /** Cloudflare account id, for reading Analytics Engine on /admin/metrics. Cloudflare only. */
+  CF_ACCOUNT_ID: z.string().min(1).optional(),
+  /** API token with Account Analytics Read only. A secret: `wrangler secret put`. Cloudflare only. */
+  CF_ANALYTICS_TOKEN: z.string().min(1).optional(),
   /** Lowest level written: fatal, error, warn, info, debug, trace or silent. */
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 };
