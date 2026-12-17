@@ -26,9 +26,10 @@ const initials = (name: string): string =>
 
 /**
  * Overlapping avatars that fan out.
+ * @param props.label Name of the group, e.g. "Reviewers".
  * @param props.people Who to show, in order.
  */
-export const AvatarGroup = ({ people }: { people: AvatarPerson[] }) => {
+export const AvatarGroup = ({ label, people }: { label: string; people: AvatarPerson[] }) => {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const open = hover || focus;
@@ -36,7 +37,7 @@ export const AvatarGroup = ({ people }: { people: AvatarPerson[] }) => {
     <ul
       data-avatar-group=""
       data-open={String(open)}
-      aria-label="People"
+      aria-label={label}
       className={`flex ${open ? "gap-1" : "-space-x-2"}`}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -52,10 +53,10 @@ export const AvatarGroup = ({ people }: { people: AvatarPerson[] }) => {
           transition={SPRING_LAYOUT}
           data-avatar=""
           tabIndex={0}
-          aria-label={person.name}
           title={person.name}
           className="bg-secondary text-secondary-fg ring-surface-0 grid size-5 place-items-center overflow-hidden rounded-full text-xs font-medium ring-2"
         >
+          <span className="sr-only">{person.name}</span>
           {person.src ? (
             <Img
               src={person.src}

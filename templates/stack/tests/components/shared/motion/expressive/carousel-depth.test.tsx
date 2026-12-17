@@ -34,4 +34,24 @@ describe("CarouselDepth", () => {
     key(region, "ArrowRight");
     expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
   });
+
+  test("only the current slide is reachable", () => {
+    stubMedia();
+    const view = render(
+      <CarouselDepth
+        label="Plans"
+        items={["A", "B", "C"].map((s) => (
+          <a key={s} href={`#${s}`}>
+            {s}
+          </a>
+        ))}
+        index={1}
+        onIndexChange={() => {}}
+      />,
+    );
+    const slides = [
+      ...view.container.querySelectorAll<HTMLElement>('[aria-roledescription="slide"]'),
+    ];
+    expect(slides.map((s) => s.hasAttribute("inert"))).toEqual([true, false, true]);
+  });
 });

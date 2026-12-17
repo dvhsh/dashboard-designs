@@ -51,4 +51,21 @@ describe("SearchExpand", () => {
     act(() => button.click());
     expect(button.getAttribute("aria-expanded")).toBe("true");
   });
+
+  test("tabbing away from an empty field lets focus go on", () => {
+    const { button } = setup();
+    const next = document.createElement("button");
+    document.body.append(next);
+    act(() => button.click());
+    act(() => next.focus());
+    expect(document.activeElement).toBe(next);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("reduced motion: the field does not grow", () => {
+    stubMedia(["(prefers-reduced-motion: reduce)"]);
+    render(<SearchExpand label="Find" value="" onChange={() => {}} />);
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Find"]')?.click());
+    expect(field()?.style.transform ?? "").not.toMatch(/scale/);
+  });
 });

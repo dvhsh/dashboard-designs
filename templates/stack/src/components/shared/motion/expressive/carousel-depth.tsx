@@ -4,7 +4,7 @@
  * @created {{created}}
  * @description Carousel with depth (expressive): the active slide sits forward, its
  *   neighbours shrink and dim behind it, and slides travel on an arc with ease-in-out.
- *   Arrow keys move; the slides are a labelled carousel for screen readers.
+ *   Arrow keys move; only the current slide is reachable (the rest are inert).
  * @whererun [CLIENT]
  */
 
@@ -57,7 +57,7 @@ export const CarouselDepth = ({
             key={i}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${items.length}`}
-            aria-hidden={offset !== 0}
+            inert={offset !== 0}
             className="surface-2 frame col-start-1 row-start-1 w-full max-w-sm"
             style={{ zIndex: items.length - Math.abs(offset) }}
             initial={false}

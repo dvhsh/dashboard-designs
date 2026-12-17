@@ -20,4 +20,12 @@ describe("TextSwap", () => {
     const shown = view.container.querySelectorAll('[aria-hidden="true"]');
     for (const node of shown) expect(node.closest("[data-current]")).toBeNull();
   });
+
+  test("reduced motion: the new text does not travel", () => {
+    stubMedia(["(prefers-reduced-motion: reduce)"]);
+    const view = render(<TextSwap text="Save" />);
+    view.rerender(<TextSwap text="Saved" />);
+    const shown = [...view.container.querySelectorAll<HTMLElement>('[aria-hidden="true"]')];
+    for (const node of shown) expect(node.style.transform).not.toMatch(/translate/);
+  });
 });
