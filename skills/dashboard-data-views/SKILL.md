@@ -31,7 +31,9 @@ const query = parseListQuery(params, { sorts: ["createdAt", "title", "amount"], 
 
 - Bad values fall back to defaults: `?page=-1` is page 1, `?size=7` is 25, an unknown sort is the default sort. A stale or hand-edited link always opens a working page; the route never errors on params.
 - Any filter, sort or size change deletes the page position: `set("sort", id, { reset: PAGE_PARAMS })`. Changing a filter never lands on page 7 of 2.
-- A search box writes with `mode: "replace"` after `SEARCH_DEBOUNCE_MS`, so typing adds no history entries. Page, sort and filter changes `push`, so Back undoes them.
+- A search box writes after `SEARCH_DEBOUNCE_MS`. A new search pushes one history entry; refining it replaces that entry, so Back returns to the view before the search, not to each keystroke. Page, sort and filter changes `push`, so Back undoes them.
+- The box follows the URL: Back, Forward and Clear filters change `q` from outside, and the box adopts the new value without writing (`RecordsTable` keeps a ref of the last value it wrote or adopted).
+- A page past the end comes back clamped; the list replaces `?page=` with the page the server returned, so the URL and the cache key agree.
 - Lists scroll in place: pass `scroll: false` for writes that should not jump to the top.
 - Building `?…` by hand for `router.push`/`replace`, or navigating with `new URLSearchParams(` outside `use-url-params.ts` and `src/lib/data-views/`, fails `url-writes`.
 
@@ -54,7 +56,7 @@ Pagers warm the page under the pointer: `OffsetPager` takes `queryFor(page)` and
 | **Offset** (`?page=`) | the default; a total is cheap; users jump to page n | `OffsetPage { rows, total, page, size }`, `OffsetPager` |
 | **Cursor** (`?cursor=`/`?before=`) | large or append-heavy tables, feeds, logs; no total needed; deep pages must stay fast | `CursorPage { rows, nextCursor, prevCursor }`, `CursorPager` |
 
-A page past the end is clamped to the last page. Keyset order is the sort value then the id, in the same direction, so ties never skip or repeat a row. A bad cursor reads the first page.
+A page past the end is clamped to the last page. Keyset order is the sort value then the id, in the same direction, so ties never skip or repeat a row. A bad cursor reads the first page, and so does a cursor whose value has the wrong type for the sort (a string against a number column): check the type per sort key before it reaches a query parameter.
 
 ### Query shapes
 
@@ -90,12 +92,12 @@ const COLUMNS: Column<Invoice>[] = [
   { id: "amount", header: "Amount", cell: (r) => money.format(r.amount), numeric: true, sortable: true },
 ];
 
-<DataTable columns={COLUMNS} rows={data.rows} getRowKey={(r) => r.id} caption="Invoices"
+<DataTable sort={query.sort} dir={query.dir} columns={COLUMNS} rows={data.rows} getRowKey={(r) => r.id} caption="Invoices"
   empty="No invoices yet" filterKeys={["q", "status"]} busy={isPlaceholderData} />
 ```
 
 - `numeric` sets `tabular-nums` and end alignment: every number, amount, count and date column that is compared down the page.
-- `sortable` headers are buttons that write `sort`/`dir` and set `aria-sort`.
+- `sortable` headers are buttons that write `sort`/`dir` and set `aria-sort`. Pass `sort` and `dir` from the parsed query, so the default sort shows as active and an invalid `?sort=` shows what the server actually sorted by.
 - `caption` names the table for screen readers.
 - On phones each row is a card; every cell shows its column label. A header that is not a plain string (an icon, an `sr-only` span, a translated call) needs `label`, or it fails `table-labels`.
 - Above `LAYOUT_ROW_LIMIT` (100) rows, as on a 250-row page, the body is windowed inside a scroll box with a sticky header. Set its height with `scrollClassName`.

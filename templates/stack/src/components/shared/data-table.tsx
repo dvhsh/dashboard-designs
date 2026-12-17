@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { PAGE_PARAMS } from "@/constants/data-views";
 import { LAYOUT_ROW_LIMIT } from "@/constants/motion";
+import type { SortDir } from "@/lib/data-views/paging";
 
 /** One column of a {@link DataTable}. */
 export type Column<T> = {
@@ -45,6 +46,10 @@ export type Column<T> = {
 };
 
 type DataTableProps<T> = {
+  /** The sort in force: the parsed query's, so a default sort shows as active. */
+  sort: string;
+  /** The direction in force, from the parsed query. */
+  dir: SortDir;
   columns: readonly Column<T>[];
   rows: readonly T[];
   getRowKey: (row: T) => string;
@@ -65,10 +70,13 @@ type DataTableProps<T> = {
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
 /**
- * A table driven by the URL's `sort` and `dir`.
+ * A table whose sort headers write the URL. Pass `sort` and `dir` from `parseListQuery`, so
+ * defaults and invalid values match what the server sorted by.
  * @param props See {@link DataTableProps}.
  */
 export const DataTable = <T,>({
+  sort,
+  dir,
   columns,
   rows,
   getRowKey,
@@ -81,8 +89,6 @@ export const DataTable = <T,>({
 }: DataTableProps<T>) => {
   const { params, setMany } = useUrlParams();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const sort = params.get("sort");
-  const dir = params.get("dir") === "desc" ? "desc" : "asc";
   const filtered = filterKeys.some((k) => params.get(k));
   const windowed = rows.length > LAYOUT_ROW_LIMIT;
 

@@ -58,7 +58,7 @@ export const OffsetPager = ({
         Page {current} of {pages}
       </span>
       <div className="flex flex-wrap items-center gap-1">
-        {current > 1 && link(current - 1, "Prev")}
+        {current > 1 && link(current - 1, "Prev", { "aria-label": "Previous page" })}
         {pageWindow(current, pages).map((p, i) =>
           p === "gap" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: at most two gaps, fixed by position.
@@ -70,10 +70,10 @@ export const OffsetPager = ({
               {p}
             </span>
           ) : (
-            link(p, String(p))
+            link(p, String(p), { "aria-label": `Page ${p}` })
           ),
         )}
-        {current < pages && link(current + 1, "Next")}
+        {current < pages && link(current + 1, "Next", { "aria-label": "Next page" })}
       </div>
     </nav>
   );

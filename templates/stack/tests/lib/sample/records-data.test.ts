@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { type ListQuery, parseListQuery } from "@/lib/data-views/paging";
+import { encodeCursor, type ListQuery, parseListQuery } from "@/lib/data-views/paging";
 import {
   listRecords,
   listRecordsByCursor,
@@ -82,6 +82,13 @@ describe("listRecordsByCursor", () => {
     const two = listRecordsByCursor(q({ sort: "amount", cursor: one.nextCursor ?? "" }), live());
     const back = listRecordsByCursor(q({ sort: "amount", before: two.prevCursor ?? "" }), live());
     expect(back.rows.map((r) => r.id)).toEqual(one.rows.map((r) => r.id));
+  });
+  test("a cursor whose value does not fit the sort gives the first page", () => {
+    const first = listRecordsByCursor(q({ sort: "amount" }), live());
+    const wrong = encodeCursor({ v: "zzz", id: "rec-0001" });
+    expect(listRecordsByCursor(q({ sort: "amount", cursor: wrong }), live()).rows).toEqual(
+      first.rows,
+    );
   });
   test("a bad cursor gives the first page", () => {
     const first = listRecordsByCursor(q(), live());

@@ -32,6 +32,8 @@ const show = (qs: string, data: Row[], extra: Record<string, unknown> = {}) => {
   search = qs;
   const view = render(
     <DataTable
+      sort={new URLSearchParams(qs).get("sort") ?? "name"}
+      dir={new URLSearchParams(qs).get("dir") === "desc" ? "desc" : "asc"}
       columns={columns}
       rows={data}
       getRowKey={(r) => r.id}
@@ -64,6 +66,12 @@ describe("DataTable", () => {
     expect(header(c, "Name")?.getAttribute("aria-sort")).toBe("none");
     click(header(c, "Amount")?.querySelector("button"));
     expect(push).toHaveBeenCalledWith("/records?sort=amount&dir=desc");
+  });
+  test("the default sort shows as active; its first click flips the default direction", () => {
+    const c = show("", rows(3), { sort: "amount", dir: "desc" });
+    expect(header(c, "Amount")?.getAttribute("aria-sort")).toBe("descending");
+    click(header(c, "Amount")?.querySelector("button"));
+    expect(push).toHaveBeenCalledWith("/records?sort=amount&dir=asc");
   });
   test("no rows and no filters shows the empty message", () => {
     const c = show("", []);

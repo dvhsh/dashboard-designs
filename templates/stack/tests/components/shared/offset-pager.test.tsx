@@ -41,6 +41,8 @@ describe("OffsetPager", () => {
     expect(links).toContain("/records?q=a&page=4");
     expect(c.textContent).toContain("Page 2 of 4");
     expect(c.querySelector("[aria-current='page']")?.textContent).toBe("2");
+    const labels = [...c.querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
+    expect(labels).toEqual(expect.arrayContaining(["Previous page", "Next page", "Page 3"]));
   });
   test("one page renders nothing", () => {
     expect(show("", <OffsetPager page={1} total={20} size={25} />).innerHTML).toBe("");

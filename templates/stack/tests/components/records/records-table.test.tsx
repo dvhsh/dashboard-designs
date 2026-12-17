@@ -30,7 +30,11 @@ const row = (id: string) => ({
   createdAt: "2026-01-01T00:00:00.000Z",
 });
 
-type Pending = { url: string; signal: AbortSignal; resolve: (rows: string[]) => void };
+type Pending = {
+  url: string;
+  signal: AbortSignal;
+  resolve: (rows: string[], page?: number) => void;
+};
 const pending: Pending[] = [];
 const stubFetch = () =>
   vi.stubGlobal(
@@ -41,8 +45,10 @@ const stubFetch = () =>
           pending.push({
             url,
             signal: init.signal,
-            resolve: (ids) =>
-              res(Response.json({ rows: ids.map(row), total: 100, page: 1, size: 25 })),
+            resolve: (ids, page = 1) =>
+              res(
+                Response.json({ rows: ids.map(row), total: ids.length ? 2000 : 0, page, size: 25 }),
+              ),
           }),
         ),
     ),
@@ -75,21 +81,67 @@ const mount = (qs: string) => {
 };
 
 describe("RecordsTable", () => {
-  test("typing writes q once with replace and drops the page", async () => {
-    stubFetch();
-    const { container } = mount("page=4");
-    const input = container.querySelector("input[type='search']") as HTMLInputElement;
+  const type = (input: HTMLInputElement, values: string[]) => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    for (const v of ["i", "in", "inv"]) {
+    for (const v of values) {
       act(() => {
         setValue?.call(input, v);
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
     }
+  };
+  const box = (c: HTMLElement) => c.querySelector("input[type='search']") as HTMLInputElement;
+
+  test("a new search pushes one entry and drops the page; edits to it replace", async () => {
+    stubFetch();
+    const view = mount("page=4");
+    type(box(view.container), ["i", "in", "inv"]);
     await wait(300);
-    expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace).toHaveBeenCalledWith("/records?q=inv", { scroll: false });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/records?q=inv", { scroll: false });
+    expect(replace).not.toHaveBeenCalled();
+    view.go("q=inv");
+    type(box(view.container), ["invo"]);
+    await wait(300);
+    expect(replace).toHaveBeenCalledWith("/records?q=invo", { scroll: false });
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  test("Clear filters empties the box and the search stays cleared", async () => {
+    stubFetch();
+    const view = mount("q=zzz");
+    await wait(10);
+    pending[0]?.resolve([]);
+    await wait(10);
+    const clear = [...view.container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Clear filters",
+    );
+    act(() => clear?.click());
+    expect(push).toHaveBeenLastCalledWith("/records");
+    view.go("");
+    await wait(300);
+    expect(box(view.container).value).toBe("");
+    expect(replace).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  test("back and forward update the box without writing the URL", async () => {
+    stubFetch();
+    const view = mount("q=alpha");
+    view.go("q=beta");
+    await wait(300);
+    expect(box(view.container).value).toBe("beta");
     expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  test("a page past the end is rewritten to the page the server clamped to", async () => {
+    stubFetch();
+    mount("page=999");
+    await wait(10);
+    pending[0]?.resolve(["z"], 80);
+    await wait(10);
+    expect(replace).toHaveBeenCalledWith("/records?page=80", { scroll: false });
   });
 
   test("a new page cancels the old request and keeps old rows while loading", async () => {
