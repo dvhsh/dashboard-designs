@@ -40,6 +40,26 @@ describe("route rules", () => {
     ).toEqual([]);
   });
 
+  test("arrow generateMetadata counts as metadata", () => {
+    expect(
+      checkMetadata(
+        project({
+          "src/app/[id]/page.tsx": `export const generateMetadata = async ({ params }: Props): Promise<Metadata> => ({});\nconst P = () => null;\nexport default P;`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("raw button after an apostrophe in JSX text still fails", () => {
+    expect(
+      checkUiPrimitives(
+        project({
+          "src/components/users/row.tsx": `export const Row = () => (\n  <div>\n    <p>Don't refresh</p>\n    <button type="button" />\n  </div>\n);`,
+        }),
+      ),
+    ).toHaveLength(1);
+  });
+
   test("page without metadata fails", () => {
     expect(
       checkMetadata(

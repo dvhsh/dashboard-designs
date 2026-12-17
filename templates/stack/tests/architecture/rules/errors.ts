@@ -50,7 +50,7 @@ export function checkSwallowedErrors(root: string): Violation[] {
 export function checkNoConsole(root: string): Violation[] {
   return sourceFiles(root).flatMap((file) => {
     const code = stripComments(read(root, file)).replace(
-      /(["'`])(?:\\.|(?!\1)[^\\])*\1/g,
+      /(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g,
       '""',
     );
     return /\bconsole\.\w+/.test(code)
