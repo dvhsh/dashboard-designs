@@ -34,6 +34,13 @@ describe("memoryKv", () => {
     expect(await kv.incrBy("c", 1, 10)).toBe(1);
   });
 
+  test("take reads a key once", async () => {
+    const kv = memoryKv();
+    await kv.set("k", "v");
+    expect(await kv.take("k")).toBe("v");
+    expect(await kv.take("k")).toBeNull();
+  });
+
   test("drops the oldest key past maxEntries", async () => {
     const kv = memoryKv(Date.now, 2);
     await kv.set("a", "1");
@@ -55,6 +62,7 @@ describe("redisKv", () => {
       get: vi.fn(async () => "v"),
       set: vi.fn(async () => "OK"),
       del: vi.fn(async () => 1),
+      getDel: vi.fn(async () => "once"),
       ping: vi.fn(async () => "PONG"),
       multi: () => tx,
     };
@@ -85,6 +93,12 @@ describe("redisKv", () => {
     expect(client.set).toHaveBeenNthCalledWith(1, "k", "v", { EX: 5 });
     expect(client.set).toHaveBeenNthCalledWith(2, "k", "v");
     expect(client.del).toHaveBeenCalledWith("k");
+  });
+
+  test("take is one GETDEL", async () => {
+    const { client, kv } = fake();
+    expect(await kv.take("k")).toBe("once");
+    expect(client.getDel).toHaveBeenCalledWith("k");
   });
 
   test("incrBy runs INCRBY and EXPIRE NX in one transaction", async () => {
