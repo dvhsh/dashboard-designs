@@ -1,7 +1,7 @@
 /**
  * @file tap.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Tap target rule for the mobile bench, matching the touch rule in theme.css: controls 44 px, checkboxes and radios 24 px (WCAG 2.5.8), links inside text exempt.
  * @whererun [SERVER]
  */
@@ -32,7 +32,14 @@ export const tapFinding = (c: TapCandidate): string | null => {
 };
 
 /** A target as measured on desktop. */
-export type TargetRect = { label: string; x: number; y: number; w: number; h: number; inline: boolean };
+export type TargetRect = {
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  inline: boolean;
+};
 
 /**
  * Desktop target size (WCAG 2.5.8): a target under 24x24 passes only when a 24 px circle on its

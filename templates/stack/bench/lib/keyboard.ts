@@ -1,7 +1,7 @@
 /**
  * @file keyboard.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Keyboard walk findings (WCAG 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11): the skip link is the first Tab stop, nothing traps focus, every focusable element is reached, every stop shows focus, and no stop sits wholly under another element.
  * @whererun [SERVER]
  */

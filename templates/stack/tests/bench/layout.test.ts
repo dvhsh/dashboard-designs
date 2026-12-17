@@ -1,7 +1,7 @@
 /**
  * @file layout.test.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Reflow and clipping findings.
  * @whererun [SERVER]
  */
