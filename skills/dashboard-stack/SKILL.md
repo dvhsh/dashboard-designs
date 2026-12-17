@@ -101,6 +101,8 @@ Run the steps in this order. Each one names its check.
    "check": "bun run lint && bun run typecheck && bun run test && SKIP_ENV_VALIDATION=true bun run build"
    ```
 
+   Tests run in three Vitest projects: `unit`, `components` (jsdom) and `integration` (files named `*.db.test.ts`, against PGlite or one in-memory MongoDB replica set started once per run). Every project runs in `America/Los_Angeles` so UTC-only date bugs fail, and `fetch` throws in tests. Code that talks to the outside world takes a last `deps` argument with the app's defaults (clock, fetcher, Kv, `report`, metrics), as `defineRoute`, `action` and `migrateAuth` do, so tests pass fakes instead of mocking modules.
+
 9. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored). `check` builds with `SKIP_ENV_VALIDATION=true`, so it passes before real values exist; a deploy build never sets it.
 
 10. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.

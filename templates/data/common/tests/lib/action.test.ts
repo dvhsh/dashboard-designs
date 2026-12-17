@@ -31,6 +31,20 @@ describe("action", () => {
     expect(seen).toEqual([plain]);
   });
 
+  test("an API key is UNAUTHORIZED: keys are for routes, not actions", async () => {
+    const key: Actor = {
+      kind: "apiKey",
+      id: "k1",
+      userId: "u1",
+      role: "admin",
+      permissions: { audit: ["read"] },
+    };
+    expect(await rename(key)({ name: "ok" })).toMatchObject({
+      ok: false,
+      error: { code: "UNAUTHORIZED" },
+    });
+  });
+
   test("nobody signed in is UNAUTHORIZED", async () => {
     expect(await rename(null)({ name: "ok" })).toMatchObject({
       ok: false,

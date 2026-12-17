@@ -13,6 +13,8 @@ import { admin } from "better-auth/plugins";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
 import { env } from "@/lib/env";
+import { AppError } from "@/lib/errors";
+import { errorResponse } from "@/lib/http/respond";
 import { getKv, type Kv } from "@/lib/kv";
 
 /** The header an API key travels in. */
@@ -96,3 +98,28 @@ export const getAuth = (): Promise<Auth> => {
   });
   return store.__auth;
 };
+
+/** better-auth's API key writes: keys.ts does these, with an audit entry. */
+const KEY_WRITES = /\/api-key\/(?:create|update|delete)/;
+
+/** The path as a router would match it: decoded, lower case. Undecodable paths stay raw. */
+const decodedPath = (url: string): string => {
+  const path = new URL(url).pathname;
+  try {
+    return decodeURIComponent(path).toLowerCase();
+  } catch {
+    return path.toLowerCase();
+  }
+};
+
+/**
+ * The /api/auth/[...all] handler. API keys are created, changed and revoked only through
+ * keys.ts, which audits them, so better-auth's own HTTP endpoints for that answer 404.
+ * @param auth The auth instance; the app's by default.
+ */
+export const authRoute =
+  (auth: () => Promise<Pick<Auth, "handler">> = getAuth) =>
+  async (request: Request): Promise<Response> =>
+    KEY_WRITES.test(decodedPath(request.url))
+      ? errorResponse(new AppError("NOT_FOUND"))
+      : (await auth()).handler(request);

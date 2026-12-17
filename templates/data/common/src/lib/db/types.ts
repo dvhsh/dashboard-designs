@@ -161,3 +161,11 @@ export const defineCollection = <T extends Doc>(
   for (const index of indexes) index.fields.forEach(assertName);
   return { name, indexes };
 };
+
+/** What migrateAuth talks to; the defaults are the adapter's. Injectable for tests. */
+export type MigrateAuthDeps = {
+  /** One migration run. */
+  migrate?: () => Promise<void>;
+  /** Where a first, retried failure goes. */
+  report?: (level: "warn", error: unknown, context: Record<string, unknown>) => void;
+};

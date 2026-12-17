@@ -21,8 +21,12 @@ describe("requestIdFrom", () => {
 });
 
 describe("newRequestId", () => {
-  test("keeps a safe inbound id, else makes a UUID", () => {
-    expect(newRequestId(new Headers({ "x-request-id": "abc" }))).toBe("abc");
+  test("ignores an inbound id unless trusted", () => {
+    expect(newRequestId(new Headers({ "x-request-id": "abc" }))).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test("keeps a safe inbound id when trusted, else makes a UUID", () => {
+    expect(newRequestId(new Headers({ "x-request-id": "abc" }), true)).toBe("abc");
     expect(newRequestId(new Headers())).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

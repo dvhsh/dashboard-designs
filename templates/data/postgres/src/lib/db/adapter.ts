@@ -21,12 +21,14 @@ import {
   type Db,
   type Doc,
   type FindManyOptions,
+  type MigrateAuthDeps,
   pageSize,
   type Repo,
   type Scalar,
   type Where,
 } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
+import { reportError } from "@/lib/observability/report-error";
 import { newId } from "@/utils/id";
 
 /** Anything that runs a parameterised query: a pg Pool, a pg client in a transaction, or PGlite. */
@@ -287,14 +289,22 @@ export const authDatabase = (url: string): BetterAuthOptions["database"] =>
 
 /**
  * Create or extend better-auth's tables. Two instances booting together may race on
- * CREATE TABLE: the loser runs once more and finds the tables in place.
+ * CREATE TABLE: the loser reports the first failure at warn, runs once more and finds the
+ * tables in place. A second failure is thrown.
  * @param options The auth instance's options (`auth.options`).
+ * @param deps Overrides for tests.
  */
-export const migrateAuth = async (options: BetterAuthOptions): Promise<void> => {
-  const run = async () => (await getMigrations(options)).runMigrations();
+export const migrateAuth = async (
+  options: BetterAuthOptions,
+  {
+    migrate = async () => (await getMigrations(options)).runMigrations(),
+    report = reportError,
+  }: MigrateAuthDeps = {},
+): Promise<void> => {
   try {
-    await run();
-  } catch {
-    await run();
+    await migrate();
+  } catch (error) {
+    report("warn", error, { kind: "authMigration" });
+    await migrate();
   }
 };
