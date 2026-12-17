@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * @file virtual-table-body.tsx
  * @author {{owner}} (@{{github}})
@@ -7,6 +5,8 @@
  * @description Windowed tbody content: only the rows in view of a scroll box, with spacer rows keeping the full scroll height.
  * @whererun [CLIENT]
  */
+
+"use client";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ReactNode, RefObject } from "react";

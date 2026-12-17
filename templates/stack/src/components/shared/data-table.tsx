@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * @file data-table.tsx
  * @author {{owner}} (@{{github}})
@@ -7,6 +5,8 @@
  * @description A table from a column list: sort headers that write the URL, an empty message that tells nothing-yet from no-matches, a busy state that keeps old rows, and a windowed body above LAYOUT_ROW_LIMIT rows.
  * @whererun [CLIENT]
  */
+
+"use client";
 
 import { type ReactNode, useRef } from "react";
 import { EmptyMessage } from "@/components/shared/empty-message";
