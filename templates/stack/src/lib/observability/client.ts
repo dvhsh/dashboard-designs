@@ -57,7 +57,10 @@ export const createVitalsQueue = (
     flush: () => {
       const items = queue;
       queue = [];
-      const groups = Map.groupBy(items, (item) => item.pathname);
+      // A plain loop, not Map.groupBy: that needs Safari 17.4+.
+      const groups = new Map<string, typeof items>();
+      for (const item of items)
+        groups.set(item.pathname, [...(groups.get(item.pathname) ?? []), item]);
       for (const [pathname, group] of groups) {
         for (let i = 0; i < group.length; i += MAX_VITALS) {
           const vitals = group.slice(i, i + MAX_VITALS).map((item) => item.vital);

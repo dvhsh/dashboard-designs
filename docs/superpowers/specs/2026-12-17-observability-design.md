@@ -77,3 +77,13 @@ Data tier (`templates/data/common`), needs `defineRoute` and auth:
 ## Left to the builder
 
 Exact wording of log messages; test fixture shapes.
+
+## Review (2026-12-17)
+
+Fixed, each with a test that failed first: `onRequestError` uses the Edge-safe block shape; `redirect()`/`notFound()` are rethrown with `unstable_rethrow` in `defineRoute` and `action` instead of reported as crashes; the vitals queue no longer needs `Map.groupBy` (Safari 17.4+); browser crash reports log through the request logger, so they no longer feed `errors_total`.
+
+Deferred minors:
+- Inbound `x-request-id`/`cf-ray` are trusted from any caller; a caller can reuse another request's id. Fix: trust only behind a proxy flag.
+- `scrubSecrets` has no email pattern and misses `password=x` mid-line (stack traces); browser text can carry emails.
+- `/api/ready` writes a warn line per failing probe per request (120/min per IP) and names db/kv in the 503 body.
+- `recordRequest` runs outside the `defineRoute` catch; an injected metrics sink that throws escapes as a raw 500.

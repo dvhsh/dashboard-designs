@@ -76,3 +76,17 @@ describe("sendClientError", () => {
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)).message).toHaveLength(2000);
   });
 });
+
+test("flush works without Map.groupBy (older browsers)", () => {
+  const original = Map.groupBy;
+  Object.assign(Map, { groupBy: undefined });
+  try {
+    const send = vi.fn((_body: string) => true);
+    const queue = createVitalsQueue(send, () => "/");
+    queue.push(vital);
+    expect(() => queue.flush()).not.toThrow();
+    expect(send).toHaveBeenCalledTimes(1);
+  } finally {
+    Object.assign(Map, { groupBy: original });
+  }
+});
