@@ -6,6 +6,10 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Added
 
+- Deploy target choice, `coolify` or `cloudflare` (`templates/target/`). Docker, pino, Prometheus `/api/metrics`, Redis Kv and disk storage move to the Coolify target; the stack keeps the `Logger`, `Metrics`, `Kv` and `Storage` types.
+- Cloudflare target: `wrangler.jsonc`, OpenNext config, bindings module, console JSON logger, Workers KV Kv, Analytics Engine metrics, R2 storage, Workers AI helper with `POST /api/ai/summarize` (`ai:use`), and `/admin/metrics` charts read from the Analytics Engine SQL API.
+- `d1` database variant: JSON document tables on D1, transactions as one atomic batch, shared contract tests on Miniflare.
+- Architecture rules `cloudflare-isolation` and `no-node-only-on-workers`.
 - Plugin manifest and single-plugin marketplace.
 - `dashboard-governance` skill and templates (licence by visibility, AGENTS.md, CI, commitlint, dependabot, CODEOWNERS).
 - `scripts/render.ts` template renderer that never overwrites.
