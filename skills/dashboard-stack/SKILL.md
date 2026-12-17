@@ -39,7 +39,7 @@ Run the steps in this order. Each one names its check.
 4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
 
    ```bash
-   bun add next@latest react@latest react-dom@latest zod@latest redis@latest web-vitals@latest
+   bun add next@latest react@latest react-dom@latest zod@latest web-vitals@latest
    bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
      @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest
    bunx biome migrate --write
@@ -63,10 +63,10 @@ Run the steps in this order. Each one names its check.
 
    Allowlists live in `tests/architecture/config.ts`. Never add an entry to get a check green: fix the code. An entry needs a reason a reviewer would accept.
 
-6. **Database layer.** Render the shared data layer, then the adapter for the chosen database (`mongo` or `postgres`):
+6. **Database layer.** Render the shared data layer, then the adapter for the chosen database (`mongo`, `postgres` or `d1`):
 
    ```bash
-   for dir in common <mongo|postgres>; do
+   for dir in common <mongo|postgres|d1>; do
      bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/data/$dir" . \
        --name "<name>" --description "<description>" --visibility <public|private> \
        --owner "<owner>" --github <handle>
@@ -79,12 +79,13 @@ Run the steps in this order. Each one names its check.
 
    - MongoDB: `bun add mongodb@latest && bun add -d mongodb-memory-server@latest`
    - Postgres: `bun add pg@latest && bun add -d @types/pg@latest @electric-sql/pglite@latest`
+   - D1: nothing extra. Its tests run on Miniflare's D1 through `wrangler` (installed in step 6c).
 
-   This adds `src/lib/db/` (`types.ts` with the `Db` and `Repo` interface, `index.ts` with `getDb()`, `retry.ts`, `adapter.ts`, `collections/` with the audit log), `src/utils/id.ts` (UUIDv7), and tests: a shared repository contract every adapter must pass (`tests/_helpers/db-contract.ts`) and `tests/_helpers/test-db.ts` for an in-memory database. Feature code only ever uses `getDb()` and `Repo`; the `db-driver-isolation` rule fails any other file that imports a driver. Postgres stores each collection as a `jsonb` document table, so the two adapters behave the same and swapping is one file. MongoDB transactions need a replica set (Atlas, or `mongod --replSet` locally).
+   This adds `src/lib/db/` (`types.ts` with the `Db` and `Repo` interface, `index.ts` with `getDb()`, `retry.ts`, `adapter.ts`, `collections/` with the audit log), `src/utils/id.ts` (UUIDv7), and tests: a shared repository contract every adapter must pass (`tests/_helpers/db-contract.ts`) and `tests/_helpers/test-db.ts` for an in-memory database. Feature code only ever uses `getDb()` and `Repo`; the `db-driver-isolation` rule fails any other file that imports a driver. Postgres stores each collection as a `jsonb` document table and D1 as a JSON text table, so the adapters behave the same and swapping is one file. D1 has no interactive transactions: `transaction()` queues its writes and runs them as one atomic `batch()`, so reads inside a transaction see the data from before it. MongoDB transactions need a replica set (Atlas, or `mongod --replSet` locally).
 
-   It also adds auth on better-auth: `src/lib/auth/` (`permissions.ts` with the one statement, the roles and `can()`; `auth.ts` with `getAuth()`; `session.ts` with `requireUser` and `requirePageUser`; `keys.ts` for scoped service keys), `src/lib/action.ts` (server action wrapper returning `ActionResult<T>`), `src/lib/http/define-route.ts` (route wrapper: cross-site, actor, permission, rate limit, body) and `src/app/api/auth/[...all]/route.ts`. Every permission check goes through `can()`. On Postgres, better-auth's tables are created on first use.
+   It also adds auth on better-auth: `src/lib/auth/` (`permissions.ts` with the one statement, the roles and `can()`; `auth.ts` with `getAuth()`; `session.ts` with `requireUser` and `requirePageUser`; `keys.ts` for scoped service keys), `src/lib/action.ts` (server action wrapper returning `ActionResult<T>`), `src/lib/http/define-route.ts` (route wrapper: cross-site, actor, permission, rate limit, body) and `src/app/api/auth/[...all]/route.ts`. Every permission check goes through `can()`. On Postgres and D1, better-auth's tables are created on first use.
 
-   Observability comes in two parts. The stack templates add `src/instrumentation.ts` (env parsed at boot, report-only process guards, `onRequestError`), `src/lib/observability/` (pino `logger` with redaction, `reportError`, request ids, the Prometheus `metrics` registry, browser senders) and `GET /api/health` (liveness, no upstream calls). The data layer adds `POST /api/client-error`, `POST /api/vitals`, `GET /api/ready` (database and cache) and `GET /api/metrics` (API keys with `metrics:read`). The data layer also adds `src/proxy.ts`: a page visit without a session cookie goes to `/sign-in?next=`. It never verifies the cookie, so pages still call `requirePageUser`. Add a path to `src/lib/auth/public-paths.ts` only with a reason. `compose.yaml` runs the app with the chosen database and Redis on Coolify. Every `defineRoute` response carries `x-request-id`; give each route a `name` so metrics group by it, never by path. Log through `logger` or `reportError`, never `console`.
+   Observability comes in two parts. The stack templates add `src/instrumentation.ts` (env parsed at boot, report-only process guards, `onRequestError`), `src/lib/observability/` (`reportError`, request ids, redaction, browser senders, and the `Logger` and `Metrics` types the target implements) and `GET /api/health` (liveness, no upstream calls). The data layer adds `POST /api/client-error`, `POST /api/vitals`, `GET /api/ready` (database and cache) on both targets. The data layer also adds `src/proxy.ts`: a page visit without a session cookie goes to `/sign-in?next=`. It never verifies the cookie, so pages still call `requirePageUser`. Add a path to `src/lib/auth/public-paths.ts` only with a reason. `compose.yaml` (mongo and postgres) runs the database locally and the app with Redis on Coolify. Every `defineRoute` response carries `x-request-id`; give each route a `name` so metrics group by it, never by path. Log through `logger` or `reportError`, never `console`.
 
 6b. **Deploy target.** Render the target layer for the chosen target (`coolify` or `cloudflare`). It never overwrites a stack or data file:
 
@@ -94,8 +95,26 @@ Run the steps in this order. Each one names its check.
      --owner "<owner>" --github <handle>
    ```
 
-   - Coolify: `Dockerfile` with `.dockerignore` (Bun builds, Node runs the standalone server as `node`, HEALTHCHECK on `/api/health`), the pino logger, the Prometheus registry and `GET /api/metrics`. Install `bun add pino@latest && bun add -d pino-pretty@latest`.
+   - Coolify: `Dockerfile` with `.dockerignore` (Bun builds, Node runs the standalone server as `node`, HEALTHCHECK on `/api/health`), the pino logger, the Prometheus registry and `GET /api/metrics` (API keys with `metrics:read`), Redis-backed `getKv()` in `src/lib/kv-store.ts`, `databaseUrl()` from `DATABASE_URL`, and disk `storage` under `STORAGE_DIR`. Install `bun add pino@latest redis@latest && bun add -d pino-pretty@latest`.
    - Cloudflare: see step 6c.
+
+6c. **Cloudflare target.** The layer adds `wrangler.jsonc` (bindings `KV`, `BUCKET`, `METRICS`, `AI`), `open-next.config.ts`, `.dev.vars.example`, `src/lib/cloudflare/env.ts` (the only file that imports `@opennextjs/cloudflare`), a console JSON `logger` with the same redaction (Workers Logs collects it), Analytics Engine `metrics`, Workers KV `getKv()`, R2 `storage`, `src/lib/ai.ts` with `POST /api/ai/summarize` (permission `ai:use`), `src/lib/analytics/query.ts` and the `/admin/metrics` page (requests, error rate and p95 latency for the last day; `metrics:read`).
+
+   ```bash
+   bun add @opennextjs/cloudflare@latest && bun add -d wrangler@latest
+   bunx wrangler kv namespace create KV          # put the id in wrangler.jsonc
+   bunx wrangler r2 bucket create <name>-files
+   ```
+
+   - D1: `bunx wrangler d1 create <name>`, then replace the commented `d1_databases` line in `wrangler.jsonc` with the printed block (binding `DB`).
+   - Postgres: `bunx wrangler hyperdrive create <name> --connection-string "<postgres url>"`, then the `hyperdrive` block (binding `HYPERDRIVE`, plus `localConnectionString` for `wrangler dev`).
+   - In `wrangler.jsonc`, replace any `-` in the Analytics Engine dataset name with `_` (dataset names allow letters, digits and underscores; `src/constants/analytics.ts` does the same).
+   - In `next.config.ts`: import `initOpenNextCloudflareForDev` from `@opennextjs/cloudflare` and end the file with `if (dev) initOpenNextCloudflareForDev();` (dev only: the AI binding is remote, so calling it during `next build` needs a Cloudflare login). Drop `output: "standalone"` (OpenNext builds its own output). Set `cacheComponents: false` and remove `partialPrefetching`: on Workers, every page render with Cache Components hangs until the runtime cancels it (verified with `wrangler dev`, Dec 2026); API routes are unaffected.
+   - `wrangler dev` needs a Cloudflare login for the AI binding (always remote). With several accounts, add `"account_id"` to `wrangler.jsonc`.
+   - Scripts: `"cf-typegen": "wrangler types --env-interface CloudflareEnv --include-runtime=false --strict-vars=false cloudflare-env.d.ts"`, `"preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"`, `"deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"`, and prefix `typecheck` with `bun run cf-typegen && `. Run `bun run cf-typegen` now and after every `wrangler.jsonc` change. Workers runtime types stay out (`--include-runtime=false`): they replace the DOM `Response` types the tests rely on.
+   - Secrets go through `bunx wrangler secret put <KEY>`, never `wrangler.jsonc`: `BETTER_AUTH_SECRET`, `CF_ANALYTICS_TOKEN` (an API token with Account Analytics Read only). `CF_ACCOUNT_ID` may be a plain var. Locally they live in `.dev.vars` (git-ignored; copy `.dev.vars.example`).
+   - Workers KV is eventually consistent and has no atomic increment, so rate limits can let a burst through; TTLs under 60 s are raised to 60 s.
+   - To see what is deployed (Workers, D1, KV, R2, routes), use the Cloudflare MCP server's tools rather than the dashboard. Deploy with `bun run deploy` only when the user asks.
 
 7. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone. In the layout, import `WebVitalsReporter` from `@/components/shared/web-vitals-reporter` and render `<WebVitalsReporter />` first inside `<body>`. Do the same for `ServiceWorkerRegister` from `@/components/shared/service-worker-register`, rendered right after it.
 

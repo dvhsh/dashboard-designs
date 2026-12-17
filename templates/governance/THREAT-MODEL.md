@@ -37,7 +37,9 @@ Written {{created}} from the dashboard-designs base. Update it in the same chang
 - N2 CSP allows `script-src 'self' 'unsafe-inline'` with no nonce. Reason: nonces force per-request rendering and break Cache Components prerendering.
 - N3 `/api/client-error` and `/api/vitals` are public. Reason: crashes on the sign-in page matter. Both are size-capped, schema-checked and rate-limited per IP, and browser text is logged at `warn` only.
 - N4 Inbound `x-request-id` is trusted from any caller. Reason: it only labels log lines.
-- N5 Metrics counters are per process and reset on deploy.
+- N5 Metrics counters are per process and reset on deploy (Coolify). On Cloudflare they go to Analytics Engine, which samples under load.
+- N6 On Cloudflare, rate limits use Workers KV, which is eventually consistent and has no atomic increment: a burst spread across locations can pass a limit. Reason: exact limits need Durable Objects, outside the base.
+- N7 On D1, reads inside `transaction()` see the data from before the transaction; its writes commit together as one batch.
 
 ## Validation
 
@@ -96,6 +98,7 @@ Written {{created}} from the dashboard-designs base. Update it in the same chang
 
 - G1 Log only through `logger` or `reportError`; redaction runs on every line.
 - G2 No feature code imports a database driver; only `src/lib/db/adapter.ts` does.
+- G3 On Cloudflare, only `src/lib/cloudflare/` imports `@opennextjs/cloudflare` or `cloudflare:*`; secrets (`BETTER_AUTH_SECRET`, `CF_ANALYTICS_TOKEN`) are Worker secrets, never `wrangler.jsonc` vars. The analytics token is read-only (Account Analytics Read), and `/admin/metrics` runs only fixed queries.
 
 ## Open items
 
