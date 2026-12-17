@@ -15,13 +15,13 @@ export type Send = (frame: { event?: string; data: unknown; id?: string | number
 
 /**
  * An event-stream response. `start` runs once; it sends frames and returns a cleanup (unsubscribe,
- * clear timers) that runs exactly once when the request aborts or the body is cancelled.
+ * clear timers; `() => {}` when there is none) that runs exactly once when the request aborts or the body is cancelled.
  * @param req The route handler's request; its signal ends the stream.
  * @param start Begins sending; gets `send` and the request's signal.
  */
 export const sseResponse = (
   req: Request,
-  start: (send: Send, signal: AbortSignal) => (() => void) | void,
+  start: (send: Send, signal: AbortSignal) => () => void,
 ): Response => {
   const encoder = new TextEncoder();
   let finish = () => {};
@@ -32,13 +32,13 @@ export const sseResponse = (
         if (open) controller.enqueue(encoder.encode(text));
       };
       const heartbeat = setInterval(() => write(": ping\n\n"), STREAM_HEARTBEAT_MS);
-      let cleanup: (() => void) | void;
+      let cleanup: () => void = () => {};
       finish = () => {
         if (!open) return;
         open = false;
         clearInterval(heartbeat);
         req.signal.removeEventListener("abort", end);
-        cleanup?.();
+        cleanup();
       };
       const end = () => {
         const wasOpen = open;
