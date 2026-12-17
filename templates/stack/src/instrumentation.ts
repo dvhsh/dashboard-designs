@@ -31,11 +31,12 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { reportError } = await import("@/lib/observability/report-error");
     const { requestIdFrom } = await import("@/lib/observability/request-id");
+    const { env } = await import("@/lib/env");
     const { stripQuery } = await import("@/utils/scrub-secrets");
     reportError("error", err, {
       path: stripQuery(request.path),
       method: request.method,
-      requestId: requestIdFrom(request.headers),
+      requestId: env.TRUST_REQUEST_ID ? requestIdFrom(request.headers) : undefined,
       routePath: context.routePath,
       routeType: context.routeType,
     });

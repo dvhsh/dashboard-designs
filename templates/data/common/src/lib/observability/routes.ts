@@ -68,13 +68,16 @@ const defaultProbes: Probes = {
 };
 
 /**
- * GET /api/ready: 200 when every dependency answers, else 503 naming the ones that are down.
+ * GET /api/ready: 200 `{ db: "ok", ... }` when every dependency answers, else 503
+ * `{ ready: false }`. The body never says what is down; the log does, once per probe each
+ * time it goes down, so a polling load balancer cannot flood it.
  * Point a load balancer here; keep the container health check on /api/health.
  * @param deps defineRoute overrides for tests.
  * @param probes Checks by name.
  */
-export const readyRoute = (deps?: RouteDeps, probes: Probes = defaultProbes) =>
-  defineRoute(
+export const readyRoute = (deps?: RouteDeps, probes: Probes = defaultProbes) => {
+  const down = new Set<string>();
+  return defineRoute(
     {
       auth: "public",
       name: "ready",
@@ -86,18 +89,22 @@ export const readyRoute = (deps?: RouteDeps, probes: Probes = defaultProbes) =>
         Object.entries(probes).map(async ([probe, check]) => {
           try {
             await check();
+            down.delete(probe);
             return [probe, "ok"] as const;
           } catch (error) {
-            report("warn", error, { kind: "ready", probe });
+            if (!down.has(probe)) report("warn", error, { kind: "ready", probe });
+            down.add(probe);
             return [probe, "down"] as const;
           }
         }),
       );
-      const ready = results.every(([, state]) => state === "ok");
-      return Response.json(Object.fromEntries(results), { status: ready ? 200 : 503 });
+      return results.every(([, state]) => state === "ok")
+        ? Response.json(Object.fromEntries(results))
+        : Response.json({ ready: false }, { status: 503 });
     },
     deps,
   );
+};
 
 /**
  * GET /api/metrics: Prometheus text for scrapers. API keys only, with `metrics:read`.

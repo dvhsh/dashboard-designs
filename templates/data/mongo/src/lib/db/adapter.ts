@@ -24,6 +24,7 @@ import {
   type Db,
   type Doc,
   type FindManyOptions,
+  type MigrateAuthDeps,
   pageSize,
   type Repo,
   type Where,
@@ -234,5 +235,9 @@ export const authDatabase = (url: string): BetterAuthOptions["database"] => {
 /**
  * MongoDB collections need no schema, so there is nothing to migrate.
  * @param _options The auth instance's options; unused here, kept so both adapters match.
+ * @param _deps Unused here, kept so both adapters match.
  */
-export const migrateAuth = async (_options: BetterAuthOptions): Promise<void> => {};
+export const migrateAuth = async (
+  _options: BetterAuthOptions,
+  _deps?: MigrateAuthDeps,
+): Promise<void> => {};

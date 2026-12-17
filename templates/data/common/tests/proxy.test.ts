@@ -8,6 +8,7 @@
 
 import { NextRequest } from "next/server";
 import { describe, expect, test } from "vitest";
+import { securityHeaders } from "@/constants/security-headers";
 import { proxy } from "@/proxy";
 
 const request = (path: string, cookie?: string) =>
@@ -23,6 +24,11 @@ describe("proxy", () => {
       "http://localhost:3000/sign-in?next=%2Freports%3Fa%3D1",
     );
     expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+  });
+
+  test("the redirect carries every header next.config sets, with the same values", () => {
+    const res = proxy(request("/reports"));
+    for (const { key, value } of securityHeaders(false)) expect(res.headers.get(key)).toBe(value);
   });
 
   test("next never points off-site", () => {

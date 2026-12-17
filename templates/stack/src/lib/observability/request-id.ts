@@ -2,7 +2,7 @@
  * @file request-id.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Request ids for log correlation: a safe inbound x-request-id or cf-ray, otherwise a fresh UUID.
+ * @description Request ids for log correlation: a fresh UUID, or a safe inbound x-request-id or cf-ray when the proxy in front is trusted.
  * @whererun [SERVER]
  */
 
@@ -36,8 +36,10 @@ export const requestIdFrom = (headers: RequestHeaders): string | undefined => {
 };
 
 /**
- * The id for this request: the inbound one when safe, else a new UUID.
+ * The id for this request: the inbound one when trusted and safe, else a new UUID.
+ * Untrusted by default: any caller could otherwise reuse another request's id.
  * @param headers Request headers.
+ * @param trust Reuse an inbound id (`TRUST_REQUEST_ID`, behind Cloudflare or a proxy that sets it).
  */
-export const newRequestId = (headers: RequestHeaders): string =>
-  requestIdFrom(headers) ?? crypto.randomUUID();
+export const newRequestId = (headers: RequestHeaders, trust = false): string =>
+  (trust ? requestIdFrom(headers) : undefined) ?? crypto.randomUUID();

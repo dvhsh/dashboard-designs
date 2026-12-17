@@ -153,8 +153,31 @@ describe("defineRoute observability", () => {
     return { report, recordRequest, deps: { ...deps(actor), report, metrics: { recordRequest } } };
   };
 
-  test("every response carries a request id: the safe inbound one, else a fresh UUID", async () => {
+  test("an inbound id is ignored unless trusted: a caller cannot reuse another request's id", async () => {
     const { deps: d } = observed(null);
+    const route = defineRoute({ auth: "public" }, async () => ({}), d);
+    const res = await route(req("GET", { headers: { "x-request-id": "abc-1" } }));
+    expect(res.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test("a metrics sink that throws never costs the caller the response", async () => {
+    const { deps: d } = observed(null);
+    const route = defineRoute({ auth: "public" }, async () => ({ ok: true }), {
+      ...d,
+      metrics: {
+        recordRequest: () => {
+          throw new Error("sink down");
+        },
+      },
+    });
+    const res = await route(req("GET"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test("every response carries a request id: the safe inbound one when trusted, else a fresh UUID", async () => {
+    const { deps: base } = observed(null);
+    const d = { ...base, trustRequestId: true };
     const route = defineRoute({ auth: "public" }, async ({ requestId }) => ({ requestId }), d);
     const kept = await route(req("GET", { headers: { "x-request-id": "abc-1" } }));
     expect(kept.headers.get("x-request-id")).toBe("abc-1");
@@ -166,7 +189,8 @@ describe("defineRoute observability", () => {
   });
 
   test("an unexpected throw is reported once with the request id and route", async () => {
-    const { deps: d, report } = observed(null);
+    const { deps: base, report } = observed(null);
+    const d = { ...base, trustRequestId: true };
     const boom = new Error("db down");
     const route = defineRoute(
       { auth: "public", name: "things.list" },

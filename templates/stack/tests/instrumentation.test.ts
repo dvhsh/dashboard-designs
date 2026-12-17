@@ -55,7 +55,8 @@ describe("onRequestError", () => {
     expect(report).toHaveBeenCalledWith("error", err, {
       path: "/orgs/1",
       method: "GET",
-      requestId: "r1",
+      // Inbound ids are untrusted by default (TRUST_REQUEST_ID).
+      requestId: undefined,
       routePath: "/orgs/[id]",
       routeType: "render",
     });

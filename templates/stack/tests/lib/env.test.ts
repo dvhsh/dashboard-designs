@@ -19,7 +19,7 @@ const prod = { ...base, NODE_ENV: "production" };
 
 describe("parseEnv", () => {
   test("parses valid env", () => {
-    expect(parseEnv(base)).toEqual({ ...base, LOG_LEVEL: "info" });
+    expect(parseEnv(base)).toEqual({ ...base, TRUST_REQUEST_ID: false, LOG_LEVEL: "info" });
   });
 
   test("throws naming every bad key", () => {
@@ -44,6 +44,7 @@ describe("parseEnv", () => {
   test("next build does not need production-only keys", () => {
     expect(parseEnv({ ...prod, NEXT_PHASE: "phase-production-build" })).toEqual({
       ...prod,
+      TRUST_REQUEST_ID: false,
       LOG_LEVEL: "info",
     });
   });
@@ -60,6 +61,13 @@ describe("parseEnv", () => {
 
   test("SKIP_ENV_VALIDATION is refused on a production server", () => {
     expect(() => parseEnv({ ...prod, SKIP_ENV_VALIDATION: "true" })).toThrow(/production server/);
+  });
+});
+
+describe("TRUST_REQUEST_ID", () => {
+  test("is off unless set to true", () => {
+    expect(parseEnv(base).TRUST_REQUEST_ID).toBe(false);
+    expect(parseEnv({ ...base, TRUST_REQUEST_ID: "true" }).TRUST_REQUEST_ID).toBe(true);
   });
 });
 

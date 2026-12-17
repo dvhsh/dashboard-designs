@@ -65,6 +65,8 @@ export type RouteDeps = {
   report?: typeof reportError;
   /** Request metrics. Defaults to the process registry. */
   metrics?: Pick<Metrics, "recordRequest">;
+  /** Reuse a safe inbound request id. Defaults to TRUST_REQUEST_ID. */
+  trustRequestId?: boolean;
 };
 
 let limiter: RateLimiter | undefined;
@@ -143,7 +145,7 @@ export const defineRoute = <S extends z.ZodType | undefined = undefined>(
     segment?: { params?: Promise<Record<string, string | string[]>> },
   ): Promise<Response> => {
     const started = performance.now();
-    const requestId = newRequestId(request.headers);
+    const requestId = newRequestId(request.headers, deps.trustRequestId ?? env.TRUST_REQUEST_ID);
     const route = options.name ?? "unnamed";
     const response = await run(request, segment, requestId, route).catch((error: unknown) => {
       // redirect() and notFound() are control flow: Next must see them.
@@ -152,12 +154,16 @@ export const defineRoute = <S extends z.ZodType | undefined = undefined>(
         (deps.report ?? reportError)("error", error, { requestId, route, method: request.method });
       return errorResponse(error);
     });
-    (deps.metrics ?? metrics).recordRequest(
-      route,
-      request.method,
-      response.status,
-      (performance.now() - started) / 1000,
-    );
+    try {
+      (deps.metrics ?? metrics).recordRequest(
+        route,
+        request.method,
+        response.status,
+        (performance.now() - started) / 1000,
+      );
+    } catch {
+      // A broken metrics sink must not cost the caller the response; the next scrape shows the gap.
+    }
     return withHeaders(noStore(response), { [REQUEST_ID_HEADER]: requestId });
   };
 };

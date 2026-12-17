@@ -25,7 +25,7 @@ export type ActionResult<T> =
 /** What an action needs before it runs. */
 export type ActionOptions<S extends z.ZodType> = {
   input: S;
-  /** The permission needed, or null for any signed-in actor. */
+  /** The permission needed, or null for any signed-in user. API keys are always refused. */
   permission: Permission | null;
   /** Who is calling; defaults to the request's session or API key. Injectable for tests. */
   actor?: () => Promise<Actor | null>;
@@ -52,7 +52,8 @@ export const action =
   async (raw: unknown): Promise<ActionResult<T>> => {
     try {
       const who = await actor();
-      if (!who) throw new AppError("UNAUTHORIZED");
+      // API keys are for routes: an action is a person at a page.
+      if (!who || who.kind === "apiKey") throw new AppError("UNAUTHORIZED");
       if (permission && !can(who, permission)) throw new AppError("FORBIDDEN");
       const parsed = input.safeParse(raw);
       if (!parsed.success) throw new AppError("VALIDATION", undefined, fieldErrors(parsed.error));
