@@ -57,6 +57,7 @@ import {
   checkRawImg,
 } from "./rules/performance";
 import { checkFocusRing, checkPreviewImage, checkThinText } from "./rules/polish";
+import { checkBannerBlindness, checkOnePrimary } from "./rules/principles";
 import {
   checkBoundaryInventory,
   checkLoadingFiles,
@@ -112,6 +113,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["motion imports", () => checkMotionImports(root)],
   ["reduced motion", () => checkReducedMotion(root)],
   ["motion expressive", () => checkExpressiveFence(root)],
+  ["one primary", () => checkOnePrimary(root)],
+  ["banner blindness", () => checkBannerBlindness(root)],
   ["effect fetch", () => checkEffectFetch(root)],
   ["raw img", () => checkRawImg(root)],
   ["query signal", () => checkQuerySignal(root)],

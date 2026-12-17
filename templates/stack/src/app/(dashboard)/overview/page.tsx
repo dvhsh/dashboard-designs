@@ -15,6 +15,7 @@ import { OverviewStats } from "@/components/shared/overview-stats";
 import { OverviewTraffic } from "@/components/shared/overview-traffic";
 import { Prefetched } from "@/components/shared/prefetched";
 import { SearchBox } from "@/components/shared/search-box";
+import { SetupSection } from "@/components/shared/setup-section";
 import { queryKeys } from "@/lib/query/keys";
 import { listActivity } from "@/lib/sample/activity-data";
 import { Activity } from "./activity";
@@ -34,6 +35,7 @@ const OverviewPage = () => (
         <CommandButton />
       </div>
     </div>
+    <SetupSection />
     <RefreshAction />
     <Suspense
       fallback={
