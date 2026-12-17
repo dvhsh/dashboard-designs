@@ -53,7 +53,13 @@ describe("onRequestError", () => {
         method: "GET",
         headers: { "x-request-id": "r1", cookie: "secret" },
       },
-      { routerKind: "App Router", routePath: "/orgs/[id]", routeType: "render", renderSource: "react-server-components", revalidateReason: undefined },
+      {
+        routerKind: "App Router",
+        routePath: "/orgs/[id]",
+        routeType: "render",
+        renderSource: "react-server-components",
+        revalidateReason: undefined,
+      },
     );
     expect(report).toHaveBeenCalledWith("error", err, {
       path: "/orgs/1",

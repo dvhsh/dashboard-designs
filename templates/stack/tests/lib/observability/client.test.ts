@@ -10,7 +10,12 @@ import { describe, expect, test, vi } from "vitest";
 import { createVitalsQueue, sendClientError } from "@/lib/observability/client";
 import type { ClientVital } from "@/lib/observability/schemas";
 
-const vital: ClientVital = { metric: "LCP", rating: "good", value: 1200, navigationType: "navigate" };
+const vital: ClientVital = {
+  metric: "LCP",
+  rating: "good",
+  value: 1200,
+  navigationType: "navigate",
+};
 
 describe("createVitalsQueue", () => {
   test("sends chunks of at most 20 per path", () => {

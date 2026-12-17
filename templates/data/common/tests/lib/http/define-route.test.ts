@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import type { Actor } from "@/lib/auth/actor";
 import { AppError } from "@/lib/errors";
@@ -142,5 +142,77 @@ describe("defineRoute", () => {
     const res = await route(req("GET"));
     expect(res.status).toBe(201);
     expect(res.headers.get("cache-control")).toContain("no-store");
+  });
+});
+
+describe("defineRoute observability", () => {
+  const observed = (actor: Actor | null) => {
+    const report = vi.fn();
+    const recordRequest = vi.fn();
+    return { report, recordRequest, deps: { ...deps(actor), report, metrics: { recordRequest } } };
+  };
+
+  test("every response carries a request id: the safe inbound one, else a fresh UUID", async () => {
+    const { deps: d } = observed(null);
+    const route = defineRoute({ auth: "public" }, async ({ requestId }) => ({ requestId }), d);
+    const kept = await route(req("GET", { headers: { "x-request-id": "abc-1" } }));
+    expect(kept.headers.get("x-request-id")).toBe("abc-1");
+    expect(await kept.json()).toEqual({ requestId: "abc-1" });
+    const fresh = await route(req("GET", { headers: { "x-request-id": "bad id\n" } }));
+    expect(fresh.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+    const refused = await defineRoute({ auth: "user" }, async () => ({}), d)(req("GET"));
+    expect(refused.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test("an unexpected throw is reported once with the request id and route", async () => {
+    const { deps: d, report } = observed(null);
+    const boom = new Error("db down");
+    const route = defineRoute(
+      { auth: "public", name: "things.list" },
+      async () => {
+        throw boom;
+      },
+      d,
+    );
+    const res = await route(req("GET", { headers: { "x-request-id": "r1" } }));
+    expect(res.status).toBe(500);
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith("error", boom, {
+      requestId: "r1",
+      route: "things.list",
+      method: "GET",
+    });
+  });
+
+  test("an AppError is the caller's problem, not reported", async () => {
+    const { deps: d, report } = observed(null);
+    const route = defineRoute(
+      { auth: "public" },
+      async () => {
+        throw new AppError("NOT_FOUND");
+      },
+      d,
+    );
+    expect((await route(req("GET"))).status).toBe(404);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  test("records each request by name, method and status", async () => {
+    const { deps: d, recordRequest } = observed(null);
+    const route = defineRoute(
+      { auth: "public", name: "things.create" },
+      async () => Response.json({}, { status: 201 }),
+      d,
+    );
+    await route(req("POST", { headers: sameSite }));
+    await defineRoute({ auth: "public" }, async () => ({}), d)(req("GET"));
+    expect(recordRequest).toHaveBeenNthCalledWith(
+      1,
+      "things.create",
+      "POST",
+      201,
+      expect.any(Number),
+    );
+    expect(recordRequest).toHaveBeenNthCalledWith(2, "unnamed", "GET", 200, expect.any(Number));
   });
 });

@@ -20,13 +20,15 @@ describe("schemas", () => {
 
   test("vitals: 1 to 20, known metrics, finite non-negative values", () => {
     expect(vitalsSchema.safeParse({ pathname: "/", vitals: [vital] }).success).toBe(true);
-    expect(vitalsSchema.safeParse({ pathname: "/", vitals: Array(21).fill(vital) }).success).toBe(false);
+    expect(vitalsSchema.safeParse({ pathname: "/", vitals: Array(21).fill(vital) }).success).toBe(
+      false,
+    );
     expect(vitalsSchema.safeParse({ pathname: "/", vitals: [] }).success).toBe(false);
     expect(
       vitalsSchema.safeParse({ pathname: "/", vitals: [{ ...vital, metric: "FID" }] }).success,
     ).toBe(false);
-    expect(vitalsSchema.safeParse({ pathname: "/", vitals: [{ ...vital, value: -1 }] }).success).toBe(
-      false,
-    );
+    expect(
+      vitalsSchema.safeParse({ pathname: "/", vitals: [{ ...vital, value: -1 }] }).success,
+    ).toBe(false);
   });
 });

@@ -26,7 +26,10 @@ const capture = () => {
 describe("logger", () => {
   test("censors sensitive keys at any depth", () => {
     const { log, lines } = capture();
-    log.info({ headers: { authorization: "Bearer x" }, user: { profile: { email: "a@b.c" } } }, "hi");
+    log.info(
+      { headers: { authorization: "Bearer x" }, user: { profile: { email: "a@b.c" } } },
+      "hi",
+    );
     expect(lines[0]?.headers).toEqual({ authorization: "[Redacted]" });
     expect(lines[0]?.user).toEqual({ profile: { email: "[Redacted]" } });
   });

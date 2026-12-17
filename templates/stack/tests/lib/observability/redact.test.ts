@@ -21,7 +21,10 @@ describe("isSensitiveKey", () => {
 
 describe("redactObject", () => {
   test("censors sensitive keys at any depth and scrubs strings", () => {
-    const input = { a: { b: { apiKey: "k", note: "Bearer abcdefgh1234" } }, list: [{ email: "e" }] };
+    const input = {
+      a: { b: { apiKey: "k", note: "Bearer abcdefgh1234" } },
+      list: [{ email: "e" }],
+    };
     expect(redactObject(input)).toEqual({
       a: { b: { apiKey: "[Redacted]", note: "Bearer [Redacted]" } },
       list: [{ email: "[Redacted]" }],
