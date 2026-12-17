@@ -24,7 +24,7 @@ vi.mock("@/constants/nav", () => ({
 
 const { CommandPalette } = await import("@/components/shared/command-palette");
 const { CommandButton } = await import("@/components/shared/command-button");
-const { CommandActionsProvider, useCommandAction } = await import("@/components/shared/command-actions");
+const { CommandActionsProvider, useCommandAction } = await import("@/components/shared/command-actions-provider");
 const { getRecents } = await import("@/lib/command/recents");
 
 const archive = vi.fn();

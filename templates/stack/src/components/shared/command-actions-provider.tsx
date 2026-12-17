@@ -1,5 +1,5 @@
 /**
- * @file command-actions.tsx
+ * @file command-actions-provider.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Page actions for the command palette. A component calls useCommandAction while it

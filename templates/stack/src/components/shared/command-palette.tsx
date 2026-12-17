@@ -15,7 +15,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useCommandActions } from "@/components/shared/command-actions";
+import { useCommandActions } from "@/components/shared/command-actions-provider";
 import { OPEN_PALETTE_EVENT } from "@/components/shared/command-button";
 import { useDebouncedValue } from "@/components/shared/use-debounced-value";
 import { useReturnFocus } from "@/components/shared/use-return-focus";

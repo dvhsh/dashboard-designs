@@ -37,6 +37,7 @@ import {
 import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import type { Violation } from "./rules/files";
+import { checkKeydownListeners, checkNavRoutes, checkShortcutIds } from "./rules/commands";
 import { checkTestMirror } from "./rules/mirror";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import {
@@ -103,6 +104,9 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["query signal", () => checkQuerySignal(root)],
   ["img sizes", () => checkImgSizes(root)],
   ["font loading", () => checkFontLoading(root)],
+  ["keydown listeners", () => checkKeydownListeners(root)],
+  ["shortcut ids", () => checkShortcutIds(root)],
+  ["nav routes", () => checkNavRoutes(root)],
 ];
 
 describe("architecture", () => {
