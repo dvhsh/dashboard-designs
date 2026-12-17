@@ -57,7 +57,7 @@ Every list in a generated dashboard holds up at 10 rows and at 100,000: the URL 
 - `checkTableLabels` (port of cps): a column whose `header` is JSX or a call needs `label`.
 - `checkRawTables`: `<table`, `<thead`, `<tbody`, `<tr`, `<th`, `<td` outside `src/components/ui/` and `shared/virtual-table-body.tsx` fail; use `DataTable`.
 - `checkUrlWrites`: `router.push(` / `router.replace(` with a `?` query string built by hand, and `new URLSearchParams(` used to navigate, outside `use-url-params.ts` and the pagers, fail.
-- Unit tests: `parseListQuery` (defaults, clamping, unknown sort, bad page), cursor round trip and bad cursor, page window, sample paging (clamp past end, keyset stable under equal sort values), `useUrlParams` (keeps keys, resets page params, replace mode), route (400, 499, shape), pager links carry params.
+- Unit tests: `parseListQuery` (defaults, clamping, unknown sort, bad page), cursor round trip and bad cursor, page window, sample paging (clamp past end, keyset stable under equal sort values), `useUrlParams` (keeps keys, resets page params, replace mode), route (bad params fall back, 499, shape), pager links carry params.
 
 ## Constraints
 
