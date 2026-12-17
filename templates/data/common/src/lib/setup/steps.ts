@@ -51,7 +51,7 @@ export const stepsFor = async (
     });
   }
   if (methods.passkey || methods.totp) {
-    const passkeys = methods.passkey ? await listPasskeys(actor, { auth }) : [];
+    const passkeys = methods.passkey ? await listPasskeys(actor, { auth, db }) : [];
     steps.push({
       id: "security",
       label: "Secure your account",
@@ -69,5 +69,9 @@ export const setupSteps = async (): Promise<SetupStep[]> => {
   const session = signInMethods(auth).totp
     ? await auth.api.getSession({ headers: await headers() })
     : null;
-  return stepsFor(actor, { db: await getDb(), auth, totpOn: Boolean(session?.user.twoFactorEnabled) });
+  return stepsFor(actor, {
+    db: await getDb(),
+    auth,
+    totpOn: Boolean(session?.user.twoFactorEnabled),
+  });
 };

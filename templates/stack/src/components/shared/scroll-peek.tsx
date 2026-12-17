@@ -47,7 +47,8 @@ export const ScrollPeek = ({ label, children }: { label: string; children: React
     };
   }, [measure]);
 
-  const mask = fade.start && fade.end ? FADE_BOTH : fade.start ? FADE_START : fade.end ? FADE_END : "";
+  const mask =
+    fade.start && fade.end ? FADE_BOTH : fade.start ? FADE_START : fade.end ? FADE_END : "";
 
   return (
     <section

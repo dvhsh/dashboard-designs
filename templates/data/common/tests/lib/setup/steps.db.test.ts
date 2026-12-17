@@ -50,7 +50,9 @@ describe("stepsFor", () => {
       undefined,
     );
     const a = auth(ON);
-    expect(step(await stepsFor(admin, { db, auth: a, totpOn: false }), "security")?.done).toBe(false);
+    expect(step(await stepsFor(admin, { db, auth: a, totpOn: false }), "security")?.done).toBe(
+      false,
+    );
     expect(step(await stepsFor(admin, { db, auth: a, totpOn: true }), "security")?.done).toBe(true);
   });
 });
