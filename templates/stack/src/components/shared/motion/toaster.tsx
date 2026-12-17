@@ -8,7 +8,7 @@
 
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -17,16 +17,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Press } from "@/components/shared/motion/press";
-import { usePrefersReducedMotion } from "@/components/shared/motion/use-prefers-reduced-motion";
-import { EASED, RISE_OFFSET } from "@/constants/motion";
+import { ToastItem } from "@/components/shared/motion/toast-item";
 import { dismiss, getToasts, subscribe, type Toast } from "@/lib/feedback/toast-store";
-
-const KIND_CLASS: Record<Toast["kind"], string> = {
-  info: "",
-  success: "border-success",
-  error: "border-danger",
-};
 
 const NONE: readonly Toast[] = [];
 
@@ -39,66 +31,6 @@ const useHidden = (): boolean => {
     return () => document.removeEventListener("visibilitychange", sync);
   }, []);
   return hidden;
-};
-
-const ToastItem = ({ toast, paused }: { toast: Toast; paused: boolean }) => {
-  const remaining = useRef(toast.duration);
-  const wasPaused = useRef(false);
-  const reduce = usePrefersReducedMotion();
-
-  useEffect(() => {
-    if (paused) {
-      if (!wasPaused.current) {
-        wasPaused.current = true;
-        toast.onPause?.();
-      }
-      return;
-    }
-    if (wasPaused.current) {
-      wasPaused.current = false;
-      toast.onResume?.();
-    }
-    if (remaining.current === null) return;
-    const start = Date.now();
-    const timer = setTimeout(() => dismiss(toast.id), remaining.current);
-    return () => {
-      clearTimeout(timer);
-      if (remaining.current !== null)
-        remaining.current = Math.max(0, remaining.current - (Date.now() - start));
-    };
-  }, [paused, toast]);
-
-  return (
-    <motion.li
-      layout={!reduce}
-      initial={{ opacity: 0, y: reduce ? 0 : RISE_OFFSET }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={EASED}
-      data-toast={toast.id}
-      className={`surface-3 frame rounded-3 flex items-center gap-3 border px-4 py-3 text-sm ${KIND_CLASS[toast.kind]}`}
-    >
-      <p className="flex-1">{toast.message}</p>
-      {toast.action && (
-        <Press
-          className="concentric text-accent px-2 py-1 font-medium"
-          onClick={() => {
-            toast.action?.run();
-            dismiss(toast.id);
-          }}
-        >
-          {toast.action.label}
-        </Press>
-      )}
-      <Press
-        aria-label="Dismiss"
-        className="concentric text-muted-fg px-2 py-1"
-        onClick={() => dismiss(toast.id)}
-      >
-        ×
-      </Press>
-    </motion.li>
-  );
 };
 
 /** The toast stack. Render once, beside AnnouncerRegion. */
@@ -134,7 +66,7 @@ export const Toaster = () => {
     <ol
       ref={list}
       aria-label="Notifications"
-      className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:w-96"
+      className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:right-4 sm:left-auto sm:w-full sm:max-w-md"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={onFocus}
