@@ -188,7 +188,8 @@ const SCHEMA_LOCK = 7_243_100;
 /**
  * Create each collection's table, its containment index and its declared indexes, in one
  * transaction under an advisory lock. Index failures (say, duplicates blocking a unique index)
- * are reported, never thrown. Ids sort in byte order (`collate "C"`), as in MongoDB.
+ * are reported, never thrown. Ids sort in byte order (`collate "C"`), as in MongoDB. Unique indexes
+ * key on each field's text and its JSON type, so `1`, `"1"` and `true` stay distinct.
  * @param client Connection.
  * @param collections Collections to create.
  * @param onError Report hook.
@@ -211,7 +212,11 @@ export const ensureSchema = (
         ...(collection.indexes ?? []).map(
           (index) =>
             `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, index.fields)}" on ${t} (${index.fields
-              .map((f) => `(doc->>'${assertName(f)}')`)
+              .map((f) =>
+                index.unique
+                  ? `(doc->>'${assertName(f)}'), jsonb_typeof(doc->'${assertName(f)}')`
+                  : `(doc->>'${assertName(f)}')`,
+              )
               .join(", ")})`,
         ),
       ];

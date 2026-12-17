@@ -237,7 +237,14 @@ export const ensureSchema = async (
       .run();
     for (const index of collection.indexes ?? []) {
       const fields = index.fields.map(assertName);
-      const columns = fields.map((f) => `json_extract(doc, ${pathOf(f)})`).join(", ");
+      // Unique keys carry the JSON type too: json_extract makes true and 1 equal.
+      const columns = fields
+        .map((f) =>
+          index.unique
+            ? `json_extract(doc, ${pathOf(f)}), json_type(doc, ${pathOf(f)})`
+            : `json_extract(doc, ${pathOf(f)})`,
+        )
+        .join(", ");
       const partial = index.unique
         ? ` where ${fields
             .map((f) => `json_type(doc, ${pathOf(f)}) in ('text','integer','real','true','false')`)
