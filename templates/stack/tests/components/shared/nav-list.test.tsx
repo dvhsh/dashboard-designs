@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { NavList } from "@/components/shared/nav-list";
-import { render } from "../../_helpers/render";
+import { act, render } from "../../_helpers/render";
 
 let pathname = "/overview";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
@@ -45,7 +45,7 @@ describe("NavList", () => {
     render(<NavList onNavigate={onNavigate} />);
     const link = [...document.querySelectorAll("a")].find((a) => a.textContent === "Records");
     link?.addEventListener("click", (e) => e.preventDefault());
-    link?.click();
+    act(() => link?.click());
     expect(onNavigate).toHaveBeenCalledOnce();
   });
 });

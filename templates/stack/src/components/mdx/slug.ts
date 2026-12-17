@@ -22,15 +22,17 @@ export const slugify = (text: string): string =>
     .replace(/^-+|-+$/g, "") || FALLBACK;
 
 /**
- * A slugger for one page: the second "Setup" becomes `setup-1`.
+ * A slugger for one page: the second "Setup" becomes `setup-1`, and a later "Setup 1" becomes
+ * `setup-1-1`, because every id it hands out is taken, suffixed ones too.
  * @returns A function from heading text to a unique id.
  */
 export const createSlugger = (): ((text: string) => string) => {
-  const seen = new Map<string, number>();
+  const used = new Set<string>();
   return (text) => {
     const base = slugify(text);
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    return count === 0 ? base : `${base}-${count}`;
+    let id = base;
+    for (let n = 1; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    return id;
   };
 };

@@ -23,11 +23,12 @@ const ENTRY = /["']?([\w-]+)["']?\s*:\s*\(\)\s*=>\s*import\(\s*["']\.\/([\w-]+)\
 const HIGHLIGHTER = /^(?:shiki|@shikijs\/)/;
 
 /**
- * MDX text with fenced code blocks removed, so code samples are not read as page source.
+ * MDX text with fenced code blocks removed, so code samples are not read as page source. Fences
+ * may be indented (inside a component) and may close with a longer run of the same character.
  * @param source MDX file contents.
  */
 const withoutFences = (source: string): string =>
-  source.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
+  source.replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm, "");
 
 const pages = (root: string): string[] => sourceFiles(root, HELP_DIR, /\.mdx$/);
 

@@ -18,7 +18,7 @@ export const MdxLink = ({ href = "", children, ...rest }: ComponentProps<"a">) =
   const className = "text-accent underline underline-offset-2";
   if (href.startsWith("/") && !href.startsWith("//"))
     return (
-      <Link href={href as Route} className={className}>
+      <Link {...rest} href={href as Route} className={className}>
         {children}
       </Link>
     );

@@ -19,7 +19,7 @@ Help pages are MDX files kept in the repo and compiled at build time by `@next/m
    ## Change the card
    ```
 
-2. Add one line to `HELP_PAGES` in `src/content/help/index.ts`: `"billing": () => import("./billing.mdx"),`. The key is the file name.
+2. Add one line to `HELP_PAGES` in `src/content/help/index.ts`, in exactly this shape: `"billing": () => import("./billing.mdx"),`. The key is the file name. `mdx-registry` reads that shape only, so an `async` loader or a variable reads as an unregistered page.
 
 `/help` lists pages by `order`, then title. `/help/<slug>` renders one page with `meta.title` as its h1, and any other slug is a 404. Every page is prerendered, and the a11y and mobile benches visit all of them.
 
@@ -44,7 +44,7 @@ Shiki runs as a rehype plugin in `next.config.ts`. Turbopack takes plugins only 
 
 - **Themes:** `github-light` and `github-dark` with `defaultColor: false`. Each token carries `--shiki-light` and `--shiki-dark`, and `theme.css` picks one the same way `dark:` does. Under forced colors, code becomes the system's text on canvas.
 - **Contrast:** github-dark's comment gray is 3.05:1, so `colorReplacements` swaps it for `#959da5` (5.3:1). A new theme needs the same check: every token colour must be 4.5:1 on that theme's background.
-- **Languages:** ts, tsx, js, json, bash, css, sql, diff and md. To add one, append its Shiki id to `langs`. A fence in any other language renders as plain text with no label.
+- **Languages:** ts, tsx, js, json, bash, css, sql, diff and md. To add one, append its Shiki id to `langs`. A fence with no language, or one not in `langs`, renders as plain text in the theme colours with no label.
 
 ## Rules
 
