@@ -4,12 +4,14 @@
  * @created {{created}}
  * @description Sample activity panel for the overview page: tabs with a sliding indicator and
  *   direction-aware panels, selectable rows that reflow, swipe to archive, a floating toolbar for
- *   the selection, and an undo window. Replace the data, keep the motion.
+ *   the selection, and an undo window. Reads come from the query cache (prefetched on the server);
+ *   archiving leaves the cache at once and rolls back if the server write fails.
  * @whererun [CLIENT]
  */
 
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Card } from "@/components/shared/card";
 import { EmptyState } from "@/components/shared/motion/empty-state";
@@ -20,15 +22,11 @@ import { SlideDirection } from "@/components/shared/motion/slide-direction";
 import { SwipeRow } from "@/components/shared/motion/swipe-row";
 import { TabIndicator, tabId } from "@/components/shared/motion/tab-indicator";
 import { useUndoableRemoval } from "@/components/shared/motion/use-undoable-removal";
-
-type Event = { id: string; title: string; time: string; kind: "info" | "error" };
-
-const EVENTS: Event[] = [
-  { id: "e1", title: "Deploy finished", time: "2m ago", kind: "info" },
-  { id: "e2", title: "Payment webhook failed", time: "9m ago", kind: "error" },
-  { id: "e3", title: "New member joined", time: "1h ago", kind: "info" },
-  { id: "e4", title: "Rate limit hit on /api/export", time: "3h ago", kind: "error" },
-];
+import { fetchActivity } from "@/lib/query/activity";
+import { queryKeys } from "@/lib/query/keys";
+import { optimisticRemove, restore } from "@/lib/query/optimistic";
+import type { ActivityEvent as Event } from "@/lib/sample/activity-data";
+import { archiveEvent } from "./actions";
 
 const TABS = [
   { id: "all", label: "All" },
@@ -38,11 +36,22 @@ const TABS = [
 /** Recent events with every list motion pattern. */
 export const Activity = () => {
   const [tab, setTab] = useState("all");
-  const [events, setEvents] = useState(EVENTS);
+  const client = useQueryClient();
+  const key = queryKeys.activity();
+  const { data: events = [] } = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => fetchActivity(signal),
+  });
+  const archiveWrite = useMutation({
+    mutationFn: archiveEvent,
+    onMutate: (id: string) => optimisticRemove<Event>(client, key, (e) => e.id === id),
+    onError: (_error, _id, removal) => restore(client, key, removal),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const archive = useUndoableRemoval<Event>({
     getId: (e) => e.id,
-    onCommit: (e) => setEvents((all) => all.filter((x) => x.id !== e.id)),
+    onCommit: (e) => archiveWrite.mutateAsync(e.id),
   });
   const shown = events.filter((e) => !archive.isPending(e) && (tab === "all" || e.kind === tab));
   const pending = events.filter(archive.isPending);
@@ -64,6 +73,7 @@ export const Activity = () => {
         {pending.length > 0 && (
           <Press
             onClick={() => {
+              archiveWrite.reset();
               for (const e of pending) archive.undo(e);
             }}
             className="concentric bg-secondary text-secondary-fg px-3 py-1 text-sm"
@@ -72,6 +82,11 @@ export const Activity = () => {
           </Press>
         )}
       </div>
+      {archiveWrite.isError && (
+        <p role="alert" className="text-danger text-sm">
+          Could not archive. The event is back in the list.
+        </p>
+      )}
       <TabIndicator tabs={TABS} value={tab} onChange={setTab} panelId="activity-panel" />
       <div id="activity-panel" role="tabpanel" aria-labelledby={tabId("activity-panel", tab)}>
         <SlideDirection index={TABS.findIndex((t) => t.id === tab)}>

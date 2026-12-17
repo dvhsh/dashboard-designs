@@ -81,6 +81,7 @@ export const TabIndicator = ({
         return (
           <Press
             key={tab.id}
+            activateOn="pointerdown"
             id={tabId(panelId, tab.id)}
             aria-controls={panelId}
             role="tab"

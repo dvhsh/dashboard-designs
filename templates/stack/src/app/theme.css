@@ -46,6 +46,9 @@
      tests allow only steps 0-8 everywhere else. */
   --spacing: 4px;
 
+  /* Body font from next/font (src/app/fonts.ts), then a size-matched local fallback. */
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+
   /* Type: √φ steps from 16px; every second step is a φ step. */
   --text-xs: 12px;
   --text-xs--line-height: 16px;

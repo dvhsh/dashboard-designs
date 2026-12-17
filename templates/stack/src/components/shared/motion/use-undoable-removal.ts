@@ -24,7 +24,8 @@ export type UndoableRemoval<T> = {
 /**
  * Removal with an undo window.
  * @param options.getId Stable id of an item.
- * @param options.onCommit Runs once per removal that was not undone.
+ * @param options.onCommit Runs once per removal that was not undone. When it returns a promise,
+ *   the item stays pending (hidden) until it settles, so it never flashes back in between.
  * @param options.timeoutMs Undo window; UNDO_TIMEOUT_MS by default.
  */
 export const useUndoableRemoval = <T>({
@@ -33,7 +34,7 @@ export const useUndoableRemoval = <T>({
   timeoutMs = UNDO_TIMEOUT_MS,
 }: {
   getId: (item: T) => string;
-  onCommit: (item: T) => void;
+  onCommit: (item: T) => unknown;
   timeoutMs?: number;
 }): UndoableRemoval<T> => {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -58,8 +59,14 @@ export const useUndoableRemoval = <T>({
       const id = idOf.current(item);
       if (timers.current.has(id)) return;
       const timer = setTimeout(() => {
-        drop(id);
-        commit.current(item);
+        const result = commit.current(item);
+        if (!(result instanceof Promise)) return drop(id);
+        timers.current.delete(id);
+        void result
+          .catch(() => {
+            // A failed commit is the caller's to report (the mutation's onError); stop hiding.
+          })
+          .finally(() => drop(id));
       }, timeoutMs);
       timers.current.set(id, { item, timer });
       setPending((prev) => new Set(prev).add(id));

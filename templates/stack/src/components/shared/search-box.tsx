@@ -1,0 +1,60 @@
+/**
+ * @file search-box.tsx
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Search as you type: waits for a pause, cancels the request a newer query
+ *   replaces, keeps the last results on screen while the next ones load, and windows long results.
+ * @whererun [CLIENT]
+ */
+
+"use client";
+
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { queryKeys } from "@/lib/query/keys";
+import { fetchSearch } from "@/lib/query/search";
+import { useDebouncedValue } from "./use-debounced-value";
+import { VirtualList } from "./virtual-list";
+
+/** A labelled search field with its results below. */
+export const SearchBox = () => {
+  const [text, setText] = useState("");
+  const q = useDebouncedValue(text.trim());
+  const id = useId();
+  const { data, isFetching, isError } = useQuery({
+    queryKey: queryKeys.search(q),
+    queryFn: ({ signal }) => fetchSearch(q, signal),
+    enabled: q.length > 0,
+    placeholderData: keepPreviousData,
+  });
+  // Only the current text's results: a cleared box keeps no stale list.
+  const results = q ? data : undefined;
+  const status = results ? `${results.length} ${results.length === 1 ? "result" : "results"}` : "";
+  return (
+    <div className="flex flex-col gap-3">
+      <Label htmlFor={id}>Search</Label>
+      <Input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} />
+      <p aria-live="polite" className="sr-only">
+        {status}
+      </p>
+      {q && isError && (
+        <p role="alert" className="text-danger text-sm">
+          Search failed. Try again.
+        </p>
+      )}
+      {results?.length === 0 && <p className="text-muted-fg text-sm">No results</p>}
+      {results && results.length > 0 && (
+        <div aria-busy={isFetching}>
+          <VirtualList
+            items={results}
+            getKey={(item) => item.id}
+            renderItem={(item) => <p className="py-2 text-sm">{item.title}</p>}
+            label="Search results"
+          />
+        </div>
+      )}
+    </div>
+  );
+};
