@@ -9,7 +9,17 @@
 import { read, sourceFiles, stripComments, type Violation } from "./files";
 
 const ALLOWED_EXPORT =
-  /^export\s+(?:default\s+)?(?:async\s+function\b|const\s+\w+\s*(?::[^=]+)?=\s*async\b)/;
+  /^export\s+(?:default\s+)?(?:async\s+function\b|const\s+\w+\s*(?::(?:[^=;]|=>)+?)?=(?!>)\s*(?:async\b|\w+\([^)]*\basync\b))/;
+const LOCAL_EXPORT = /^export\s*\{([^}]*)\}\s*;?\s*$/;
+
+/** Names declared async in a file: `async function a` or `const a = async`. */
+const asyncNames = (code: string): Set<string> =>
+  new Set(
+    [
+      ...code.matchAll(/async\s+function\s+(\w+)/g),
+      ...code.matchAll(/const\s+(\w+)\s*(?::[^=]+)?=\s*async\b/g),
+    ].map((m) => m[1] as string),
+  );
 
 /**
  * Files starting with "use server" export only async functions.
@@ -22,7 +32,17 @@ export function checkUseServerExports(root: string): Violation[] {
     if (!/^\s*["']use server["']/.test(code)) return [];
     return code
       .split("\n")
-      .filter((line) => /^export\b/.test(line) && !ALLOWED_EXPORT.test(line))
+      .filter((line) => {
+        if (!/^export\b/.test(line) || ALLOWED_EXPORT.test(line)) return false;
+        const local = LOCAL_EXPORT.exec(line)?.[1];
+        if (!local) return true;
+        const names = asyncNames(code);
+        return !local
+          .split(",")
+          .map((n) => n.trim().split(/\s+as\s+/)[0] ?? "")
+          .filter(Boolean)
+          .every((n) => names.has(n));
+      })
       .map((line) => ({
         rule: "use-server-exports",
         path: file,

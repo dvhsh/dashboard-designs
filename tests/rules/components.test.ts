@@ -58,6 +58,16 @@ describe("component structure", () => {
     ).toHaveLength(1);
   });
 
+  test("typed and generic helper components are counted", () => {
+    expect(
+      checkOneComponentPerFile(
+        project({
+          "src/components/users/user-list.tsx": `export const UserList = () => <ul />;\nconst Row: FC<{ onPick: () => void }> = ({ onPick }) => <li />;\nconst Cell = <T,>(p: { v: T }) => <td />;`,
+        }),
+      )[0]?.message,
+    ).toMatch(/Row.*Cell|Cell.*Row/);
+  });
+
   test("file name mismatch fails", () => {
     const [v] = checkComponentFileNames(
       project({

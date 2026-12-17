@@ -27,10 +27,17 @@ describe("checkSwallowedErrors", () => {
       [],
     );
     expect(
-      one(
-        "// best effort: telemetry must never break a page\ntry { a(); } catch {}",
-      ),
+      one("try { a(); } catch { /* telemetry must never break a page */ }"),
     ).toEqual([]);
+    expect(
+      one("try { a(); } catch {} // telemetry must never break a page"),
+    ).toEqual([]);
+  });
+
+  test("typed catch, two-line promise catch and unrelated comment above still fail", () => {
+    expect(one("try { a(); } catch (e: unknown) {}")).toHaveLength(1);
+    expect(one("await f().catch(() => {\n});")).toHaveLength(1);
+    expect(one("// load the user\ntry { a(); } catch {}")).toHaveLength(1);
   });
 
   test("promise catch returning null fails", () => {

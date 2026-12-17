@@ -99,6 +99,40 @@ describe("route rules", () => {
     ).toMatch(/Skeleton/);
   });
 
+  test("default and relative skeleton imports pass", () => {
+    expect(
+      checkLoadingFiles(
+        project({
+          "src/app/page.tsx": page("H"),
+          "src/app/loading.tsx": `import TableSkeleton from "../components/shared/table-skeleton";\nconst L = () => <TableSkeleton />;\nexport default L;`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("openGraph title is not the page title", () => {
+    const og = (t: string) =>
+      `export const metadata = { openGraph: { title: "Brand" }, title: "${t}" };\nexport default function P() { return null; }`;
+    expect(
+      checkMetadata(
+        project({
+          "src/app/a/page.tsx": og("A"),
+          "src/app/b/page.tsx": og("B"),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("tag names inside strings are not raw elements", () => {
+    expect(
+      checkUiPrimitives(
+        project({
+          "src/components/users/help.tsx": `export const Help = () => <p title="<button> opens it">Use the menu</p>;`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
   test("missing not-found fails", () => {
     const [v] = checkBoundaryInventory(
       project({ "src/app/global-error.tsx": "" }),

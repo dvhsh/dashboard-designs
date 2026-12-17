@@ -39,6 +39,15 @@ describe("checkUseServerExports", () => {
     expect(actions('export { x } from "./x";')).toHaveLength(1);
   });
 
+  test("wrapped actions and local async re-exports pass", () => {
+    expect(
+      actions(
+        "export const save = action(schema, async (input) => input);\nasync function a() {}\nconst b = async () => {};\nexport { a, b };",
+      ),
+    ).toEqual([]);
+    expect(actions("const c = 1;\nexport { c };")).toHaveLength(1);
+  });
+
   test("files without the directive are ignored", () => {
     expect(
       checkUseServerExports(project({ "src/lib/x.ts": "export const A = 1;" })),
