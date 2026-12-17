@@ -10,18 +10,20 @@ Stage 1. Every dashboard repo, private or public, gets full governance before an
 ## Steps
 
 1. **Check the target folder.** Run `ls -A`. If it has anything other than `.git`, stop and ask whether to continue there. Never overwrite a file. The render script refuses and writes nothing if any target already exists; if it reports clashes, show them and ask.
-2. **Ask three things** in one message, unless the user already said them:
+2. **Ask four things** in one message, unless the user already said them:
    - Project name (kebab-case, used as the repo name).
    - One-line description of what the dashboard is for.
    - Public or private. Default private.
+   - Owner name and GitHub handle. Default `David Heffler` and `dvhsh`.
 3. **Render the templates:**
 
    ```bash
    bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/governance" . \
-     --name "<name>" --description "<description>" --visibility <public|private>
+     --name "<name>" --description "<description>" --visibility <public|private> \
+     --owner "<owner>" --github <handle>
    ```
 
-   Public gets MIT; private gets an all-rights-reserved notice. Both land as `LICENSE`.
+   The owner lands in LICENSE, CODEOWNERS, CONTRIBUTORS.md and the AGENTS.md header example. Public gets MIT; private gets an all-rights-reserved notice. Both land as `LICENSE`.
 4. **Git.** If there is no `.git`, run `git init -b main`. Do not commit yet when the stack stage comes next; the stack skill makes the first commit so it includes a working app.
 5. **GitHub.** Ask before creating a remote repo. Creating one is outward-facing. When approved: `gh repo create <owner>/<name> --private|--public --source . --description "<description>"`. Push only after the first commit exists.
 6. **Hand off** to `dashboard-stack` when running the full flow.
@@ -41,5 +43,5 @@ Stage 1. Every dashboard repo, private or public, gets full governance before an
 
 ## After rendering
 
-- If the owner is not David, replace `@dvhsh` in `CODEOWNERS` and `CONTRIBUTORS.md`, and the `@author` line in AGENTS.md.
+- For a private repo, the stack stage adds `"license": "UNLICENSED"` to `package.json`.
 - Do not edit AGENTS.md rules to fit a project. Add project-specific rules in a new `## Project rules` section at the end.

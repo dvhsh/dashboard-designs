@@ -15,7 +15,7 @@ Never write a version number from memory. Resolve latest with `bun info <pkg> ve
 
 Run the steps in this order. Each one names its check.
 
-1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask.
+1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. If it is older than `bun info bun version`, tell the user to run `bun upgrade` and stop: old Bun fails later inside `create-next-app` with errors that do not name the cause. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask.
 
 2. **Scaffold in a side folder.** `create-next-app` refuses a non-empty folder, so scaffold next to it and merge:
 
@@ -25,7 +25,7 @@ Run the steps in this order. Each one names its check.
      --biome --empty --import-alias "@/*" --disable-git --no-agent-feedback --yes
    ```
 
-   Run `bunx create-next-app@latest --help` first. If a flag is gone or renamed, adapt and note it as drift in the final report.
+   If this fails, `rm -rf .scaffold` before retrying. Run `bunx create-next-app@latest --help` first. If a flag is gone or renamed, adapt and note it as drift in the final report.
 
 3. **Merge.** Keep governance files; take everything else from the scaffold:
 
@@ -45,13 +45,14 @@ Run the steps in this order. Each one names its check.
    bunx biome migrate --write
    ```
 
-   Keep the scaffold's `packageManager` field (`bun@<installed>`).
+   Keep the scaffold's `packageManager` field (`bun@<installed>`). For a private repo, set `"license": "UNLICENSED"`.
 
 5. **Copy the stack templates** (never overwrites; it stops and lists clashes):
 
    ```bash
    bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/stack" . \
-     --name "<name>" --description "<description>" --visibility <public|private>
+     --name "<name>" --description "<description>" --visibility <public|private> \
+     --owner "<owner>" --github <handle>
    mkdir -p docs && cp "${CLAUDE_PLUGIN_ROOT}/references/dependencies.md" docs/dependencies.md
    ```
 
@@ -82,7 +83,16 @@ Run the steps in this order. Each one names its check.
 For an existing app. Change nothing without approval.
 
 1. Compare installed versions to `bun info <pkg> version` for the packages in step 1.
-2. Copy `templates/stack/tests/architecture/` and `references/dependencies.md` into a temp folder inside the app (`.audit/`), run `bunx vitest run .audit` with the app as the working directory, then delete `.audit/`.
+2. Run the architecture rules from inside the app's `tests/` tree, so its Vitest config picks them up:
+
+   ```bash
+   mkdir -p tests/.audit && cp "${CLAUDE_PLUGIN_ROOT}"/templates/stack/tests/architecture/*.ts tests/.audit/
+   [ -f docs/dependencies.md ] || { mkdir -p docs && cp "${CLAUDE_PLUGIN_ROOT}/references/dependencies.md" docs/ && touch .audit-added-deps; }
+   bunx vitest run tests/.audit --reporter=verbose
+   rm -rf tests/.audit; [ -f .audit-added-deps ] && rm -rf docs/dependencies.md .audit-added-deps
+   ```
+
+   If the app's Vitest config does not include `tests/**`, report that as a finding (tests must live in `tests/`) and run `bunx vitest run --dir tests/.audit` instead.
 3. Report: version gaps, folder-map violations with the move each needs, colocated tests with their `tests/` destination, missing headers, unapproved dependencies, missing scripts, ESLint or Prettier still present.
 4. Propose the fixes as one plan. Apply only what the user approves, then run the gate from step 9.
 

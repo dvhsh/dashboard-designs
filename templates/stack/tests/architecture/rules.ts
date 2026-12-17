@@ -1,6 +1,6 @@
 /**
  * @file rules.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created 2026-12-16
  * @description House architecture rules as pure functions over a project root.
  * @whererun [SERVER]

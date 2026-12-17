@@ -1,6 +1,6 @@
 /**
  * @file architecture.test.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Runs the house architecture rules against this app.
  * @whererun [SERVER]

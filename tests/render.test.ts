@@ -18,6 +18,8 @@ const vars = {
   description: "Ops dashboard for Acme.",
   year: "2026",
   created: "2026-12-16",
+  owner: "Jane Roe",
+  github: "janeroe",
 };
 let out: string;
 
@@ -56,6 +58,15 @@ describe("renderTemplates", () => {
       true,
     );
     expect(fs.existsSync(path.join(out, ".gitignore"))).toBe(true);
+  });
+
+  test("licence, codeowners and contributors name the owner", () => {
+    renderTemplates(src, out, { ...vars, visibility: "private" });
+    expect(read("LICENSE")).toContain("Jane Roe");
+    expect(read("LICENSE")).not.toContain("David Heffler");
+    expect(read(".github/CODEOWNERS")).toContain("@janeroe");
+    expect(read("CONTRIBUTORS.md")).toContain("Jane Roe");
+    expect(read("AGENTS.md")).toContain("Jane Roe (@janeroe)");
   });
 
   test("refuses to overwrite", () => {

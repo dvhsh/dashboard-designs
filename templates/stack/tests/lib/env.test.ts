@@ -1,6 +1,6 @@
 /**
  * @file env.test.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Env parsing accepts valid config and names every bad key.
  * @whererun [SERVER]

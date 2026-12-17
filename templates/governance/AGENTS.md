@@ -39,7 +39,7 @@ Every `.ts`/`.tsx` file in `src/` and `tests/` opens with:
 ```ts
 /**
  * @file name.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created YYYY-MM-DD
  * @description One line on what this file owns.
  * @whererun [SERVER|CLIENT|SHARED]
