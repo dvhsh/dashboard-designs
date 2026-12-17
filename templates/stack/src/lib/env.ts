@@ -27,6 +27,8 @@ const fields = {
   CRON_SECRET: z.string().min(32).optional(),
   /** Reuse inbound x-request-id / cf-ray. Only behind a proxy that sets or strips them. */
   TRUST_REQUEST_ID: z.stringbool().default(false),
+  /** Where file storage keeps files on Coolify (mount a volume). Unused on Cloudflare (R2). */
+  STORAGE_DIR: z.string().min(1).default("./storage"),
   /** Lowest level written: fatal, error, warn, info, debug, trace or silent. */
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 };
@@ -52,6 +54,7 @@ const PLACEHOLDERS: Env = {
   BETTER_AUTH_SECRET: "build-placeholder-not-a-secret-000000",
   TRUST_REQUEST_ID: false,
   LOG_LEVEL: "info",
+  STORAGE_DIR: "./storage",
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */
