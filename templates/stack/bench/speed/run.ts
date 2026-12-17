@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { type Browser, chromium, type Page } from "playwright";
 import { BENCH_SIZES, SPEED_RUNS } from "@/constants/mobile";
-import { benchCookies, startApp } from "../lib/app";
+import { prepareContext, startApp } from "../lib/app";
 import { benchRoutes } from "../lib/routes";
 import { say } from "../lib/say";
 import { type ContentChange, contentSettled } from "../lib/settle";
@@ -78,7 +78,7 @@ const measure = async (browser: Browser, url: string, route: string, from: strin
     const context = await browser.newContext({
       viewport: { width: DESKTOP.width, height: DESKTOP.height },
     });
-    await context.addCookies(benchCookies(url));
+    await prepareContext(context, url);
     const page = await context.newPage();
     await page.goto(`${url}${route}`, { waitUntil: "load" });
     const cold = await vitals(page);
