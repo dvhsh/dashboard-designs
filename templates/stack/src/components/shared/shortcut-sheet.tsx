@@ -37,7 +37,7 @@ export const ShortcutSheet = () => {
         placeholder="Filter shortcuts"
         className="w-full border-b bg-transparent px-4 py-3 text-base outline-none"
       />
-      <Command.List className="max-h-screen overflow-y-auto py-2">
+      <Command.List className="max-h-dvh overflow-y-auto py-2">
         <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No shortcuts</Command.Empty>
         {[...groups].map(([group, shortcuts]) => (
           <Command.Group

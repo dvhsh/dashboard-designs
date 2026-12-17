@@ -174,7 +174,7 @@ export const RecordsTable = () => {
             caption="Records"
             empty="No records yet"
             busy={isPlaceholderData}
-            scrollClassName="max-h-screen"
+            scrollClassName="max-h-dvh"
           />
           <OffsetPager
             page={data.page}
