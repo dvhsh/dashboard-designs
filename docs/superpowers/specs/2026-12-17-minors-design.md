@@ -19,7 +19,7 @@ Close every minor the last two reviews deferred, each with a test that fails fir
 | M2 | Disk storage sidecar clash | File bodies under `STORAGE_DIR/data/`, content types under `STORAGE_DIR/meta/`. Nothing released, so no migration. |
 | M3 | A key that is both file and folder gives a raw 500 | ENOTDIR, EISDIR and EEXIST on `put` become CONFLICT; `get` gives null, `remove` does nothing. |
 | M4 | Symlinks in `STORAGE_DIR` are followed | Every path is checked with `realpath` to stay under the root; `list` skips symlinks; a symlinked key reads as missing and `put` on one is refused (CONFLICT). |
-| M5 | `getAuth` outside a request on Cloudflare keeps a memory Kv | `getKv` reports whether it is the real store (`kvIsDurable()`); auth is cached only when it is. Coolify is always durable. |
+| M5 | `getAuth` outside a request on Cloudflare keeps a memory Kv | Cloudflare `getKv()` returns a Kv that looks up the store on every call: the request's KV binding when there is one, memory otherwise. Cached auth and the cached rate limiter reach Workers KV inside requests. No seam change. |
 | M6 | Non-numeric Analytics Engine value becomes NaN | Rows whose value is not a finite number are dropped from the series. |
 | M7 | Missing AI binding answers 500 | `workerAi` throws `AppError("UNAVAILABLE")` (503) when there is no `AI` binding or no Cloudflare context. |
 | M8 | THREAT-MODEL N4 out of date | N4 says inbound `x-request-id`/`cf-ray` are reused only with `TRUST_REQUEST_ID=true`. |
