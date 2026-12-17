@@ -46,6 +46,15 @@ describe("sseResponse", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  test("a start that throws stops the heartbeat and errors the body", async () => {
+    vi.useFakeTimers();
+    const res = sseResponse(new Request("http://x/s"), () => {
+      throw new Error("boom");
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    await expect((res.body as ReadableStream).getReader().read()).rejects.toThrow("boom");
+  });
+
   test("a cancelled body cleans up and later sends are ignored", async () => {
     const cleanup = vi.fn();
     let send: (f: { data: unknown }) => void = () => {};

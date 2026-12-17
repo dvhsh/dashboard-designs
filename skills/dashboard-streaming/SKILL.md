@@ -9,13 +9,13 @@ Live data lives in the query cache like every other read. A page loads its first
 
 | File | Use |
 |---|---|
-| `src/constants/streaming.ts` | `STREAM_HEARTBEAT_MS` (15 s), `STREAM_POLL_MS` (1.5 s), `STREAM_BACKOFF` (1 s doubling to 30 s), `STREAM_ITEMS_MAX` (50) |
+| `src/constants/streaming.ts` | `STREAM_HEARTBEAT_MS` (15 s), `STREAM_POLL_MS` (1.5 s), `STREAM_BACKOFF` (1 s doubling to 30 s, each wait between half and all of it), `STREAM_ITEMS_MAX` (50) |
 | `src/lib/streaming/sse-response.ts` | `sseResponse(req, start)`: the route side |
 | `src/lib/streaming/use-event-stream.ts` | `useEventStream(...)`: the browser side, into a query key |
 | `src/lib/streaming/read-event-stream.ts` | `readEventStream(res, onFrame, signal)`: streams `EventSource` cannot open |
 | `src/lib/streaming/merge.ts` | `mergeBySeq` and `lastSeq`: no duplicates when stream and poll overlap |
 | `src/lib/streaming/sse.ts`, `backoff.ts` | framing and reconnect delay |
-| `src/components/shared/stream-status.tsx` | Live, Connecting, Reconnecting, Paused |
+| `src/components/shared/stream-status.tsx` | Live, Connecting, Reconnecting, Offline, Paused |
 | `src/app/api/activity/stream/route.ts`, `overview/activity.tsx` | the sample: the overview activity list, live |
 
 ## 1. Stream, poll or refetch
@@ -45,7 +45,7 @@ export const GET = async (req: Request): Promise<Response> => {
 };
 ```
 
-- `start` returns its cleanup (`() => {}` when there is none). It runs once, when the request aborts or the body is cancelled, so unsubscribe there.
+- `start` returns its cleanup (`() => {}` when there is none). It runs once, when the request aborts or the body is cancelled, so unsubscribe there. If `start` throws, the stream errors and the heartbeat stops.
 - `sseResponse` sets `content-type: text/event-stream`, `cache-control: no-cache, no-transform` and `x-accel-buffering: no` (nginx and Coolify's proxy), and sends a `: ping` every 15 s so idle proxies keep the connection.
 - Keep a JSON route beside it that answers `?after=<seq>` with `{ items }`: the poll fallback.
 - Reading `req.url` keeps the route per request; no `connection()` needed.
@@ -67,7 +67,10 @@ const { status } = useEventStream<Line[]>({
 ```
 
 - `order: "asc"` for logs and threads (oldest at top), `"desc"` for feeds (newest at top). The cap keeps the newest `max`.
-- Malformed frames are skipped. Event names in `events` are the only ones listened to.
+- Malformed frames are skipped. Event names in `events` are the only ones listened to; changing the set reconnects.
+- Only a real event resets the reconnect delay. A stream that opens and drops at once (a proxy timeout, a route that throws after `ready`) keeps backing off.
+- The cursor never goes down: the hook keeps the highest seq it has seen, so removing the newest item from the cache does not make the next poll or reconnect fetch it again.
+- Without `poll`, a dropped stream shows Offline until it reconnects.
 - A refetch (after a mutation's `invalidateQueries`) replaces the merged list: the server is the truth and the stream only gets ahead of it. An optimistic removal stays removed, because the stream only sends items past the cursor.
 - Show `<StreamStatus status={status} />` near the heading. It is plain text, not a live region: a reconnect that heals itself is not worth interrupting a screen reader. Announce what matters (a build failing) with `announce()` from dashboard-feedback.
 
@@ -87,11 +90,11 @@ Call it from a mutation or an event handler, not a bare effect, and pass the sig
 - **Buffering.** A proxy that buffers holds every frame until the stream ends. The headers above stop nginx, Traefik and Cloudflare from doing it; the poll fallback covers the rest, so a page is never stuck.
 - **Coolify (Node).** One process holds the connections. More than one replica, or work done by another process, needs fan-out: publish to Redis (`REDIS_URL` is already there) and subscribe in the route.
 - **Cloudflare Workers.** `sseResponse` streams from a Worker as is. Module memory is per isolate, so two requests may see different in-memory state; fan-out across users needs a Durable Object that holds the subscribers. Timers run only while a request is open: start them inside `start`, never at module scope.
-- The sample store is in memory and per instance on purpose. It shows the shape, not the fan-out.
+- The sample store is in memory and per instance on purpose. It shows the shape, not the fan-out: each stream runs its own ticker inside its own request, and other streams see those events on their next poll or reconnect.
 
 ## 6. The bench
 
-An open stream keeps the network busy forever, so `networkidle` never comes. `prepareContext` in `bench/lib/app.ts` aborts every `/stream` request: pages take their poll fallback and hold still for axe and the layout checks. The stream path is covered by unit tests; check it by hand below.
+An open stream keeps the network busy forever, so `networkidle` never comes. `prepareContext` in `bench/lib/app.ts` aborts every `/stream` request: pages take their poll fallback and hold still for axe and the layout checks. `bench:speed` therefore times pages in their polling state, which loads the same first data. The stream path is covered by unit tests; check it by hand below.
 
 ## Check a page
 

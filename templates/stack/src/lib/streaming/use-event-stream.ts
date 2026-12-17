@@ -15,8 +15,11 @@ import { useEffect, useRef, useState } from "react";
 import { STREAM_BACKOFF, STREAM_POLL_MS } from "@/constants/streaming";
 import { backoffDelay } from "./backoff";
 
-/** connecting: opening; live: events arriving; polling: stream down, polling; paused: tab hidden. */
-export type StreamStatus = "connecting" | "live" | "polling" | "paused";
+/**
+ * connecting: opening; live: stream open; polling: stream down, polling meanwhile; offline: stream
+ * down with no poll fallback; paused: tab hidden.
+ */
+export type StreamStatus = "connecting" | "live" | "polling" | "offline" | "paused";
 
 /** What to follow and how each message changes the cached data `T`. */
 export type EventStreamOptions<T> = {
@@ -26,7 +29,10 @@ export type EventStreamOptions<T> = {
   queryKey: QueryKey;
   /** The seq to ask past, from the cached data (usually `lastSeq`). */
   cursor: (data: T | undefined) => number;
-  /** Per event name: the cached data after this payload (parsed JSON). Malformed frames skip. */
+  /**
+   * Per event name: the cached data after this payload (parsed JSON). Malformed frames skip. A
+   * real event resets the reconnect delay; an open that drops at once does not.
+   */
   events: Record<string, (prev: T | undefined, payload: unknown) => T>;
   /** While the stream is down: a JSON route asked `after=<cursor>`, and how its body merges. */
   poll?: { url: string; apply: (prev: T | undefined, body: unknown) => T };
@@ -46,8 +52,9 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
   latest.current = opts;
   const { url, queryKey } = opts;
   const keyText = JSON.stringify(queryKey);
+  const names = Object.keys(opts.events).sort().join("\n");
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyText stands for queryKey.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyText stands for queryKey; names reconnects when the event set changes.
   useEffect(() => {
     const key = queryKey;
     let source: EventSource | null = null;
@@ -56,7 +63,17 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
     let requests = new AbortController();
     let attempt = 0;
     let stopped = false;
-    const after = () => latest.current.cursor(client.getQueryData<T>(key));
+    // The highest cursor seen: removing the newest item from the cache (an archive) must not make
+    // the next reconnect or poll ask for it again.
+    let high = 0;
+    const after = () => {
+      high = Math.max(high, latest.current.cursor(client.getQueryData<T>(key)));
+      return high;
+    };
+    const write = (next: (prev: T | undefined) => T) => {
+      client.setQueryData<T>(key, next);
+      after();
+    };
 
     const stopPolling = () => {
       clearInterval(poll);
@@ -66,7 +83,7 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
     };
     const startPolling = () => {
       const fallback = latest.current.poll;
-      if (!fallback) return setStatus("connecting");
+      if (!fallback) return setStatus("offline");
       setStatus("polling");
       if (poll) return;
       poll = setInterval(async () => {
@@ -75,7 +92,7 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
           if (!res.ok) return;
           const body: unknown = await res.json();
           if (stopped || requests.signal.aborted) return;
-          client.setQueryData<T>(key, (prev) => fallback.apply(prev, body));
+          write((prev) => fallback.apply(prev, body));
         } catch {
           // a failed poll waits for the next tick
         }
@@ -92,7 +109,6 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
       const es = new EventSource(withAfter(url, after()));
       source = es;
       es.addEventListener("open", () => {
-        attempt = 0;
         stopPolling();
         setStatus("live");
       });
@@ -105,7 +121,9 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
             return;
           }
           const handle = latest.current.events[name];
-          if (handle) client.setQueryData<T>(key, (prev) => handle(prev, payload));
+          if (!handle) return;
+          attempt = 0;
+          write((prev) => handle(prev, payload));
         });
       }
       es.addEventListener("error", () => {
@@ -132,7 +150,7 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
       close();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [client, url, keyText]);
+  }, [client, url, keyText, names]);
 
   return { status };
 };

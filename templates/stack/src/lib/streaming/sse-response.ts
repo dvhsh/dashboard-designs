@@ -46,7 +46,13 @@ export const sseResponse = (
         if (wasOpen) controller.close();
       };
       req.signal.addEventListener("abort", end);
-      cleanup = start((frame) => write(formatSse(frame)), req.signal);
+      try {
+        cleanup = start((frame) => write(formatSse(frame)), req.signal);
+      } catch (error) {
+        finish();
+        controller.error(error);
+        return;
+      }
       if (req.signal.aborted) end();
     },
     cancel: () => finish(),
