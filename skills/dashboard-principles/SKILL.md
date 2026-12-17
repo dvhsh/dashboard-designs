@@ -43,7 +43,7 @@ People remember unfinished tasks. Show what is left as "N of M done", open steps
     - "Secure your account", only when passkeys or TOTP are on.
   - Add a step in `stepsFor()`, with a db test.
   - The stack tier has no accounts: `SETUP_STEPS_URL` is `null` in `src/lib/setup/steps.ts`, so there is no request and no checklist.
-  - When every step is done it says "All set". **Hide** is kept per browser in `localStorage`; when storage is blocked, it holds for the visit.
+  - When every step is done it says "All set" for that visit only, then stays hidden. **Hide** is kept per browser in `localStorage`; when storage is blocked, it holds for the visit.
 - **Also:**
   - Multi-step flows show "Step N of M".
   - An unfinished draft says so where the user left it.
@@ -78,6 +78,7 @@ People skip anything shaped like a banner, at the top of the page or across its 
   - **Danger cannot be dismissed**; `onDismiss` is ignored for it.
   - Pass `live` when the notice appears after the page loaded. It then announces through `announce()`, assertively for danger.
   - A notice present on first paint is read where it sits.
+  - A `live` notice announces again when its `title` changes: change the title only when the news changes.
 - **Enforced:** `banner-blindness` fails `role="alert"` or `<InlineNotice tone="danger">` written directly in a `layout.tsx` or `page.tsx`. Place it inside the section it is about, as its own component.
 - **Also:** toasts report results ("Saved"). Warnings that need action are inline notices.
 - **Never:** a site-wide strip for something one control causes.
@@ -86,7 +87,7 @@ People skip anything shaped like a banner, at the top of the page or across its 
 
 One thing leads. When everything is bold, nothing is.
 
-- **Enforced:** `one-primary` fails a `page.tsx` with more than one primary-styled action, meaning more than one class string holding both `bg-accent` and `text-accent-fg`. Tints such as `bg-accent/20` do not count. Components in their own files (forms, dialogs) count on their own.
+- **Enforced:** `one-primary` fails a `page.tsx` with more than one primary-styled action, meaning more than one `className` string (`"…"`, `{"…"}` or a template literal) holding both `bg-accent` and `text-accent-fg`. Variants such as `hover:bg-accent` do not count, and neither do class lists built with `cn()`. Tints such as `bg-accent/20` do not count. Components in their own files (forms, dialogs) count on their own.
 - **Also:**
   - One KPI leads the overview, larger than the rest.
   - Use type scale steps from `dashboard-design`, not ad hoc sizes.

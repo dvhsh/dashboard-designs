@@ -61,6 +61,15 @@ describe("SetupChecklist", () => {
     expect(region()).toBeNull();
   });
 
+  test("the finished state shows once: the next visit renders nothing without Hide", () => {
+    stubMedia();
+    const first = render(<SetupChecklist steps={steps([true, true])} />);
+    expect(region()?.textContent).toContain("All set");
+    first.unmount();
+    render(<SetupChecklist steps={steps([true, true])} />);
+    expect(region()).toBeNull();
+  });
+
   test("a stored Hide hides even with open steps", () => {
     stubMedia();
     localStorage.setItem("setup-hidden", "1");

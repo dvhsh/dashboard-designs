@@ -100,3 +100,29 @@ An app built from the plugin applies each principle by default. It applies them 
 - Peek width and fade size, using tokens only.
 - Checklist step wording.
 - Exact AST or regex shape of the three rules, in the style of the existing rules.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes:
+- **No `empty-states` rule.** `DataTable` already requires `empty`. `EmptyMessage` is a union instead: each kind requires its way out and refuses the others' props, so a stray `action` does not compile.
+- **Setup steps load in the browser** from `GET /api/setup-steps` (data tier, signed-in users only). A server component made `/overview` wait on the session, which hung the bench and its placeholder session. The bench blocks the route like streams (`BLOCKED_ROUTE`). The stack tier has no accounts: `SETUP_STEPS_URL` is `null`, so there is no request.
+- **The data tier splits `steps.ts`** (shape and URL, safe in client code) from `load.ts` (`stepsFor` and the route).
+- **The invite step is for admins only;** only admins can invite.
+- **`InlineNotice` uses no `role`.** A `live` prop announces through `announce()`, assertively for danger.
+- **The principle demos are not in `GALLERY_ENTRIES`.** That list is held to `shared/motion/` files. The Principles section renders them directly.
+- **Checklist step links get a box** (`inline-flex`), so touch targets reach 44px. The mobile bench found this.
+
+Fixed after review. Each fix has a test that failed first:
+- **"All set" shows once.** Finishing stores the dismissal, so the next visit renders nothing.
+- **`EmptyMessage` refuses props its kind ignores** (an `@ts-expect-error` test).
+- **`one-primary` ignores variant classes** (`hover:bg-accent`) and reads `className={"…"}`.
+- **`banner-blindness` catches `tone={"danger"}`, `role={"alert"}`,** and a `tone` that comes after a prop containing `>`.
+- **The setup route narrows the actor** instead of casting it. This one has no new test: `auth: "user"` already refuses other actors.
+- **`ScrollPeek` draws its focus ring inset.** The edge mask clipped the outline. This one has no test either, because jsdom does not paint.
+- **The skill notes that a `live` notice announces again when its title changes.**
+
+Rulings, not fixes:
+- **`ScrollPeek` keeps peek widths when items fit.** It is meant for rows that overflow. A row of two belongs in a grid.
+- **A failed setup request shows no checklist and logs nothing.** The checklist is optional, and the route's own errors are logged on the server through `defineRoute`.
+
+No deferred minors.

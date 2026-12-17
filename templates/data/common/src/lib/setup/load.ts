@@ -14,6 +14,7 @@ import { listPasskeys } from "@/lib/auth/passkeys";
 import { getDb } from "@/lib/db";
 import { invites } from "@/lib/db/collections/invites";
 import type { Db } from "@/lib/db/types";
+import { AppError } from "@/lib/errors";
 import { defineRoute, type RouteDeps } from "@/lib/http/define-route";
 import type { SetupStep } from "@/lib/setup/steps";
 
@@ -57,13 +58,13 @@ export const setupStepsRoute = (deps?: RouteDeps) =>
   defineRoute(
     { auth: "user", name: "setup.steps" },
     async ({ actor, request }) => {
-      const user = actor as Extract<Actor, { kind: "user" }>;
+      if (actor?.kind !== "user") throw new AppError("UNAUTHORIZED");
       const auth = await getAuth();
       const session = signInMethods(auth).totp
         ? await auth.api.getSession({ headers: request.headers })
         : null;
       const totpOn = Boolean(session?.user.twoFactorEnabled);
-      return { steps: await stepsFor(user, { db: await getDb(), auth, totpOn }) };
+      return { steps: await stepsFor(actor, { db: await getDb(), auth, totpOn }) };
     },
     deps,
   );

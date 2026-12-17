@@ -22,10 +22,10 @@ type Base = {
 /** Why it is empty, and what the user can do. */
 export type EmptyMessageProps = Base &
   (
-    | { kind?: "none" | "cleared" }
-    | { kind: "first-run"; action: ReactNode }
-    | { kind: "no-matches"; onClear: () => void }
-    | { kind: "error"; onRetry: () => void }
+    | { kind?: "none" | "cleared"; action?: never; onClear?: never; onRetry?: never }
+    | { kind: "first-run"; action: ReactNode; onClear?: never; onRetry?: never }
+    | { kind: "no-matches"; onClear: () => void; action?: never; onRetry?: never }
+    | { kind: "error"; onRetry: () => void; action?: never; onClear?: never }
   );
 
 const BUTTON = "rounded-2 border px-3 py-2 text-sm";
