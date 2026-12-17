@@ -18,6 +18,7 @@ export const statement = {
   ...defaultStatements,
   apiKey: ["create", "read", "revoke"],
   audit: ["read"],
+  metrics: ["read"],
 } as const;
 
 type Statement = typeof statement;
@@ -37,6 +38,7 @@ export const ROLES = {
     ...adminAc.statements,
     apiKey: ["create", "read", "revoke"],
     audit: ["read"],
+    metrics: ["read"],
   }),
 };
 
