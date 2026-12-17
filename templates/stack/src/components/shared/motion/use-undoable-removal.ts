@@ -17,6 +17,10 @@ export type UndoableRemoval<T> = {
   remove: (item: T) => void;
   /** Bring `item` back if its removal has not committed. */
   undo: (item: T) => void;
+  /** Stop the clock on `item`'s window (while its Undo toast is hovered or focused). */
+  pause: (item: T) => void;
+  /** Restart the clock with the time that was left. */
+  resume: (item: T) => void;
   /** True while `item` is hidden and can still be undone. */
   isPending: (item: T) => boolean;
 };
@@ -38,7 +42,12 @@ export const useUndoableRemoval = <T>({
   timeoutMs?: number;
 }): UndoableRemoval<T> => {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
-  const timers = useRef(new Map<string, { item: T; timer: ReturnType<typeof setTimeout> }>());
+  const timers = useRef(
+    new Map<
+      string,
+      { item: T; timer?: ReturnType<typeof setTimeout>; start: number; left: number }
+    >(),
+  );
   const commit = useRef(onCommit);
   commit.current = onCommit;
   // Callers usually pass getId inline; a ref keeps remove and undo stable anyway.
@@ -54,25 +63,52 @@ export const useUndoableRemoval = <T>({
     });
   }, []);
 
+  const fire = useCallback(
+    (id: string) => {
+      const entry = timers.current.get(id);
+      if (!entry) return;
+      const result = commit.current(entry.item);
+      if (!(result instanceof Promise)) return drop(id);
+      timers.current.delete(id);
+      void result
+        .catch(() => {
+          // A failed commit is the caller's to report (the mutation's onError); stop hiding.
+        })
+        .finally(() => drop(id));
+    },
+    [drop],
+  );
+
+  const start = useCallback(
+    (id: string) => {
+      const entry = timers.current.get(id);
+      if (!entry || entry.timer !== undefined) return;
+      entry.start = Date.now();
+      entry.timer = setTimeout(() => fire(id), entry.left);
+    },
+    [fire],
+  );
+
   const remove = useCallback(
     (item: T) => {
       const id = idOf.current(item);
       if (timers.current.has(id)) return;
-      const timer = setTimeout(() => {
-        const result = commit.current(item);
-        if (!(result instanceof Promise)) return drop(id);
-        timers.current.delete(id);
-        void result
-          .catch(() => {
-            // A failed commit is the caller's to report (the mutation's onError); stop hiding.
-          })
-          .finally(() => drop(id));
-      }, timeoutMs);
-      timers.current.set(id, { item, timer });
+      timers.current.set(id, { item, start: 0, left: timeoutMs });
+      start(id);
       setPending((prev) => new Set(prev).add(id));
     },
-    [drop, timeoutMs],
+    [start, timeoutMs],
   );
+
+  const pause = useCallback((item: T) => {
+    const entry = timers.current.get(idOf.current(item));
+    if (!entry || entry.timer === undefined) return;
+    clearTimeout(entry.timer);
+    entry.timer = undefined;
+    entry.left = Math.max(0, entry.left - (Date.now() - entry.start));
+  }, []);
+
+  const resume = useCallback((item: T) => start(idOf.current(item)), [start]);
 
   const undo = useCallback(
     (item: T) => {
@@ -96,5 +132,5 @@ export const useUndoableRemoval = <T>({
     };
   }, []);
 
-  return { remove, undo, isPending: (item: T) => pending.has(getId(item)) };
+  return { remove, undo, pause, resume, isPending: (item: T) => pending.has(getId(item)) };
 };
