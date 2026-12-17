@@ -6,18 +6,46 @@
  * @whererun [SERVER]
  */
 
+import { constants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { env } from "@/lib/env";
+import { AppError } from "@/lib/errors";
 import { assertKey, type Storage } from "@/lib/storage-types";
 
-const META = ".content-type";
 const PAGE = 1000;
 
-const missing = (error: unknown): boolean => (error as { code?: string })?.code === "ENOENT";
+/** Errors that mean the key's path is taken by a folder, a file or a symlink. */
+const CLASH = new Set(["ENOTDIR", "EISDIR", "EEXIST", "ELOOP"]);
 
-/** Every file path under a directory, skipping content-type sidecars. */
+const codeOf = (error: unknown): unknown => (error as { code?: unknown } | null)?.code;
+const missing = (error: unknown): boolean => codeOf(error) === "ENOENT";
+const clash = (error: unknown): boolean => CLASH.has(String(codeOf(error)));
+
+const conflict = (): AppError =>
+  new AppError("CONFLICT", "That file name clashes with another stored file.");
+
+/**
+ * Whether `key` can hold a file under `base`: every folder on the way is a real folder (not a
+ * file, not a symlink) and the key itself is a file or absent.
+ */
+const usable = async (base: string, key: string): Promise<boolean> => {
+  const parts = key.split("/");
+  for (const [i, part] of parts.entries()) {
+    const stat = await fs.lstat(path.join(base, ...parts.slice(0, i), part)).catch((error) => {
+      // Nothing there yet: the rest of the path is free.
+      if (missing(error)) return null;
+      throw error;
+    });
+    if (stat === null) return true;
+    if (stat.isSymbolicLink()) return false;
+    if (i < parts.length - 1 ? !stat.isDirectory() : !stat.isFile()) return false;
+  }
+  return true;
+};
+
+/** Every regular file under a directory; symlinks are skipped, never followed. */
 const walk = async (dir: string): Promise<string[]> => {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch((error: unknown) => {
     // A store nobody has written to yet has no directory: it holds no keys.
@@ -25,59 +53,85 @@ const walk = async (dir: string): Promise<string[]> => {
     throw error;
   });
   const nested = await Promise.all(
-    entries.map((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])),
+    entries.map((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) return walk(full);
+      return e.isFile() ? [full] : [];
+    }),
   );
-  return nested.flat().filter((f) => !f.endsWith(META));
+  return nested.flat();
 };
 
-/** Keys under a root directory, `/`-separated on every platform. */
-const keysUnder = async (root: string): Promise<string[]> =>
-  (await walk(root)).map((f) => path.relative(root, f).split(path.sep).join("/"));
+/** Write a file without following a symlink at its path; a clash is CONFLICT. */
+const writeFile = async (base: string, key: string, data: Uint8Array | string): Promise<void> => {
+  if (!(await usable(base, key))) throw conflict();
+  const target = path.join(base, key);
+  try {
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    const handle = await fs.open(
+      target,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW,
+    );
+    try {
+      await handle.writeFile(data);
+    } finally {
+      await handle.close();
+    }
+  } catch (error) {
+    if (clash(error)) throw conflict();
+    throw error;
+  }
+};
+
+/** Open a stored file for reading; null when it is missing, a folder or behind a symlink. */
+const openFile = async (base: string, key: string) => {
+  if (!(await usable(base, key))) return null;
+  return fs.open(path.join(base, key), constants.O_RDONLY | constants.O_NOFOLLOW).catch((error) => {
+    // Gone, or swapped for a folder or symlink since the check: not a stored file.
+    if (missing(error) || clash(error)) return null;
+    throw error;
+  });
+};
 
 /**
- * Storage in a directory. Keys map to paths under it; assertKey keeps them inside.
- * The content type sits beside each file in `<file>.content-type`.
+ * Storage in a directory. File bodies live under `<dir>/data/<key>`, content types under
+ * `<dir>/meta/<key>`, so no key can collide with another key's metadata. assertKey keeps keys
+ * inside; symlinks found inside are never followed (an operator placed them, not the app).
  * @param dir Root directory; STORAGE_DIR by default.
  */
 export const diskStorage = (dir: string = env.STORAGE_DIR): Storage => {
-  const file = (key: string) => path.join(dir, assertKey(key));
+  const data = path.join(dir, "data");
+  const meta = path.join(dir, "meta");
   return {
     put: async (key, body, opts = {}) => {
-      const target = file(key);
-      await fs.mkdir(path.dirname(target), { recursive: true });
-      const data =
+      assertKey(key);
+      const bytes =
         typeof body === "string" || body instanceof ArrayBuffer
           ? new Uint8Array(typeof body === "string" ? new TextEncoder().encode(body) : body)
           : new Uint8Array(await new Response(body).arrayBuffer());
-      await fs.writeFile(target, data);
-      if (opts.contentType) await fs.writeFile(target + META, opts.contentType);
-      else await fs.rm(target + META, { force: true });
+      await writeFile(data, key, bytes);
+      if (opts.contentType) await writeFile(meta, key, opts.contentType);
+      else if (await usable(meta, key)) await fs.rm(path.join(meta, key), { force: true });
     },
     get: async (key) => {
-      const target = file(key);
-      try {
-        await fs.access(target);
-      } catch (error) {
-        if (missing(error)) return null;
-        throw error;
-      }
-      const contentType = await fs
-        .readFile(target + META, "utf8")
-        .catch((error: unknown): undefined => {
-          // No sidecar means the file was stored without a content type.
-          if (missing(error)) return undefined;
-          throw error;
-        });
-      const stream = Readable.toWeb((await import("node:fs")).createReadStream(target));
-      return { body: stream as ReadableStream, contentType };
+      assertKey(key);
+      const handle = await openFile(data, key);
+      if (!handle) return null;
+      const metaHandle = await openFile(meta, key);
+      const contentType = metaHandle
+        ? await metaHandle.readFile("utf8").finally(() => metaHandle.close())
+        : undefined;
+      const body = Readable.toWeb(handle.createReadStream()) as ReadableStream;
+      return { body, contentType };
     },
     remove: async (key) => {
-      const target = file(key);
-      await fs.rm(target, { force: true });
-      await fs.rm(target + META, { force: true });
+      assertKey(key);
+      if (await usable(data, key)) await fs.rm(path.join(data, key), { force: true });
+      if (await usable(meta, key)) await fs.rm(path.join(meta, key), { force: true });
     },
     list: async (prefix, after) => {
-      const keys = (await keysUnder(dir))
+      const keys = (await walk(data))
+        .map((f) => path.relative(data, f).split(path.sep).join("/"))
         .filter((k) => k.startsWith(prefix) && (after === undefined || k > after))
         .sort();
       const page = keys.slice(0, PAGE);
