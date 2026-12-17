@@ -20,8 +20,7 @@ const SHAKE = [0, -6, 6, -4, 4, 0];
  * Wraps a field with error and saved feedback.
  * @param props.error Error text; a new value shakes the field.
  * @param props.saved True right after a successful save.
- * @param props.children The field (give it aria-describedby from `describedBy`).
- * @param props.describedBy Receives the id of the message, for the field's aria-describedby.
+ * @param props.children Renders the field, given the message id for its aria-describedby.
  */
 export const FieldFeedback = ({
   error,
