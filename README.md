@@ -20,6 +20,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 24 shared motion patterns |
 | `dashboard-commands` | Command palette (⌘K: pages, page actions, record search, recents), one shortcut registry, `useShortcut`, `?` sheet |
 | `dashboard-data-views` | Server-paged tables: URL filter and sort state, cached pages, offset and cursor pagers, empty states, `tabular-nums`, windowed rows |
+| `dashboard-feedback` | Toasts with Undo, one screen-reader announcer, hold-to-confirm, danger dialogs, pending buttons |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with

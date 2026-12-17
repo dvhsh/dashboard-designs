@@ -25,12 +25,15 @@ describe("feedback rules", () => {
 const s = schema.alert("x");
 announce("Saved");`,
     });
-    expect([...checkLiveRegions(root), ...checkBrowserDialogs(root)]).toEqual([]);
+    expect([...checkLiveRegions(root), ...checkBrowserDialogs(root)]).toEqual(
+      [],
+    );
   });
 
   test("a polite region outside the announcer fails", () => {
     const root = project({
-      "src/components/a.tsx": 'export const A = () => <p aria-live="polite" />;',
+      "src/components/a.tsx":
+        'export const A = () => <p aria-live="polite" />;',
       "src/components/b.tsx": 'export const B = () => <p role="status" />;',
       "src/components/c.tsx": "export const C = () => <p aria-live={live} />;",
     });
@@ -48,6 +51,11 @@ announce("Saved");`,
       "src/c.ts": "const n = prompt('Name');",
       "src/d.ts": "if (confirm('x')) go();",
     });
-    expect(paths(checkBrowserDialogs(root)).sort()).toEqual(["src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts"]);
+    expect(paths(checkBrowserDialogs(root)).sort()).toEqual([
+      "src/a.ts",
+      "src/b.ts",
+      "src/c.ts",
+      "src/d.ts",
+    ]);
   });
 });
