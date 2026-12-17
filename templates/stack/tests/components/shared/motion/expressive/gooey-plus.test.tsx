@@ -46,4 +46,29 @@ describe("GooeyPlus", () => {
     act(() => items()[0]?.click());
     expect(onNote).toHaveBeenCalledTimes(1);
   });
+
+  test("no empty menu while closed; focus leaving closes it", () => {
+    stubMedia(["(prefers-reduced-motion: reduce)"]);
+    const view = render(
+      <GooeyPlus label="Add" actions={[{ label: "Note", onSelect: () => {} }]} />,
+    );
+    expect(view.container.querySelector('[role="menu"]')).toBeNull();
+    const plus = view.container.querySelector<HTMLButtonElement>('button[aria-label="Add"]');
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    act(() => plus?.click());
+    expect(view.container.querySelector('[role="menu"]')).not.toBeNull();
+    act(() => outside.focus());
+    expect(plus?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("reduced motion: actions appear in place", () => {
+    stubMedia(["(prefers-reduced-motion: reduce)"]);
+    const view = render(
+      <GooeyPlus label="New" actions={[{ label: "Note", onSelect: () => {} }]} />,
+    );
+    act(() => view.container.querySelector<HTMLButtonElement>('button[aria-label="New"]')?.click());
+    const item = view.container.querySelector<HTMLElement>('[role="menuitem"]');
+    expect(item?.style.transform ?? "").not.toMatch(/translate|scale/);
+  });
 });

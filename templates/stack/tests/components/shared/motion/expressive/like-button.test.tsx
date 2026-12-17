@@ -36,4 +36,16 @@ describe("LikeButton", () => {
     expect(spy.mock.calls).toEqual([[true], [false]]);
     expect(button.getAttribute("aria-pressed")).toBe("false");
   });
+
+  test("two hearts on one page do not share an id", () => {
+    stubMedia();
+    const view = render(
+      <>
+        <LikeButton liked={false} onLikedChange={() => {}} label="Like A" />
+        <LikeButton liked={false} onLikedChange={() => {}} label="Like B" />
+      </>,
+    );
+    const ids = [...view.container.querySelectorAll("clipPath")].map((c) => c.id);
+    expect(new Set(ids).size).toBe(2);
+  });
 });

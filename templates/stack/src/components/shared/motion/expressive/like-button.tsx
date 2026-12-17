@@ -11,7 +11,7 @@
 "use client";
 
 import { motion, useAnimate } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { DURATION, EASE_OUT, EXPRESSIVE, PRESS_SCALE } from "@/constants/motion";
 import { Press } from "../press";
 import { usePrefersReducedMotion } from "../use-prefers-reduced-motion";
@@ -37,6 +37,7 @@ export const LikeButton = ({
   const reduce = usePrefersReducedMotion();
   const [scope, animate] = useAnimate();
   const first = useRef(true);
+  const clip = useId();
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -59,12 +60,12 @@ export const LikeButton = ({
     >
       <svg ref={scope} viewBox="0 0 24 24" className="size-5" aria-hidden="true">
         <defs>
-          <clipPath id="like-heart">
+          <clipPath id={clip}>
             <path d={HEART} />
           </clipPath>
         </defs>
         <path d={HEART} fill="none" stroke="currentColor" strokeWidth={2} />
-        <g clipPath="url(#like-heart)">
+        <g clipPath={`url(#${clip})`}>
           <motion.rect
             x={0}
             width={24}

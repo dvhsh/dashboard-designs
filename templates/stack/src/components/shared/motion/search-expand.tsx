@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { DURATION, EASE_OUT, exitDuration, SPRING_LAYOUT } from "@/constants/motion";
 import { Press } from "./press";
+import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
 /**
  * An icon button that expands into a search field.
@@ -42,13 +43,16 @@ export const SearchExpand = ({
 
   // Escape moves focus to the button, which blurs the field: close once, not twice.
   const shutting = useRef(false);
-  const shut = () => {
+  /** Escape hands focus back to the button; tabbing away leaves it where the user sent it. */
+  const shut = (refocus: boolean) => {
     if (shutting.current) return;
     shutting.current = true;
     setOpen(false);
     onClose?.();
-    button.current?.focus();
+    if (refocus) button.current?.focus();
   };
+  const reduce = usePrefersReducedMotion();
+  const grow = reduce ? 1 : 0.6;
 
   return (
     <motion.div layout transition={SPRING_LAYOUT} className="flex items-center gap-2">
@@ -84,13 +88,13 @@ export const SearchExpand = ({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Escape") shut();
+              if (event.key === "Escape") shut(true);
             }}
             onBlur={() => {
-              if (!value) shut();
+              if (!value) shut(false);
             }}
             className="input"
-            initial={{ opacity: 0, scaleX: 0.6 }}
+            initial={{ opacity: 0, scaleX: grow }}
             animate={{
               opacity: 1,
               scaleX: 1,
@@ -98,7 +102,7 @@ export const SearchExpand = ({
             }}
             exit={{
               opacity: 0,
-              scaleX: 0.6,
+              scaleX: grow,
               transition: { duration: exitDuration(DURATION.base), ease: EASE_OUT },
             }}
             style={{ transformOrigin: "left" }}

@@ -112,3 +112,29 @@ Any effect from the lists is one import away in every app, already tuned and acc
 - How the theme wipe finds the click point.
 - Gallery layout.
 - Whether `Odometer` and `NumberPop` share internals.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes:
+- **The CSS move curve is `ease-move` (`--ease-move`).** The `motion-values` rule bans the bare `ease-in-out` class.
+- **`ui/checkbox.tsx` stays native.** The drawn tick is `CheckboxCheck` in `shared/motion/`: `ui/` may not import motion.
+- **`TextSwap` keeps a visually hidden copy of the current text, not a live region.** The `live-regions` rule routes announcements through `announce()`, and a button's label is read on focus.
+- **`ProgressButton` reports failures through `onError`** instead of rethrowing from a click handler.
+- **`MOTION_GALLERY=true` is read at build.** The page is prerendered. `/motion` sits in `PARENT_LINKED` with `bench/lib/routes.ts` as its parent.
+- **Seven wiring-only components are listed on `/motion`, not demoed:** `MotionProvider`, `RouteProgress`, `ToastItem`, `SheetPanel`, `MotionRows`, `FadeIn` and `Reveal`.
+- **In the app, `SubmitButton` uses `TextSwap` and the name form's "Saved" uses `CheckDraw`.** `ProgressButton`, `PopoverMotion` and `MenuMorph` appear only on `/motion`. Settings saves are form actions, and the app has no menu component yet.
+- **`HoldToConfirm`'s label is now `text-secondary-fg`.** The a11y bench found low contrast on `/motion`, and the red fill still signals danger.
+
+Fixed after review. Each fix has a test that failed first:
+- **`SearchExpand` no longer pulls focus back when the user tabs away from an empty field.** Only Escape returns focus to the button.
+- **`CarouselDepth` marks the slides that are not current `inert`.** They were hidden from screen readers but still took focus.
+- **`GooeyPlus` renders its menu only while open.** A press or focus outside closes it.
+- **`motion-expressive` now also catches relative and dynamic imports.**
+- **Two `LikeButton`s no longer share an SVG id.**
+- **`AvatarGroup` puts each name inside its item as hidden text,** and the caller names the group.
+- **`TextSwap`, `SearchExpand` and `GooeyPlus` check reduced motion themselves,** so nothing travels outside `MotionProvider`. Under reduced motion, `GooeyPlus` lists its actions in a column.
+
+Rulings, not fixes:
+- **`ProgressButton` setting state after unmount is not a defect.** React 19 ignores it, and `busy` is a ref per instance, so a remount starts clean.
+
+No deferred minors.

@@ -34,6 +34,19 @@ describe("motion-expressive", () => {
     ]);
   });
 
+  test("a relative or dynamic expressive import in a data view fails too", () => {
+    const root = project({
+      "src/components/data-views/r.tsx":
+        'import { Tilt } from "../shared/motion/expressive/tilt";\nexport const R = () => null;',
+      "src/components/data-views/d.tsx":
+        'export const load = () => import("@/components/shared/motion/expressive/confetti");',
+    });
+    expect(files(checkExpressiveFence(root)).sort()).toEqual([
+      "src/components/data-views/d.tsx",
+      "src/components/data-views/r.tsx",
+    ]);
+  });
+
   test("a page with two expressive components fails, one passes", () => {
     const root = project({
       "src/app/(dashboard)/a/page.tsx": `${LIKE}${CONFETTI}export default () => null;`,

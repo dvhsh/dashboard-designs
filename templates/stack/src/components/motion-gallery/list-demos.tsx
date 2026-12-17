@@ -44,7 +44,7 @@ export const ListDemos = () => {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <GalleryTile name="AvatarGroup">
-        <AvatarGroup people={PEOPLE} />
+        <AvatarGroup label="Reviewers" people={PEOPLE} />
       </GalleryTile>
       <GalleryTile name="SortableList">
         <div className="w-full">

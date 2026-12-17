@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { EXPRESSIVE, exitDuration, SLIDE_OFFSET } from "@/constants/motion";
 import { Press } from "../press";
+import { usePrefersReducedMotion } from "../use-prefers-reduced-motion";
 
 /** One action in the reveal. */
 export type GooeyAction = { label: string; onSelect: () => void };
@@ -28,6 +29,25 @@ export const GooeyPlus = ({ label, actions }: { label: string; actions: GooeyAct
   const plus = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const filter = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const reduce = usePrefersReducedMotion();
+  // A pointer press or focus outside shuts it.
+  useEffect(() => {
+    const el = root.current;
+    if (!open || !el) return;
+    const away = (event: PointerEvent) => {
+      if (!el.contains(event.target as Node)) setOpen(false);
+    };
+    const left = (event: FocusEvent) => {
+      if (!el.contains(event.relatedTarget as Node | null)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    el.addEventListener("focusout", left);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      el.removeEventListener("focusout", left);
+    };
+  }, [open]);
   useEffect(() => {
     if (open) menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [open]);
@@ -47,7 +67,7 @@ export const GooeyPlus = ({ label, actions }: { label: string; actions: GooeyAct
     event.preventDefault();
   };
   return (
-    <div className="relative inline-grid place-items-center">
+    <div ref={root} className="relative inline-grid place-items-center">
       <svg aria-hidden="true" className="absolute size-0">
         <filter id={filter}>
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
@@ -59,27 +79,31 @@ export const GooeyPlus = ({ label, actions }: { label: string; actions: GooeyAct
           <feComposite in="SourceGraphic" in2="goo" operator="atop" />
         </filter>
       </svg>
-      <div
-        ref={menu}
-        role="menu"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        className="absolute inset-0 grid place-items-center"
-        style={{ filter: `url(#${filter})` }}
-      >
-        <AnimatePresence>
-          {open &&
-            actions.map((action, i) => {
+      {open && (
+        <div
+          ref={menu}
+          role="menu"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+          className={
+            reduce
+              ? "surface-3 frame absolute end-0 bottom-full mb-2 flex flex-col gap-2"
+              : "absolute inset-0 grid place-items-center"
+          }
+          style={reduce ? undefined : { filter: `url(#${filter})` }}
+        >
+          <AnimatePresence>
+            {actions.map((action, i) => {
               // Spread the actions on a quarter arc above and to the left.
               const angle = Math.PI + (i / Math.max(actions.length - 1, 1)) * (Math.PI / 2);
-              const reach = SLIDE_OFFSET * 2.5;
+              const reach = reduce ? 0 : SLIDE_OFFSET * 2.5;
               return (
                 <motion.button
                   key={action.label}
                   type="button"
                   role="menuitem"
                   className="bg-accent text-accent-fg col-start-1 row-start-1 rounded-full px-3 py-1 text-sm whitespace-nowrap"
-                  initial={{ x: 0, y: 0, scale: 0.4, opacity: 0 }}
+                  initial={{ x: 0, y: 0, scale: reduce ? 1 : 0.4, opacity: 0 }}
                   animate={{
                     x: Math.cos(angle) * reach,
                     y: Math.sin(angle) * reach,
@@ -90,7 +114,7 @@ export const GooeyPlus = ({ label, actions }: { label: string; actions: GooeyAct
                   exit={{
                     x: 0,
                     y: 0,
-                    scale: 0.4,
+                    scale: reduce ? 1 : 0.4,
                     opacity: 0,
                     transition: { duration: exitDuration(EXPRESSIVE.duration) },
                   }}
@@ -103,8 +127,9 @@ export const GooeyPlus = ({ label, actions }: { label: string; actions: GooeyAct
                 </motion.button>
               );
             })}
-        </AnimatePresence>
-      </div>
+          </AnimatePresence>
+        </div>
+      )}
       <Press
         ref={plus}
         aria-label={label}
