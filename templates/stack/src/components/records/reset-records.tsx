@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DangerDialog } from "@/components/shared/danger-dialog";
@@ -21,6 +21,15 @@ export const ResetRecords = () => {
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
   const router = useRouter();
+  const reset = useMutation({
+    mutationFn: resetRecordsRequest,
+    // Every row may change, so this is the one write that loads the records again.
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: queryKeys.recordsAll() });
+      // The first page is prefetched on the server; refresh it too.
+      router.refresh();
+    },
+  });
   return (
     <>
       <Press
@@ -37,12 +46,7 @@ export const ResetRecords = () => {
         confirmLabel="Reset"
         confirmText="reset"
         successMessage="Sample data reset"
-        onConfirm={async () => {
-          await resetRecordsRequest();
-          await client.invalidateQueries({ queryKey: queryKeys.recordsAll() });
-          // The first page is prefetched on the server; refresh it too.
-          router.refresh();
-        }}
+        onConfirm={() => reset.mutateAsync()}
       />
     </>
   );
