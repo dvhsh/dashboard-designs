@@ -35,7 +35,7 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   "/help/[slug]": {
     parent: "/help",
     file: "src/app/(dashboard)/help/page.tsx",
-    link: "`/help/",
+    link: "`/help/${page.slug}`",
   },
   // The accessibility statement: linked from the sidebar and drawer footers (and the sign-in card).
   "/accessibility": { parent: "/overview", file: "src/components/shared/app-shell.tsx" },

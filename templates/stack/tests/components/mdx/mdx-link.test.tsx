@@ -10,8 +10,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { render } from "../../_helpers/render";
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href} data-next-link="">
+  default: ({ children, ...props }: { href: string; children: ReactNode }) => (
+    <a {...props} data-next-link="">
       {children}
     </a>
   ),
@@ -33,6 +33,17 @@ const link = (href: string) => {
 describe("MdxLink", () => {
   test("an app path goes through next/link", () => {
     expect(link("/help").hasAttribute("data-next-link")).toBe(true);
+  });
+
+  test("an app path keeps its other attributes", () => {
+    render(
+      <MdxLink href="/help" title="Help index" aria-describedby="d">
+        x
+      </MdxLink>,
+    );
+    const a = document.querySelector("a");
+    expect(a?.getAttribute("title")).toBe("Help index");
+    expect(a?.getAttribute("aria-describedby")).toBe("d");
   });
 
   test("a hash link is a plain anchor", () => {

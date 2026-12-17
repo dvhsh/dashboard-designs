@@ -102,3 +102,30 @@ An app built from the plugin can add a help page by dropping one `.mdx` file int
 - The exact prose spacing values, using tokens.
 - The wording of the two shipped pages.
 - The exact regex or AST shape of the three rules, in the style of the existing ones.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes:
+- **Heading ids come from `headingComponents()`, not a context provider.** Help pages are server components, which cannot read context. The help route passes fresh `h2` and `h3` components to the MDX body on each render.
+- **Code blocks and tables scroll inside a focusable `<section>`,** the pattern ScrollPeek uses. Shiki's own `tabindex` on `pre` is dropped, so each block has a single tab stop.
+- **Shiki options gained `addLanguageClass`, `defaultLanguage: "text"`, `fallbackLanguage: "text"` and `colorReplacements`.** All of them are JSON-safe.
+  - The language label comes from the `language-<id>` class Shiki puts on `code`.
+  - github-dark's comment gray (`#6a737d`, 3.05:1) becomes `#959da5` (5.3:1). The bench runs axe in light mode only, so dark contrast is checked against every token colour in the full theme.
+- **Markdown images are not mapped,** because they carry no size and `next/image` needs one. Help pages ship without images.
+- **MDX tables use the `ui/` table primitives,** because of the `raw-tables` rule.
+- **`src/content/` and `src/mdx-components.tsx` joined the folder map.** `src/content/help/mdx.d.ts` types `.mdx` imports, because TypeScript 6 loads no `@types/*` packages by default.
+- **The benches visit every help page** through `BENCH_EXTRA`. Heading `#` anchors got 44px touch targets after `bench:mobile` flagged them.
+
+Fixed after review. Each fix has a test that failed first:
+- **A plain fence is highlighted as text** (`defaultLanguage: "text"`). Before the fix it stayed unhighlighted and got the inline-code chip. Shown by a plain fence on getting-started, built before and after.
+- **Slugs never collide.** "Setup", "Setup", "Setup 1" now give `setup`, `setup-1`, `setup-1-1`. The slug tests had never run, because the components project only picks up `.test.tsx`. The file is now `slug.test.tsx`.
+- **App-path links keep their other attributes** (`...rest` reaches `next/link`).
+- **Fence stripping in the rules** handles indented fences (inside `<Steps>`) and longer closing fences.
+- **The nav parser reads a link that holds a whole template literal,** braces included. `/help/[slug]` now names `` `/help/${page.slug}` `` in full.
+- **The skill states the one registry shape `mdx-registry` reads.** This is a doc change only.
+- **`nav-list.test.tsx` clicks inside `act`.** Before this fix, the click outside `act` sometimes threw "window is not defined" after teardown. That race was already on main.
+
+Ruling, not a fix:
+- **The heading slugger advances once per heading render.** Server components render once per request, and StrictMode's double render applies only in the client. CodeBlock is the only client island, and headings are not inside it. Computing ids before render would need a local rehype plugin, which Turbopack can only take as a name. Cost if wrong: double-suffixed ids if a heading is ever moved into a client component.
+
+No deferred minors.

@@ -60,6 +60,25 @@ describe("mdx-meta", () => {
   });
 });
 
+describe("code fences", () => {
+  test("an indented fence and a longer closing fence are both code", () => {
+    const root = project({
+      "src/content/help/a.mdx": `${META}<Steps>\n  \`\`\`bash\n  # a comment\n  import x from "y";\n  \`\`\`\n</Steps>\n`,
+      "src/content/help/b.mdx": `${META}\`\`\`md\n# inside\n\`\`\`\`\n\n## After\n`,
+    });
+    expect(files([...checkMdxMeta(root), ...checkMdxImports(root)])).toEqual(
+      [],
+    );
+  });
+
+  test("a heading after a longer closing fence is still read", () => {
+    const root = project({
+      "src/content/help/a.mdx": `${META}\`\`\`md\nx\n\`\`\`\`\n# Real h1\n`,
+    });
+    expect(files(checkMdxMeta(root))).toEqual(["src/content/help/a.mdx"]);
+  });
+});
+
 describe("mdx-imports", () => {
   test("help pages import only MDX components; fenced imports are code, not imports", () => {
     const root = project({
