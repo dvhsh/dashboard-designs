@@ -18,6 +18,7 @@ import {
   revokeInvite,
   signupMode,
 } from "@/lib/auth/invites";
+import { hasPassword, resolveEnrolment } from "@/lib/auth/passkeys";
 import { listAudit } from "@/lib/db/collections/audit-log";
 import { invites } from "@/lib/db/collections/invites";
 import type { Db } from "@/lib/db/types";
@@ -167,5 +168,30 @@ describe("invites", () => {
     ]);
     expect(JSON.stringify(items)).not.toContain(token);
     expect(items.some((e) => e.targetId === id)).toBe(true);
+  });
+});
+
+describe("registration with passwords off", () => {
+  const passkeyOnly = () =>
+    testAuth({ signIn: { password: false, passkey: true }, mailDb: async () => db });
+
+  test("the first account is made with no password and an enrol token for it", async () => {
+    const off = passkeyOnly();
+    const made = await registerAccount({ name: "A", email: "a@x.dev" }, { auth: off, db });
+    expect(made.role).toBe("admin");
+    expect(await hasPassword(off, made.userId)).toBe(false);
+    expect((await resolveEnrolment(made.enrol ?? "", { db, auth: off })).id).toBe(made.userId);
+  });
+
+  test("a password is still required when passwords are on", async () => {
+    const err = await registerAccount({ name: "A", email: "a@x.dev" }, { auth, db }).catch(
+      (e: unknown) => e,
+    );
+    expect((err as { code?: string }).code).toBe("VALIDATION");
+  });
+
+  test("passwords on: no enrol token", async () => {
+    const made = await registerAccount({ name: "A", email: "a@x.dev", password }, { auth, db });
+    expect(made.enrol).toBeUndefined();
   });
 });
