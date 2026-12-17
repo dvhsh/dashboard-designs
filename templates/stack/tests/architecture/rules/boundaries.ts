@@ -34,12 +34,12 @@ const componentFolder = (p: string): string | undefined =>
  * @param spec Import specifier.
  * @param fromPath Importing file, relative to root.
  */
-export function resolveImport(spec: string, fromPath: string): string {
+export const resolveImport = (spec: string, fromPath: string): string => {
   if (spec.startsWith("@/")) return `src/${spec.slice(2)}`;
   if (spec.startsWith("."))
     return path.posix.normalize(path.posix.join(path.posix.dirname(fromPath), spec));
   return spec;
-}
+};
 
 /** House import rules. Mirrors references/folder-map.md. */
 export const HOUSE_BOUNDARIES: BoundaryRule[] = [
@@ -102,10 +102,10 @@ export const HOUSE_BOUNDARIES: BoundaryRule[] = [
  * @param rules Rules to apply.
  * @returns One violation per forbidden import.
  */
-export function checkBoundaries(
+export const checkBoundaries = (
   root: string,
   rules: BoundaryRule[] = HOUSE_BOUNDARIES,
-): Violation[] {
+): Violation[] => {
   return sourceFiles(root).flatMap((file) =>
     readImports(read(root, file)).flatMap((spec) => {
       const target = resolveImport(spec, file);
@@ -118,4 +118,4 @@ export function checkBoundaries(
         }));
     }),
   );
-}
+};

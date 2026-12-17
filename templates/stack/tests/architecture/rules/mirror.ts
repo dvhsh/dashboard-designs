@@ -22,7 +22,7 @@ const stem = (file: string): string => file.replace(/^src\//, "").replace(/\.tsx
  * A test may add an aspect: `tests/utils/slug.unicode.test.ts` covers `src/utils/slug.ts`.
  * @param root Project root.
  */
-export function checkTestMirror(root: string): Violation[] {
+export const checkTestMirror = (root: string): Violation[] => {
   const tests = sourceFiles(root, "tests", /\.test\.tsx?$/).filter((t) => !NOT_MIRRORED.test(t));
   const testStems = new Set(
     tests.flatMap((t) => {
@@ -56,4 +56,4 @@ export function checkTestMirror(root: string): Violation[] {
     }));
 
   return [...missing, ...orphans];
-}
+};

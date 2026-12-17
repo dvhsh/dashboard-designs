@@ -19,23 +19,23 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "fixtures", "coverage"]);
  * @param dir Absolute directory.
  * @returns Absolute file paths. Empty when the directory does not exist.
  */
-export function walk(dir: string): string[] {
+export const walk = (dir: string): string[] => {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : walk(full);
     return [full];
   });
-}
+};
 
 /**
  * A project-relative path with forward slashes.
  * @param root Project root.
  * @param file Absolute path.
  */
-export function rel(root: string, file: string): string {
+export const rel = (root: string, file: string): string => {
   return path.relative(root, file).split(path.sep).join("/");
-}
+};
 
 /**
  * Source files under a project folder, as sorted relative paths.
@@ -43,21 +43,21 @@ export function rel(root: string, file: string): string {
  * @param dir Folder relative to root.
  * @param ext File name pattern.
  */
-export function sourceFiles(root: string, dir = "src", ext: RegExp = /\.tsx?$/): string[] {
+export const sourceFiles = (root: string, dir = "src", ext: RegExp = /\.tsx?$/): string[] => {
   return walk(path.join(root, dir))
     .filter((file) => ext.test(file) && !file.endsWith(".d.ts"))
     .map((file) => rel(root, file))
     .sort();
-}
+};
 
 /**
  * Read a project file.
  * @param root Project root.
  * @param file Relative path.
  */
-export function read(root: string, file: string): string {
+export const read = (root: string, file: string): string => {
   return fs.readFileSync(path.join(root, file), "utf8");
-}
+};
 
 /** Scanner state: plain code (with its own brace depth), inside a JSX tag, or JSX text. */
 type Mode = { kind: "code"; depth: number } | { kind: "tag" } | { kind: "text" };
@@ -66,20 +66,20 @@ type Mode = { kind: "code"; depth: number } | { kind: "tag" } | { kind: "text" }
 const JSX_AFTER = new Set(["(", ",", "=", ":", "?", "&", "|", "{", "[", ";", ">", "}", "\n", ""]);
 
 /** Whether the `<` at `i` opens a JSX element (not a comparison or a generic like `<T,>`). */
-function opensJsx(source: string, i: number): boolean {
+const opensJsx = (source: string, i: number): boolean => {
   if (!/^<(?:[A-Za-z]|>)/.test(source.slice(i, i + 2))) return false;
   if (/^<[A-Za-z][\w.]*\s*(?:,|extends\b)/.test(source.slice(i, i + 40))) return false;
   const before = source.slice(0, i).trimEnd();
   return JSX_AFTER.has(before.at(-1) ?? "") || /\breturn$/.test(before);
-}
+};
 
 /** Index just past the string or template literal starting at `i`. */
-function skipString(source: string, i: number): number {
+const skipString = (source: string, i: number): number => {
   const quote = source[i];
   let j = i + 1;
   while (j < source.length && source[j] !== quote) j += source[j] === "\\" ? 2 : 1;
   return j + 1;
-}
+};
 
 /**
  * Remove `//` and block comments, leaving string, template and JSX text intact.
@@ -87,7 +87,7 @@ function skipString(source: string, i: number): number {
  * Newlines are kept so line numbers still match.
  * @param source File contents.
  */
-export function stripComments(source: string): string {
+export const stripComments = (source: string): string => {
   const stack: Mode[] = [{ kind: "code", depth: 0 }];
   let out = "";
   let i = 0;
@@ -156,7 +156,7 @@ export function stripComments(source: string): string {
     }
   }
   return out;
-}
+};
 
 const IMPORT_PATTERNS = [
   /(?:^|[\s;])import\s+(?:type\s+)?[^"'`;]*?\sfrom\s*["']([^"']+)["']/g,
@@ -170,7 +170,7 @@ const IMPORT_PATTERNS = [
  * @param source File contents.
  * @returns Specifiers in source order.
  */
-export function readImports(source: string): string[] {
+export const readImports = (source: string): string[] => {
   const code = stripComments(source);
   return IMPORT_PATTERNS.flatMap((pattern) =>
     [...code.matchAll(pattern)].map((m) => ({
@@ -180,4 +180,4 @@ export function readImports(source: string): string[] {
   )
     .sort((a, b) => a.at - b.at)
     .map((m) => m.spec);
-}
+};
