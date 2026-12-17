@@ -12,7 +12,14 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const migrateAuth = vi.fn(async () => {});
 vi.mock("@/lib/db/adapter", () => ({
   authDatabase: () =>
-    memoryAdapter({ user: [], session: [], account: [], verification: [], apikey: [] }),
+    memoryAdapter({
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+      apikey: [],
+      passkey: [],
+    }),
   migrateAuth: (...args: unknown[]) => migrateAuth(...(args as [])),
 }));
 
