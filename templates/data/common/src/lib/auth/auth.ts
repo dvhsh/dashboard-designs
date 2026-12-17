@@ -15,7 +15,8 @@ import { authDatabase, migrateAuth } from "@/lib/db/adapter";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http/respond";
-import { getKv, type Kv } from "@/lib/kv";
+import type { Kv } from "@/lib/kv";
+import { getKv } from "@/lib/kv-store";
 
 /** The header an API key travels in. */
 export const API_KEY_HEADER = "x-api-key";

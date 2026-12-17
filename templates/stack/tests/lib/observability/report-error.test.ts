@@ -6,11 +6,11 @@
  * @whererun [SERVER]
  */
 
-import type pino from "pino";
 import { describe, expect, test, vi } from "vitest";
 import { reportError } from "@/lib/observability/report-error";
+import type { Logger } from "@/lib/observability/types";
 
-const fakeLog = () => ({ warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }) as unknown as pino.Logger;
+const fakeLog = () => ({ warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }) as unknown as Logger;
 
 describe("reportError", () => {
   test.each(["warn", "error", "fatal"] as const)("logs at %s with context", (level) => {
