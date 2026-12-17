@@ -16,6 +16,11 @@ export const BENCH_SKIP: Record<string, string> = {
   "/settings": "needs a signed-in user and the database",
 };
 
-/** NAV hrefs, once each, sorted, minus BENCH_SKIP. */
+/** Routes outside NAV the bench visits too: the motion gallery (MOTION_GALLERY is on). */
+export const BENCH_EXTRA = ["/motion"];
+
+/** NAV hrefs and BENCH_EXTRA, once each, sorted, minus BENCH_SKIP. */
 export const benchRoutes = (): string[] =>
-  [...new Set<string>(NAV.map((item) => item.href))].filter((href) => !(href in BENCH_SKIP)).sort();
+  [...new Set<string>([...NAV.map((item) => item.href), ...BENCH_EXTRA])]
+    .filter((href) => !(href in BENCH_SKIP))
+    .sort();
