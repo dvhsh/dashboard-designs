@@ -22,7 +22,7 @@ const reader = (res: Response) => {
 
 describe("sseResponse", () => {
   test("headers stop caching and buffering", () => {
-    const res = sseResponse(new Request("http://x/s"), () => {});
+    const res = sseResponse(new Request("http://x/s"), () => () => {});
     expect(res.headers.get("content-type")).toBe("text/event-stream; charset=utf-8");
     expect(res.headers.get("cache-control")).toBe("no-cache, no-transform");
     expect(res.headers.get("x-accel-buffering")).toBe("no");
