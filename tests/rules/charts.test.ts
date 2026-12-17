@@ -32,9 +32,11 @@ describe("chart rules", () => {
       [`${D}/line-chart.tsx`]: `import { Line } from "recharts";`,
       "src/app/page.tsx": `import * as R from 'recharts';`,
       "src/components/x-impl.tsx": `import { Bar } from "recharts";`,
+      "src/app/side.ts": `import "recharts";`,
     });
     expect(paths(checkChartImports(root)).sort()).toEqual([
       "src/app/page.tsx",
+      "src/app/side.ts",
       `${D}/line-chart.tsx`,
       "src/components/x-impl.tsx",
     ]);
@@ -44,10 +46,22 @@ describe("chart rules", () => {
     const root = project({
       [`${D}/line-chart.tsx`]: `import { LineChart } from "./line-chart-impl";`,
       "src/app/page.tsx": `import { Sparkline } from "@/components/shared/charts/sparkline-impl";`,
+      [`${D}/index.ts`]: `export { CartesianChartImpl } from "./cartesian-chart-impl";`,
+      [`${D}/bar-chart.tsx`]: `import { X } from "./x-impl.tsx";`,
     });
     expect(paths(checkChartLazy(root)).sort()).toEqual([
       "src/app/page.tsx",
+      `${D}/bar-chart.tsx`,
+      `${D}/index.ts`,
       `${D}/line-chart.tsx`,
     ]);
+  });
+
+  test("type-only impl imports and other features' -impl files pass", () => {
+    const root = project({
+      [`${D}/lazy.tsx`]: `import { type CartesianChartProps } from "./cartesian-chart-impl";\nimport type { X } from "./x-impl";`,
+      "src/features/report/report.tsx": `import { Engine } from "./engine-impl";`,
+    });
+    expect(checkChartLazy(root)).toEqual([]);
   });
 });

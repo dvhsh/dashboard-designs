@@ -8,7 +8,7 @@
 
 import type { ReactNode } from "react";
 import { EmptyMessage } from "@/components/shared/empty-message";
-import type { ChartSpec } from "@/lib/charts/series";
+import { type ChartSpec, seriesConfig } from "@/lib/charts/series";
 import { summarize } from "@/lib/charts/summary";
 import { toTable } from "@/lib/charts/table";
 import { ChartTable } from "./chart-table";
@@ -28,6 +28,8 @@ export type ChartFigureProps = {
  * code loads. Empty data shows a message in the same height.
  */
 export const ChartFigure = ({ title, description, spec, height, children }: ChartFigureProps) => {
+  // Throws past CHART_SERIES_MAX here, on the server, not later in the lazy drawing.
+  seriesConfig(spec.series, spec.labels);
   const empty = spec.data.length === 0;
   return (
     <figure className="flex min-w-0 flex-col gap-3">

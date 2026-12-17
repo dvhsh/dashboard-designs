@@ -86,3 +86,11 @@ Plugin check; the four generated apps as above; bench a11y and mobile on e2e-pg.
 - **X values get their own format.** A serializable `xFormat` key: `category` (default, as given), `day` ("Dec 1"), `hour` ("Dec 1, 14:00"), `month` ("Dec 2026"). `summarize` and `toTable` take it; the tick formatter uses it.
 - **Units are fixed by the formatter.** `duration` takes milliseconds, `percent` a 0 to 1 ratio. The metrics migration passes values in those units and the shown numbers must match what the page shows today.
 - **The legend changes the drawing only.** The summary and table always cover every series; hiding a line is a visual aid, not a filter.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: one `CartesianChartImpl` draws line, area and bar behind one `LazyCartesianChart` (no per-type impl files); impl exports end in `Impl` so file names match the component rule; there is no `checkChartColors`, because `raw-colors` already fails colour literals in all of `src/`; the legend is `chart-legend.tsx` on `Press` (no recharts import, so not an `-impl`); a timestamp with no zone (`2026-12-17 14:00:00`, as Analytics Engine sends it) is read as UTC; the overview's second series is returning visitors (signups were too small to read beside visits); `/admin/metrics` percentages drop a trailing `.0`.
+
+Fixed after review, each with a test that failed first: the tooltip shows a missing value as "–", not "0"; more than six series throws in `ChartFigure` on the server render instead of later in the lazy drawing; the last visible legend toggle is `aria-disabled` and says why; `chart-imports` catches a bare `import "recharts"`; `chart-lazy` catches re-exports and `-impl.tsx` specifiers, passes inline `type` imports, and only judges chart `-impl` modules. The legend moved into the client wrapper so it renders before the drawing loads and the reserved height covers only the drawing (no shift); table row keys stay unique for repeated rows; the sparkline drops non-finite values; the drawing's description points to **Show data**.
+
+No deferred minors.

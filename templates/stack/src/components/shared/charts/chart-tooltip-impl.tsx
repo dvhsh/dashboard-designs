@@ -31,7 +31,7 @@ export const ChartTooltipImpl = ({
   if (!active || !payload?.length) return null;
   return (
     <div className="surface-2 rounded-2 flex flex-col gap-1 border p-2 text-xs">
-      {label !== undefined && <p className="font-medium">{formatX(label as string, xFormat)}</p>}
+      {label !== undefined && <p className="font-medium">{formatX(label, xFormat)}</p>}
       {payload.map((item) => {
         const key = String(item.dataKey);
         return (
@@ -42,7 +42,9 @@ export const ChartTooltipImpl = ({
               style={{ background: config[key]?.color }}
             />
             <span className="text-muted-fg">{config[key]?.label ?? key}</span>
-            <span className="ms-auto tabular-nums">{formatValue(Number(item.value), format)}</span>
+            <span className="ms-auto tabular-nums">
+              {formatValue(typeof item.value === "number" ? item.value : null, format)}
+            </span>
           </p>
         );
       })}

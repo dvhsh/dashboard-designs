@@ -32,7 +32,7 @@ Every chart is a figure that reads without the drawing: a title, one summary sen
 | Is it going up? (beside a number) | `Sparkline` |
 | One number now | a stat card, not a chart |
 
-At most six series (`seriesConfig` throws past `CHART_SERIES_MAX`). More: keep the top five and sum the rest as "Other", or draw small multiples, one chart per series.
+At most six series: the figure throws past `CHART_SERIES_MAX` while the page renders on the server. More: keep the top five and sum the rest as "Other", or draw small multiples, one chart per series.
 
 Two series on very different scales (visits and signups) flatten the smaller one to a line on the axis. Give each its own chart.
 
@@ -68,7 +68,7 @@ Two series on very different scales (visits and signups) flatten the smaller one
 
 ## 4. Legend and tooltip
 
-- The legend shows when there are two or more series. Each entry is a toggle button (`aria-pressed`) with its swatch and label. The last visible series cannot be hidden.
+- The legend shows when there are two or more series. Each entry is a toggle button (`aria-pressed`) with its swatch and label. The last visible series cannot be hidden; its button says so (`aria-disabled`).
 - Hiding a series changes only the drawing. The summary and table always cover every series.
 - The tooltip shows on hover and on keyboard focus: tab to the chart, then use the arrow keys (recharts' accessibility layer). It names the x value and each series with its formatted value.
 
@@ -76,13 +76,13 @@ Two series on very different scales (visits and signups) flatten the smaller one
 
 - The `<figure>` caption holds the title, the description and `summarize`'s sentence ("Revenue rose 12% from Dec 1 to Dec 17; high 4,200 on Dec 9, low 1,000 on Dec 1."). Write titles that name the measure and the window.
 - **Show data** opens a real table: a header row, one row per x, every row, scrolling past the chart's height with the header in view. It stacks into labelled cards on phones.
-- The drawing's name is "<title> chart" and its description points to the table.
+- The drawing's name is "<title> chart" and its description points to **Show data**.
 - A `Sparkline` is `aria-hidden` and never focusable. The number beside it, and its label, carry the meaning.
 
 ## 6. Loading
 
-- Only `src/components/shared/charts/*-impl.tsx` imports recharts (`chart-imports`), and an `-impl` file is loaded with `next/dynamic` and `ssr: false` (`chart-lazy`). The figure, summary and table render on the server with no chart code.
-- While the drawing loads, a skeleton fills the chart's reserved height, so nothing shifts (CLS).
+- Only `src/components/shared/charts/*-impl.tsx` imports recharts (`chart-imports`), and a chart `-impl` file is loaded with `next/dynamic` and `ssr: false` (`chart-lazy`; `import type` and other features' `-impl` files are fine). The figure, summary and table render on the server with no chart code.
+- The legend renders at once; while the drawing loads, a skeleton fills its reserved height, so nothing shifts (CLS).
 - A new chart type: add `x-chart-impl.tsx` beside `cartesian-chart-impl.tsx`, a `"use client"` wrapper with `dynamic(() => import("./x-chart-impl")…)`, and a server `XChart` that wraps it in `ChartFigure`.
 - Animation is off under `prefers-reduced-motion: reduce`.
 
