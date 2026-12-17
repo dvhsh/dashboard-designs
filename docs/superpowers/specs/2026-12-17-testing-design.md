@@ -50,3 +50,12 @@ Minors:
 ## Not done
 
 The Docker image and compose files are still unbuilt; David tests them for real later.
+
+## Review (2026-12-17)
+
+Fixed, each with a test that failed first: the API key write block matches the decoded, lower-cased path (`cr%65ate`, `API-KEY` no longer slip past); the email pattern has bounded parts so a long hostile string stays linear; inline secrets are caught at line start and after `[`, `{` or a quote.
+
+Deferred minors:
+- Each Mongo test file's database name is unique per module instance; `isolate: false` would make files share one. Keep isolation on.
+- A metrics sink that always throws stays silent.
+- Emails like `git@github.com` in log text are masked too.

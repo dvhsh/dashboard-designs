@@ -51,9 +51,17 @@ describe("authRoute", () => {
   const route = authRoute(async () => ({ handler }) as never);
 
   test("API keys cannot be made, changed or deleted over HTTP: keys.ts audits them", async () => {
-    for (const path of ["create", "update", "delete", "delete-all-expired-api-keys"]) {
+    for (const path of [
+      "api-key/create",
+      "api-key/update",
+      "api-key/delete",
+      "api-key/delete-all-expired-api-keys",
+      "api-key/cr%65ate",
+      "api%2Dkey/create",
+      "API-KEY/CREATE",
+    ]) {
       const res = await route(
-        new Request(`http://localhost:3000/api/auth/api-key/${path}`, { method: "POST" }),
+        new Request(`http://localhost:3000/api/auth/${path}`, { method: "POST" }),
       );
       expect(res.status).toBe(404);
     }
