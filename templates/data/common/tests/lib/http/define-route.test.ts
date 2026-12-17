@@ -175,6 +175,32 @@ describe("defineRoute observability", () => {
     expect(res.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  test("a sink that keeps throwing is reported at warn, at most once a minute", async () => {
+    const { deps: d, report } = observed(null);
+    let clock = 0;
+    const sink = {
+      recordRequest: () => {
+        throw new Error("sink down");
+      },
+    };
+    const route = defineRoute({ auth: "public", name: "x" }, async () => ({}), {
+      ...d,
+      metrics: sink,
+      now: () => clock,
+    });
+    await route(req("GET"));
+    clock = 30_000;
+    await route(req("GET"));
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith("warn", expect.any(Error), {
+      kind: "metricsSink",
+      route: "x",
+    });
+    clock = 60_000;
+    await route(req("GET"));
+    expect(report).toHaveBeenCalledTimes(2);
+  });
+
   test("every response carries a request id: the safe inbound one when trusted, else a fresh UUID", async () => {
     const { deps: base } = observed(null);
     const d = { ...base, trustRequestId: true };
