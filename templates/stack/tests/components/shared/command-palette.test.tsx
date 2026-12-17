@@ -1,0 +1,190 @@
+/**
+ * @file command-palette.test.tsx
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Tests the command palette: opening and closing with focus returned, pages and
+ *   actions listed, navigation recorded as a recent visit, debounced grouped search with a
+ *   count announced, and a search failure that leaves pages usable.
+ * @whererun [SERVER]
+ */
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { act, render } from "../../_helpers/render";
+
+const push = vi.fn();
+let pathname = "/";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => pathname }));
+vi.mock("@/constants/nav", () => ({
+  NAV: [
+    { href: "/overview", label: "Overview" },
+    { href: "/billing", label: "Billing", keywords: ["invoices"] },
+  ],
+}));
+
+const { CommandPalette } = await import("@/components/shared/command-palette");
+const { CommandButton } = await import("@/components/shared/command-button");
+const { CommandActionsProvider, useCommandAction } = await import("@/components/shared/command-actions");
+const { getRecents } = await import("@/lib/command/recents");
+
+const archive = vi.fn();
+const Archive = () => {
+  useCommandAction({ id: "archive", label: "Archive all", run: archive });
+  return null;
+};
+
+const fetches: string[] = [];
+const stubFetch = (fail = false) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const q = new URL(url, "http://x").searchParams.get("q") ?? "";
+      fetches.push(q);
+      if (fail) return new Response(null, { status: 500 });
+      return Response.json({
+        groups: [
+          {
+            kind: "sample",
+            title: "Records",
+            results: [
+              { id: "1", label: `Invoice ${q}`, href: "/overview?item=1" },
+              { id: "2", label: `Deploy ${q}`, href: "/overview?item=2" },
+            ],
+          },
+        ],
+      });
+    }),
+  );
+
+const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+const key = (k: string, init: KeyboardEventInit = {}, target: EventTarget = document) =>
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init }));
+  });
+const type = (value: string) =>
+  act(() => {
+    const input = document.querySelector("[cmdk-input]") as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const items = () => [...document.querySelectorAll("[cmdk-item]")].map((i) => i.textContent);
+const choose = (label: string) =>
+  act(() => {
+    const item = [...document.querySelectorAll("[cmdk-item]")].find((i) => i.textContent?.includes(label));
+    item?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+const dialog = () => document.querySelector('[role="dialog"]');
+
+const mounted: { unmount: () => void }[] = [];
+const mount = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const r = render(
+    <QueryClientProvider client={client}>
+      <CommandActionsProvider>
+        <CommandButton />
+        <Archive />
+        <CommandPalette />
+      </CommandActionsProvider>
+    </QueryClientProvider>,
+  );
+  mounted.push(r);
+  return r;
+};
+
+beforeEach(() => {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView = () => {};
+  localStorage.clear();
+  pathname = "/";
+  stubFetch();
+});
+
+afterEach(() => {
+  for (const r of mounted.splice(0)) r.unmount();
+  fetches.length = 0;
+  push.mockReset();
+  archive.mockReset();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+describe("CommandPalette", () => {
+  test("Mod+K opens and Escape closes, focus returns to the opener", async () => {
+    const r = mount();
+    const opener = r.container.querySelector("button") as HTMLButtonElement;
+    opener.focus();
+    key("k", { ctrlKey: true });
+    expect(dialog()).not.toBeNull();
+    key("Escape", {}, document.activeElement ?? document);
+    await wait(20);
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  test("CommandButton opens it", () => {
+    const r = mount();
+    act(() => (r.container.querySelector("button") as HTMLButtonElement).click());
+    expect(dialog()).not.toBeNull();
+  });
+
+  test("lists NAV pages and registered actions", () => {
+    mount();
+    key("k", { ctrlKey: true });
+    expect(items()).toEqual(expect.arrayContaining(["Overview", "Billing", "Archive all"]));
+  });
+
+  test("selecting a page navigates and records a visit", () => {
+    mount();
+    key("k", { ctrlKey: true });
+    choose("Billing");
+    expect(push).toHaveBeenCalledWith("/billing");
+    expect(dialog()).toBeNull();
+    expect(getRecents().map((r) => r.href)).toEqual(["/billing"]);
+  });
+
+  test("selecting an action runs it and closes", () => {
+    mount();
+    key("k", { ctrlKey: true });
+    choose("Archive all");
+    expect(archive).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBeNull();
+  });
+
+  test("pathname change in NAV records a visit", () => {
+    pathname = "/overview";
+    mount();
+    expect(getRecents().map((r) => r.href)).toEqual(["/overview"]);
+    pathname = "/elsewhere";
+    mount();
+    expect(getRecents().map((r) => r.href)).toEqual(["/overview"]);
+  });
+
+  test("debounced search shows grouped results and announces the count", async () => {
+    mount();
+    key("k", { ctrlKey: true });
+    type("ab");
+    await wait(100);
+    type("abc");
+    await wait(300);
+    // The response lands in a later tick than the debounce.
+    await wait(50);
+    expect(fetches).toEqual(["abc"]);
+    expect(items()).toEqual(expect.arrayContaining(["Invoice abc", "Deploy abc"]));
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("2 results");
+  });
+
+  test("search failure shows an alert, pages still listed", async () => {
+    stubFetch(true);
+    mount();
+    key("k", { ctrlKey: true });
+    type("bill");
+    await wait(300);
+    await wait(50);
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Search failed. Try again.");
+    expect(items()).toContain("Billing");
+  });
+});
