@@ -134,7 +134,7 @@ Every export has JSDoc with `@param` / `@returns` where they apply. Comments exp
 
 ### Auth and permissions
 
-- better-auth with the DB adapter chosen for the project (MongoDB or Postgres via Drizzle; asks). The adapter lives in one file, `src/lib/db/`.
+- better-auth with the DB adapter chosen for the project (MongoDB, or Postgres as a jsonb document store on `pg`; asks. Drizzle was dropped 2026-12-17). The adapter lives in one file, `src/lib/db/`.
 - Plugins: `apiKey` (service keys, owned and scoped), `admin` + `createAccessControl` (roles and statements in `src/constants/auth/permissions.ts`), passkey optional.
 - One `can(actor, permission)` check used by server actions, route handlers, the palette and MCP. An actor is a user session or an API key; a key never exceeds its owner's permissions.
 
@@ -193,7 +193,7 @@ The orchestrator's last step asks "anything you'd have changed?" and routes answ
 
 Avoid new dependencies. The base set is fixed in `references/dependencies.md`, each entry with a one-line reason:
 
-- Runtime: next, react, react-dom, zod, better-auth, the chosen DB driver (mongodb, or drizzle-orm + pg), redis, pino, cmdk, `@modelcontextprotocol/sdk` (approved by David: protocol correctness beats hand-rolling).
+- Runtime: next, react, react-dom, zod, better-auth, the chosen DB driver (mongodb, or pg), redis, pino, cmdk, `@modelcontextprotocol/sdk` (approved by David: protocol correctness beats hand-rolling).
 - UI: whatever shadcn primitives pull in (radix-ui), sonner, motion (imported as `motion/react`, David's animation standard).
 - Dev: typescript, tailwindcss, @biomejs/biome, vitest, jsdom, @testing-library/react, the in-memory DB for tests, @google/design.md.
 
