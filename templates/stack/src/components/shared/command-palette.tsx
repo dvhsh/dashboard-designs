@@ -15,7 +15,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useCommandActions } from "@/components/shared/command-actions-provider";
 import { OPEN_PALETTE_EVENT } from "@/components/shared/command-button";
 import { useDebouncedValue } from "@/components/shared/use-debounced-value";
@@ -33,7 +33,7 @@ const ITEM =
   "flex items-center justify-between gap-3 rounded-2 px-2 py-2 data-[selected=true]:bg-secondary";
 
 /** The palette; mount once in the root layout, inside QueryProvider and CommandActionsProvider. */
-const CommandPaletteInner = () => {
+export const CommandPalette = () => {
   const router = useRouter();
   const pathname = usePathname();
   const actions = useCommandActions();
@@ -176,13 +176,3 @@ const CommandPaletteInner = () => {
     </Command.Dialog>
   );
 };
-
-/**
- * CommandPalette in its own Suspense boundary: it reads the pathname, which a page with a `[param]`
- * segment only knows at request time, and must not block that page's prerender.
- */
-export const CommandPalette = () => (
-  <Suspense fallback={null}>
-    <CommandPaletteInner />
-  </Suspense>
-);

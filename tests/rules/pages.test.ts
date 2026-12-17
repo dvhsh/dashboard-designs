@@ -17,7 +17,7 @@ const ALL = {
   "src/app/global-error.tsx": page,
   "src/app/(auth)/sign-in/page.tsx": page,
   "src/app/(auth)/register/page.tsx": page,
-  "src/app/(auth)/invite/[token]/page.tsx": page,
+  "src/app/(auth)/invite/page.tsx": page,
   "src/app/(dashboard)/settings/page.tsx": page,
   "src/app/(dashboard)/settings/security/page.tsx": page,
 };
@@ -43,9 +43,10 @@ describe("default-pages rule", () => {
     );
   });
 
-  test("an invite page under another param name still counts", () => {
-    const { "src/app/(auth)/invite/[token]/page.tsx": _i, ...rest } = ALL;
-    const root = project({ ...rest, "src/app/invite/[code]/page.tsx": page });
-    expect(checkDefaultPages(root)).toEqual([]);
+  test("a page outside the expected route group still counts", () => {
+    const { "src/app/(auth)/invite/page.tsx": _i, ...rest } = ALL;
+    expect(
+      checkDefaultPages(project({ ...rest, "src/app/invite/page.tsx": page })),
+    ).toEqual([]);
   });
 });

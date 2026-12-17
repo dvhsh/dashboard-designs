@@ -22,7 +22,7 @@ Every page works at 393 px wide as well as at 1440. The shell gives phones a Men
 
 Pages in `src/app/(dashboard)/` sit in `AppShell`. Each page renders its own `<main id="main" …>` with one `<h1>`: the skip link jumps there, and the bench times it.
 
-- A page is in the menu when it is in `NAV` (`src/constants/nav.ts`); the palette reads the same list. The bench visits every `NAV` route.
+- A page is in the menu when it is in `NAV` (`src/constants/nav.ts`); the palette reads the same list. The bench visits every `NAV` route except those in `BENCH_SKIP` (`bench/lib/routes.ts`), which need a signed-in user and a database.
 - The current page, and pages below it (`/records/12`), are marked `aria-current="page"`.
 - The drawer closes on any page change: a link, Back, the palette.
 
