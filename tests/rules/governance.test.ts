@@ -92,3 +92,16 @@ describe("reachability rule", () => {
     ]);
   });
 });
+
+describe("reachability with a target nav", () => {
+  test("a page listed in target-nav.ts passes", () => {
+    const root = project({
+      "src/constants/nav.ts": NAV_FILE(),
+      "src/constants/target-nav.ts":
+        'export const TARGET_NAV: NavItem[] = [{ href: "/admin/metrics", label: "Metrics" }];',
+      "src/app/(dashboard)/overview/page.tsx": page,
+      "src/app/admin/metrics/page.tsx": page,
+    });
+    expect(checkReachability(root)).toEqual([]);
+  });
+});

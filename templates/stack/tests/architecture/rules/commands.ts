@@ -15,6 +15,7 @@ import { read, sourceFiles, stripComments, type Violation } from "./files";
 const HOOK = "src/components/shared/use-shortcut.ts";
 const SHORTCUTS = "src/constants/shortcuts.ts";
 const NAV = "src/constants/nav.ts";
+const TARGET_NAV = "src/constants/target-nav.ts";
 const GLOBAL_KEY_LISTENER =
   /\b(?:document(?:\.body)?|window|globalThis)\.(?:addEventListener\(\s*["'`]key(?:down|up)["'`]|onkey(?:down|up)\s*=(?!=))/;
 
@@ -87,14 +88,18 @@ const routePattern = (file: string): RegExp => {
 };
 
 /**
- * Every NAV href matches a page.tsx under src/app.
+ * Every NAV and TARGET_NAV href matches a page.tsx under src/app.
  * @param root Project root.
  */
 export const checkNavRoutes = (root: string): Violation[] => {
   if (!existsSync(path.join(root, NAV))) return [];
   const pages = sourceFiles(root, "src/app", /\/page\.tsx$/).map(routePattern);
-  return [...stripComments(read(root, NAV)).matchAll(/\bhref:\s*["'`]([^"'`]+)["'`]/g)]
-    .map((m) => (m[1] as string).split(/[?#]/)[0] as string)
-    .filter((href) => !pages.some((p) => p.test(href)))
-    .map((href) => violation("nav-routes", NAV, `NAV href "${href}" has no page`));
+  return [NAV, TARGET_NAV]
+    .filter((file) => existsSync(path.join(root, file)))
+    .flatMap((file) =>
+      [...stripComments(read(root, file)).matchAll(/\bhref:\s*["'`]([^"'`]+)["'`]/g)]
+        .map((m) => (m[1] as string).split(/[?#]/)[0] as string)
+        .filter((href) => !pages.some((p) => p.test(href)))
+        .map((href) => violation("nav-routes", file, `NAV href "${href}" has no page`)),
+    );
 };

@@ -1,48 +1,92 @@
 ---
 name: dashboard-governance
-description: Use when starting a new dashboard repo or adding governance to one - LICENSE, AGENTS.md, CLAUDE.md, CONTRIBUTING, CONTRIBUTORS, CODE_OF_CONDUCT, SECURITY, CHANGELOG, .github CI, commitlint, PR and issue templates, dependabot, CODEOWNERS. Stage 1 of the dashboard-designs flow; runs before dashboard-stack. Triggers on "new dashboard", "set up the repo", "add governance", "add a license / agents.md".
+description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts and dashboard-streaming. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
 ---
 
-# dashboard-governance
+# Dashboard governance
 
-Stage 1. Every dashboard repo, private or public, gets full governance before any code. Private repos are not an exception: they still get a licence (proprietary), AGENTS.md, CONTRIBUTORS.md and CI.
+Four rules keep a dashboard honest as it grows: every page is reachable, every cached read names its audience, every link points at a real route, and UI copy reads like a person wrote it. All are architecture checks in `tests/architecture/`; fix the code, never add an allowlist entry for them.
 
-## Steps
-
-1. **Check the target folder.** Run `ls -A`. If it has anything other than `.git`, stop and ask whether to continue there. Never overwrite a file. The render script refuses and writes nothing if any target already exists; if it reports clashes, show them and ask.
-2. **Ask four things** in one message, unless the user already said them:
-   - Project name (kebab-case, used as the repo name).
-   - One-line description of what the dashboard is for.
-   - Public or private. Default private.
-   - Owner name and GitHub handle. Default `David Heffler` and `dvhsh`.
-3. **Render the templates:**
-
-   ```bash
-   bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/governance" . \
-     --name "<name>" --description "<description>" --visibility <public|private> \
-     --owner "<owner>" --github <handle>
-   ```
-
-   The owner lands in LICENSE, CODEOWNERS, CONTRIBUTORS.md and the AGENTS.md header example. Public gets MIT; private gets an all-rights-reserved notice. Both land as `LICENSE`.
-4. **Git.** If there is no `.git`, run `git init -b main`. Do not commit yet when the stack stage comes next; the stack skill makes the first commit so it includes a working app.
-5. **GitHub.** Ask before creating a remote repo. Creating one is outward-facing. When approved: `gh repo create <owner>/<name> --private|--public --source . --description "<description>"`. Push only after the first commit exists.
-6. **Hand off** to `dashboard-stack` when running the full flow.
-
-## What it writes
-
-| File | Notes |
+| File | Use |
 |---|---|
-| `LICENSE` | MIT or proprietary |
-| `AGENTS.md`, `CLAUDE.md` | House rules; `CLAUDE.md` is only `@AGENTS.md` |
-| `README.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md` | |
-| `THREAT-MODEL.md` | Principals, assets, accepted risks and per-surface invariants; updated with every new route, role, secret or public path |
-| `.github/workflows/ci.yml` | install, lint, typecheck, test, build |
-| `.github/workflows/commitlint.yml`, `.commitlintrc.json` | Conventional Commits on PRs |
-| `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/` | |
-| `.github/dependabot.yml`, `.github/CODEOWNERS` | |
-| `.editorconfig`, `.gitignore`, `.env.example` | |
+| `src/constants/nav.ts` | `NAV` (pages in the nav and palette) and `PARENT_LINKED` (pages linked from another page) |
+| `src/constants/target-nav.ts` | `TARGET_NAV`: pages only one deploy target has (Cloudflare: `/admin/metrics`), appended to `NAV` |
+| `src/lib/cache/cache-scope.ts` | `CacheScope`, `PUBLIC_SCOPE`, `roleScope`, `userScope`, `scopeOf` |
+| `tests/architecture/rules/governance.ts` | `no-dashes`, `reachability` |
+| `tests/architecture/rules/server.ts` | `cache-scope` |
+| `next.config.ts` | `typedRoutes: true` |
 
-## After rendering
+## 1. Every page is reachable (`reachability`)
 
-- For a private repo, the stack stage adds `"license": "UNLICENSED"` to `package.json`.
-- Do not edit AGENTS.md rules to fit a project. Add project-specific rules in a new `## Project rules` section at the end.
+A new `page.tsx` needs a way in. Pick one:
+
+- A top-level page goes in `NAV`. The nav and the command palette both read it. A page only one target has goes in that target's `TARGET_NAV`.
+- A page reached from another page goes in `PARENT_LINKED`, keyed by route, naming the file that holds the link:
+
+```ts
+export const PARENT_LINKED: Record<string, ParentLink> = {
+  "/records/new": { parent: "/records", file: "src/app/(dashboard)/records/page.tsx" },
+  "/records/[id]": {
+    parent: "/records",
+    file: "src/components/shared/record-row.tsx",
+    link: "href={`/records/${",
+  },
+};
+```
+
+- A static route's link defaults to `href="<route>"`. A `[param]` route must give `link`, the exact text in the file that builds its URL. Write `link` in double quotes.
+- Route groups `(dashboard)` and slots `@modal` are not part of the route. The root `/` always passes.
+- The check runs both ways: an entry whose page was deleted, whose file is gone, or whose file lost the link fails. Move or delete the entry with the page.
+
+## 2. Cached reads name their audience (`cache-scope`)
+
+Cache Components cache a `"use cache"` function by its arguments. If the audience is not an argument, one user's data can be served to another. So every `"use cache"` function under `src/lib` takes a `CacheScope`:
+
+```ts
+import { type CacheScope, scopeOf } from "@/lib/cache/cache-scope";
+
+export const listTeamReports = async (scope: CacheScope, page: number) => {
+  "use cache";
+  cacheTag("reports");
+  return db.reports.list({ page });
+};
+
+// In the page: the same rule the read itself uses to filter.
+const actor = await requirePageUser("/reports");
+const rows = await listTeamReports(await scopeOf(actor, env.BETTER_AUTH_SECRET, "role"), 1);
+```
+
+| Read | Scope |
+|---|---|
+| Same for everyone, signed in or not | `PUBLIC_SCOPE` |
+| Same for everyone with a role | `roleScope(role)`, or `scopeOf(actor, secret, "role")` |
+| Filtered per user | `userScope(id, secret)`, or `scopeOf(actor, secret, "user")` |
+
+- The user key is an HMAC of the id with `BETTER_AUTH_SECRET`: cache keys and logs never hold the id. It uses Web Crypto, so it runs on Node and Workers.
+- Put `"use cache"` inside each function, never at the top of a file.
+- Auth, session, API key, passkey, two-factor, secret, audit and permission code never caches, scoped or not.
+- Cloudflare Workers run with Cache Components off (section 4), and `"use cache"` fails that build. Shared template code never uses it; a Coolify-only app may.
+
+## 3. Links point at real routes (`typedRoutes`)
+
+`typedRoutes` makes `next build` and the typecheck fail an `href` or `router.push` to a route with no page. `NavItem.href`, `PrefetchLink`'s `href` and `pageHref` return Next's `Route` type.
+
+- Write links as literals or template literals of real routes: `href={`/records/${id}`}`.
+- A string from data (search results, recents) is cast once where it enters navigation, with a comment saying why it is a route: `router.push(href as Route)`.
+- Tests use real routes (`/overview`), not invented ones.
+- The sign-in redirect is cast: the app adds its own `/sign-in` page.
+
+## 4. Cache Components on Cloudflare
+
+The Cloudflare target keeps `cacheComponents: false`. Re-tested 2026-12-17 under `wrangler dev` (OpenNext 1.21, Next 16.5): page renders hang until the runtime cancels them, with `enableCacheInterception: false`, with the KV incremental cache, D1 tag cache and Durable Object queue overrides, with a bare root layout, and on Next 16.5.2. With Cache Components off, the same build renders. API routes work either way. Re-test on an OpenNext or Next upgrade: build with `cacheComponents: true`, run `wrangler dev`, and load a page twice.
+
+## 5. Copy (`no-dashes`)
+
+No em dash (—) or en dash (–) as punctuation in strings or JSX text under `src/app` and `src/components`. Use a comma, a colon or parentheses. Comments and `src/lib` are not checked. A lone dash as an empty-cell placeholder (`"–"`, `<td>–</td>`) passes.
+
+## Check
+
+```bash
+bun run test tests/architecture tests/lib/cache
+bun run typecheck
+```

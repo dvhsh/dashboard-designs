@@ -37,6 +37,7 @@ export const checkNoDashes = (root: string): Violation[] =>
   });
 
 const NAV = "src/constants/nav.ts";
+const TARGET_NAV = "src/constants/target-nav.ts";
 
 /**
  * The route a page file serves, with `(group)` and `@slot` segments dropped and `[param]` kept.
@@ -66,7 +67,7 @@ const parentEntries = (source: string): ParentEntry[] => {
 };
 
 /**
- * Every page is reachable: the root, a NAV href, or a `PARENT_LINKED` entry whose file holds the
+ * Every page is reachable: the root, a NAV or TARGET_NAV href, or a `PARENT_LINKED` entry whose file holds the
  * link (`href="<route>"` by default; dynamic routes must name `link`). Entries are checked in
  * reverse: a route with no page, a missing file or a lost link fails.
  * @param root Project root.
@@ -74,8 +75,11 @@ const parentEntries = (source: string): ParentEntry[] => {
 export const checkReachability = (root: string): Violation[] => {
   if (!fs.existsSync(path.join(root, NAV))) return [];
   const source = stripComments(read(root, NAV));
+  const targetNav = fs.existsSync(path.join(root, TARGET_NAV))
+    ? stripComments(read(root, TARGET_NAV))
+    : "";
   const navHrefs = new Set(
-    [...source.matchAll(/\bhref:\s*["'`]([^"'`]+)["'`]/g)].map(
+    [...`${source}\n${targetNav}`.matchAll(/\bhref:\s*["'`]([^"'`]+)["'`]/g)].map(
       (m) => (m[1] as string).split(/[?#]/)[0] as string,
     ),
   );

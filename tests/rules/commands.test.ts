@@ -116,3 +116,18 @@ describe("command rules", () => {
     ]);
   });
 });
+
+describe("nav-routes with a target nav", () => {
+  test("a target nav href with no page fails", () => {
+    const vs = checkNavRoutes(
+      project({
+        "src/constants/nav.ts":
+          'export const NAV = [{ href: "/overview", label: "O" }];',
+        "src/constants/target-nav.ts":
+          'export const TARGET_NAV = [{ href: "/gone", label: "G" }];',
+        "src/app/overview/page.tsx": "export default () => null;",
+      }),
+    );
+    expect(vs.map((v) => v.message)).toEqual([expect.stringMatching(/\/gone/)]);
+  });
+});
