@@ -48,7 +48,6 @@ import { checkTestMirror } from "./rules/mirror";
 import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import { checkExpressiveFence } from "./rules/motion-expressive";
-import { checkBannerBlindness, checkOnePrimary } from "./rules/principles";
 import { checkDefaultPages } from "./rules/pages";
 import {
   checkEffectFetch,
@@ -58,6 +57,7 @@ import {
   checkRawImg,
 } from "./rules/performance";
 import { checkFocusRing, checkPreviewImage, checkThinText } from "./rules/polish";
+import { checkBannerBlindness, checkOnePrimary } from "./rules/principles";
 import {
   checkBoundaryInventory,
   checkLoadingFiles,

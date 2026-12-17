@@ -14,6 +14,7 @@ import { GALLERY_ENTRIES } from "@/components/motion-gallery/entries";
 import { ExpressiveDemos } from "@/components/motion-gallery/expressive-demos";
 import { ListDemos } from "@/components/motion-gallery/list-demos";
 import { MenuDemos } from "@/components/motion-gallery/menu-demos";
+import { PrincipleDemos } from "@/components/motion-gallery/principle-demos";
 import { TextDemos } from "@/components/motion-gallery/text-demos";
 import { env } from "@/lib/env";
 
@@ -55,6 +56,15 @@ const MotionPage = () => {
         </h2>
         <p className="text-muted-fg text-sm">Never in tables, forms or data views; one per page.</p>
         <ExpressiveDemos />
+      </section>
+      <section aria-labelledby="principles" className="flex flex-col gap-3">
+        <h2 id="principles" className="font-semibold">
+          Principles
+        </h2>
+        <p className="text-muted-fg text-sm">
+          Closure, unfinished tasks, empty states, inline notices.
+        </p>
+        <PrincipleDemos />
       </section>
       <section aria-labelledby="wiring" className="flex flex-col gap-3">
         <h2 id="wiring" className="font-semibold">
