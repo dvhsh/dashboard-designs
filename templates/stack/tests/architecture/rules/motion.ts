@@ -15,12 +15,21 @@ const TOKENS = "src/constants/motion.ts";
 const MOTION_DIR = "src/components/shared/motion/";
 const THEME = "src/app/theme.css";
 
-/** `duration-300`, `delay-75`, `ease-[...]`, `animate-(--x)`, `transition-all`. */
-const RAW_CLASS =
-  /^(?:(?:duration|delay)-\d+(?:\.\d+)?|(?:duration|delay|ease|animate)-[[(].*|transition-all)$/;
+/** `from "motion/react"`, `import("motion")`, `require("framer-motion")`. */
+const IMPORT =
+  /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["'](motion(?:\/[\w-]+)*|framer-motion)["']/g;
 
-/** A number literal set as a timing or spring value: `duration: 0.3`, `stiffness: 200`. */
-const RAW_NUMBER = /\b(duration|delay|stiffness|damping|bounce|mass)\s*:\s*-?(?:\d|\.\d)/g;
+/** `duration-300`, `delay-75`, `ease-[...]`, `ease-in-out`, `animate-(--x)`, `transition-all`. */
+const RAW_CLASS =
+  /^(?:(?:duration|delay)-\d+(?:\.\d+)?|(?:duration|delay|ease|animate)-[[(].*|ease-(?!out$)[\w-]+|transition-all)$/;
+
+/**
+ * A non-zero number set as a timing or spring value, as a key (`stiffness: 200`) or a JSX prop
+ * (`dragElastic={0.1}`). Checked only where `motion` is imported, so domain data such as a
+ * booking's `{ duration: 30 }` never trips it.
+ */
+const RAW_NUMBER =
+  /\b((?:visual)?[dD]uration|delay(?:Children)?|repeatDelay|staggerChildren|stiffness|damping|bounce|mass|restDelta|restSpeed|velocity|dragElastic)\s*(?::|=\s*\{)\s*(-?(?:\d+\.?\d*|\.\d+))/g;
 
 /**
  * Durations, easings and springs come from the motion tokens: no numeric or arbitrary motion
@@ -37,13 +46,16 @@ export const checkMotionValues = (root: string): Violation[] =>
         .map(({ token }) =>
           violation("motion-values", file, `"${token}": use duration-fast/base/slow and ease-out`),
         );
-      const numbers = [...stripComments(source, true).matchAll(RAW_NUMBER)].map((m) =>
-        violation("motion-values", file, `literal ${m[1]}: use a token from ${TOKENS}`),
-      );
+      const stripped = stripComments(source, true);
+      const numbers = [...stripped.matchAll(IMPORT)].some((m) => m[1] !== "framer-motion")
+        ? [...stripped.matchAll(RAW_NUMBER)]
+            .filter((m) => Number(m[2]) !== 0)
+            .map((m) =>
+              violation("motion-values", file, `literal ${m[1]}: use a token from ${TOKENS}`),
+            )
+        : [];
       return [...bad, ...numbers];
     });
-
-const IMPORT = /(?:from\s*|import\s*\(?\s*)["'](motion(?:\/[\w-]+)*|framer-motion)["']/g;
 
 /**
  * `motion` is imported only by src/components/shared/motion/, so the provider and tokens apply

@@ -40,6 +40,7 @@ describe("motion rules", () => {
       "src/app/a.tsx":
         'export const X = () => <div className="duration-300 hover:ease-[cubic-bezier(0,0,1,1)] transition-all delay-75" />;',
       "src/app/b.tsx":
+        'import { motion } from "motion/react";\n' +
         "export const t = { duration: 0.3 };\nexport const s = { type: 'spring', stiffness: 200, bounce: .2 };",
     });
     expect(rules(checkMotionValues(root))).toEqual(
@@ -70,5 +71,31 @@ describe("motion rules", () => {
       "src/app/other.css": THEME,
     });
     expect(rules(checkReducedMotion(two))).toEqual(["reduced-motion"]);
+  });
+
+  test("require, wider spring keys, JSX numbers and other easings fail", () => {
+    const root = project({
+      "src/app/a.tsx":
+        'const m = require("motion/react");\nexport const X = () => <div className="ease-in-out ease-linear" />;',
+      "src/components/shared/motion/b.tsx":
+        'import { motion } from "motion/react";\nexport const t = { staggerChildren: 0.1, delayChildren: 0.2, visualDuration: 0.3, repeatDelay: 1 };\nexport const X = () => <motion.div dragElastic={0.1} />;',
+    });
+    expect(checkMotionImports(root).map((v) => v.path)).toEqual([
+      "src/app/a.tsx",
+    ]);
+    expect(checkMotionValues(root).map((v) => v.path)).toEqual([
+      ...Array(2).fill("src/app/a.tsx"),
+      ...Array(5).fill("src/components/shared/motion/b.tsx"),
+    ]);
+  });
+
+  test("domain numbers and zero outside motion code pass", () => {
+    const root = project({
+      "src/lib/booking.ts":
+        "export const slot = { duration: 30, mass: 5, delay: 0 };",
+      "src/components/shared/motion/c.tsx":
+        'import { motion } from "motion/react";\nexport const t = { delay: 0 };',
+    });
+    expect(checkMotionValues(root)).toEqual([]);
   });
 });

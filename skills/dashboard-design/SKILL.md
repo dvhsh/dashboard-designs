@@ -80,7 +80,7 @@ Only `shadow-1`, `shadow-2`, `shadow-3`, `shadow-none` set depth; `shadow`, `sha
 | Secondary | `bg-secondary`, `text-secondary-fg`, `text-muted-fg`, `border` | ~30% |
 | Accent | `bg-accent`, `text-accent`, `text-accent-fg`, focus rings | ~10% |
 
-Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger`, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles: each colour is `light-dark(light, dark)`, following the system or the theme `ThemeSwitch` pins. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` fail (`raw-colors`), except in `theme.css`, `src/constants/pwa.ts` (the manifest and offline page need literals: keep them equal to the light theme's page background and text) and `src/app/manifest.ts`. In-page anchors (`href="#add"`) are not colours.
+Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger` with `danger-fg` for text on it, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles: each colour is `light-dark(light, dark)`, following the system or the theme `ThemeSwitch` pins. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` fail (`raw-colors`), except in `theme.css`, `src/constants/pwa.ts` (the manifest and offline page need literals: keep them equal to the light theme's page background and text) and `src/app/manifest.ts`. In-page anchors (`href="#add"`) are not colours.
 
 ## 7. Skeleton loaders
 

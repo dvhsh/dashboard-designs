@@ -102,6 +102,7 @@
   --color-accent-fg: light-dark(oklch(0.99 0 0), oklch(0.15 0.01 265));
   /* Status colours sit outside the split and appear only for state. */
   --color-danger: light-dark(oklch(0.58 0.22 27), oklch(0.65 0.2 27));
+  --color-danger-fg: oklch(0.99 0 0);
   --color-warning: light-dark(oklch(0.75 0.16 75), oklch(0.8 0.15 75));
   --color-success: light-dark(oklch(0.6 0.15 150), oklch(0.7 0.15 150));
   /* Surfaces by elevation level. */

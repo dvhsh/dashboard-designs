@@ -91,3 +91,11 @@ Component APIs, sample page placement, particle count and shape, overscroll resi
 ## Verification
 
 Plugin check; four generated apps: typecheck, lint, tests with coverage, `next build` (pg) and OpenNext build (d1). One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: duration utilities are `duration-fast/base/slow` (Tailwind v4 reads `duration-1` as 1 ms); the reduced-motion rule carries no `!important` (unlayered CSS already beats utilities); components that need reduced motion beyond MotionConfig read it live through `usePrefersReducedMotion` (motion's own hook caches at load); theme switching uses `light-dark()` colours with a `data-theme` pin, `ThemeScript` and a `dark:` custom variant; `AnimatedNumber` takes `decimals` and `suffix` so server components can use it; one test file per component (test-mirror rule).
+
+Fixed after review, each with a test that failed first: `RouteProgress` now finishes on a pathname change (an autofix had dropped the dependency); the import check catches `require`; the motion-number check covers `staggerChildren`, `delayChildren`, `visualDuration`, `repeatDelay`, `dragElastic` and JSX props, runs only where `motion` is imported, and ignores zero; `ease-in-out` and other non-token easings fail; `Magnetic` keeps one wrapper so hydration never remounts its child; tabs guard an unknown value and control a `tabpanel`; swipe rows shut when focus leaves; `ThemeSwitch` survives blocked storage and hides its label until it knows the theme; rows above 100 render plain; undo callbacks stay stable with an inline `getId`. Also `DRAG_ELASTIC` token and a `danger-fg` colour role.
+
+No deferred minors.

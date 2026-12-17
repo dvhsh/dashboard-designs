@@ -20,6 +20,14 @@ const Probe = ({ onCommit }: { onCommit: (s: string) => void }) => {
   return null;
 };
 
+const seen: UndoableRemoval<string>["remove"][] = [];
+/** Re-renders with an inline getId, recording each remove callback. */
+const Inline = ({ n }: { n: number }) => {
+  const r = useUndoableRemoval<string>({ getId: (s) => s, onCommit: () => {} });
+  seen.push(r.remove);
+  return <span>{n}</span>;
+};
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
@@ -55,5 +63,12 @@ describe("useUndoableRemoval", () => {
     act(() => api.remove("b"));
     view.unmount();
     expect(onCommit.mock.calls).toEqual([["b"]]);
+  });
+
+  test("remove and undo stay stable across renders with an inline getId", () => {
+    const view = render(<Inline n={1} />);
+    view.rerender(<Inline n={2} />);
+    expect(seen[0]).toBe(seen.at(-1));
+    view.unmount();
   });
 });

@@ -31,26 +31,29 @@ export const nextTheme = (theme: Theme): Theme =>
  */
 export const applyTheme = (theme: Theme): void => {
   const root = document.documentElement;
-  if (theme === "system") {
-    delete root.dataset.theme;
-    localStorage.removeItem(KEY);
-  } else {
-    root.dataset.theme = theme;
-    localStorage.setItem(KEY, theme);
+  if (theme === "system") delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  try {
+    if (theme === "system") localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, theme);
+  } catch {
+    // Storage blocked (private mode, sandboxed frame): the choice lasts until reload.
   }
 };
 
-const stored = (): Theme => {
-  const value = localStorage.getItem(KEY);
+/** The pinned theme: ThemeScript has already copied it from storage onto the document. */
+const current = (): Theme => {
+  const value = document.documentElement.dataset.theme;
   return value === "light" || value === "dark" ? value : "system";
 };
 
 /** Button that cycles the colour theme. Pair with ThemeScript so a pinned theme never flashes. */
 export const ThemeSwitch = () => {
-  const [theme, setTheme] = useState<Theme>("system");
-  useEffect(() => setTheme(stored()), []);
+  const [theme, setTheme] = useState<Theme | null>(null);
+  useEffect(() => setTheme(current()), []);
+  const shown = theme ?? "system";
   const cycle = () => {
-    const next = nextTheme(theme);
+    const next = nextTheme(shown);
     setTheme(next);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (document.startViewTransition && !still)
@@ -60,10 +63,10 @@ export const ThemeSwitch = () => {
   return (
     <Press
       onClick={cycle}
-      aria-label={`Theme: ${theme}. Switch to ${nextTheme(theme)}`}
-      className="bg-secondary text-secondary-fg h-6 rounded-full px-3 text-sm capitalize"
+      aria-label={`Theme: ${shown}. Switch to ${nextTheme(shown)}`}
+      className={`bg-secondary text-secondary-fg h-6 rounded-full px-3 text-sm capitalize transition-opacity ${theme ? "" : "opacity-0"}`}
     >
-      {theme}
+      {shown}
     </Press>
   );
 };

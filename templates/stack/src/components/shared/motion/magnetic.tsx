@@ -29,7 +29,7 @@ export const Magnetic = ({
   const reduce = usePrefersReducedMotion();
   const x = useSpring(0, SPRING_SNAPPY);
   const y = useSpring(0, SPRING_SNAPPY);
-  if (!fine || reduce) return <>{children}</>;
+  const on = fine && !reduce;
   const onMove = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     x.set((event.clientX - box.left - box.width / 2) * strength);
@@ -41,11 +41,11 @@ export const Magnetic = ({
   };
   return (
     <motion.div
-      data-magnetic=""
+      data-magnetic={on}
       className="inline-block"
-      style={{ x, y }}
-      onPointerMove={onMove}
-      onPointerLeave={reset}
+      style={on ? { x, y } : undefined}
+      onPointerMove={on ? onMove : undefined}
+      onPointerLeave={on ? reset : undefined}
     >
       {children}
     </motion.div>

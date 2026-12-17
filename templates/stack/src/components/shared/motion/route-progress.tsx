@@ -10,7 +10,7 @@
 
 import { animate, motion, useMotionValue } from "motion/react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DURATION,
   ROUTE_PROGRESS_CAP,
@@ -35,16 +35,17 @@ export const isNavigation = (event: MouseEvent, anchor: HTMLAnchorElement, here:
 
 /** The route progress bar. */
 export const RouteProgress = () => {
-  const _pathname = usePathname();
   const width = useMotionValue(0);
   const opacity = useMotionValue(0);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [active, setActive] = useState(false);
 
   /** Fill and fade the bar if a navigation is in flight. */
   const done = useCallback(() => {
     if (!timeout.current) return;
     clearTimeout(timeout.current);
     timeout.current = null;
+    setActive(false);
     animate(width, 1, { duration: DURATION.fast });
     animate(opacity, 0, { duration: DURATION.base, delay: DURATION.fast });
   }, [width, opacity]);
@@ -56,6 +57,7 @@ export const RouteProgress = () => {
       if (timeout.current) clearTimeout(timeout.current);
       width.set(0);
       opacity.set(1);
+      setActive(true);
       animate(width, ROUTE_PROGRESS_CAP, { duration: ROUTE_PROGRESS_TRICKLE, ease: "easeOut" });
       timeout.current = setTimeout(done, ROUTE_PROGRESS_TIMEOUT_MS);
     };
@@ -70,18 +72,18 @@ export const RouteProgress = () => {
   }, [width, opacity, done]);
 
   // A new pathname means the navigation committed.
-  const first = useRef(true);
+  const pathname = usePathname();
+  const last = useRef(pathname);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (last.current === pathname) return;
+    last.current = pathname;
     done();
-  }, [done]);
+  }, [pathname, done]);
 
   return (
     <motion.div
       aria-hidden="true"
+      data-active={active}
       className="bg-accent fixed inset-x-0 top-0 z-50 h-px origin-left"
       style={{ scaleX: width, opacity }}
     />
