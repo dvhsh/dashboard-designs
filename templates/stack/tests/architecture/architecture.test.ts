@@ -21,6 +21,7 @@ import {
 } from "./config";
 import { type Allowlist, applyAllowlist } from "./rules/allowlist";
 import { checkBoundaries } from "./rules/boundaries";
+import { checkChartImports, checkChartLazy } from "./rules/charts";
 import { checkCloudflareIsolation, checkNoNodeOnlyOnWorkers } from "./rules/cloudflare";
 import { checkKeydownListeners, checkNavRoutes, checkShortcutIds } from "./rules/commands";
 import {
@@ -117,6 +118,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["browser dialogs", () => checkBrowserDialogs(root)],
   ["viewport units", () => checkViewportUnits(root)],
   ["hover only", () => checkHoverOnly(root)],
+  ["chart imports", () => checkChartImports(root)],
+  ["chart lazy", () => checkChartLazy(root)],
 ];
 
 describe("architecture", () => {
