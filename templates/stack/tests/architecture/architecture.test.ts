@@ -27,7 +27,7 @@ import {
   checkRouteFilesCompose,
 } from "./rules/components";
 import { checkEnvExample } from "./rules/env";
-import { checkNoConsole, checkSwallowedErrors } from "./rules/errors";
+import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import type { Violation } from "./rules/files";
 import { checkTestMirror } from "./rules/mirror";
 import {
@@ -63,6 +63,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["route files compose", () => checkRouteFilesCompose(root)],
   ["swallowed errors", () => checkSwallowedErrors(root), SWALLOWED],
   ["no console", () => checkNoConsole(root), CONSOLE],
+  ["arrow functions", () => checkArrowFunctions(root)],
   ["use server exports", () => checkUseServerExports(root)],
   ["cache scope", () => checkCacheScope(root)],
   ["test mirror", () => checkTestMirror(root), TEST_MIRROR],

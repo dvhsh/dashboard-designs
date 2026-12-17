@@ -18,11 +18,11 @@ export type Allowlist = Record<string, string>;
  * @param allow Allowlist for this rule.
  * @returns Violations that still fail.
  */
-export function applyAllowlist(
+export const applyAllowlist = (
   rule: string,
   found: Violation[],
   allow: Allowlist = {},
-): Violation[] {
+): Violation[] => {
   const kept = found.filter((v) => !(v.path in allow));
   const problems = Object.entries(allow).flatMap(([path, reason]): Violation[] => {
     if (!reason.trim())
@@ -44,4 +44,4 @@ export function applyAllowlist(
     return [];
   });
   return [...kept, ...problems];
-}
+};

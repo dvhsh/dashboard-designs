@@ -26,7 +26,7 @@ const asyncNames = (code: string): Set<string> =>
  * Next.js accepts other exports at build time and crashes on the first action call.
  * @param root Project root.
  */
-export function checkUseServerExports(root: string): Violation[] {
+export const checkUseServerExports = (root: string): Violation[] => {
   return sourceFiles(root).flatMap((file) => {
     const code = stripComments(read(root, file));
     if (!/^\s*["']use server["']/.test(code)) return [];
@@ -49,7 +49,7 @@ export function checkUseServerExports(root: string): Violation[] {
         message: `${file} exports \`${line.trim().slice(0, 60)}\`: a "use server" file may export only async functions; move types and constants to another file`,
       }));
   });
-}
+};
 
 const SENSITIVE =
   /(?:^|\/)(?:auth|session|api-?keys?|audit|passkey|two-factor|permissions?)(?:\/|\.|-)/;
@@ -62,7 +62,7 @@ const CACHED_FN =
  * @param root Project root.
  * @param sensitive Paths that must never cache.
  */
-export function checkCacheScope(root: string, sensitive: RegExp = SENSITIVE): Violation[] {
+export const checkCacheScope = (root: string, sensitive: RegExp = SENSITIVE): Violation[] => {
   return sourceFiles(root)
     .filter((f) => f.startsWith("src/lib/"))
     .flatMap((file): Violation[] => {
@@ -92,4 +92,4 @@ export function checkCacheScope(root: string, sensitive: RegExp = SENSITIVE): Vi
           message: `${file} caches ${m[1] ?? m[3]} without a scope: add a \`scope: CacheScope\` parameter`,
         }));
     });
-}
+};
