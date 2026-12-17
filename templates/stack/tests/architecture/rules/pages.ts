@@ -14,7 +14,15 @@ import { sourceFiles, type Violation } from "./files";
 import { routeOf } from "./governance";
 
 /** Routes that must have a page. */
-const ROUTES = ["/sign-in", "/register", "/invite", "/settings", "/settings/security"];
+const ROUTES = [
+  "/sign-in",
+  "/register",
+  "/invite",
+  "/forgot-password",
+  "/reset-password",
+  "/settings",
+  "/settings/security",
+];
 /** Special files that must exist at the app root. */
 const FILES = ["src/app/not-found.tsx", "src/app/error.tsx", "src/app/global-error.tsx"];
 

@@ -22,6 +22,9 @@ const SignInPage = ({ searchParams }: { searchParams: Promise<Search> }) => (
       <SignInBody searchParams={searchParams} />
     </Suspense>
     <p className="text-muted-fg text-sm">
+      <Link href="/forgot-password">Forgot password?</Link>
+    </p>
+    <p className="text-muted-fg text-sm">
       New here? <Link href="/register">Create an account</Link>
     </p>
   </AuthCard>

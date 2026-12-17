@@ -12,6 +12,12 @@
  */
 export const OPEN_SIGNUP: boolean = false;
 
+/**
+ * Sign-in refuses an account until its email is confirmed, and new accounts get a link. The first
+ * account (the admin) counts as confirmed. Needs a working mailer.
+ */
+export const REQUIRE_EMAIL_VERIFICATION: boolean = false;
+
 /** How long an invite link works. */
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -20,3 +26,6 @@ export const INVITE_TOKEN_BYTES = 32;
 
 /** Shortest password the register, invite and change-password forms accept. */
 export const PASSWORD_MIN = 8;
+
+/** What forgot-password always says, so it never tells which emails have an account. */
+export const RESET_SENT = "If that email has an account, we sent a link to reset the password.";

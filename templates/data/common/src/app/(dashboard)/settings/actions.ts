@@ -17,6 +17,9 @@ import { ALL_PERMISSIONS, type Permission } from "@/lib/auth/permissions";
 import { formDeps } from "@/lib/auth/request-deps";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
+import { getMailer } from "@/lib/mail";
+import { inviteMail } from "@/lib/mail/messages";
+import { sendMail } from "@/lib/mail/send";
 
 /** Rename the signed-in user. */
 export const renameAction = async (_: FormState, form: FormData): Promise<FormState> =>
@@ -52,16 +55,38 @@ const revokeKeyActionRun = action(
 const newInvite = z.object({
   role: z.string().min(1),
   email: z.union([z.literal(""), z.string().trim().email("Enter an email address.")]).optional(),
+  /** Email the link when the invite names an address. */
+  send: z.boolean().default(false),
 });
+
+/** What the panel shows about the email, or null when none was asked for. */
+const sentNote = (to: string | null, send: boolean, ok: boolean): string | null => {
+  if (!send || !to) return null;
+  // A timeout does not stop the provider, so a "failed" email may still arrive.
+  return ok ? `Sent to ${to}.` : "The email may not have been sent. Copy the link instead.";
+};
 
 const createInviteActionRun = action(
   { input: newInvite, permission: "invite:create" },
-  async ({ role, email }, actor) => {
-    const invite = await createInvite(actor, { role, email: email || null }, { db: await getDb() });
-    return {
-      link: new URL(`/invite?token=${invite.token}`, env.APP_URL).toString(),
-      expiresAt: invite.expiresAt,
-    };
+  async ({ role, email, send }, actor) => {
+    const db = await getDb();
+    const to = email || null;
+    const invite = await createInvite(actor, { role, email: to }, { db });
+    const link = new URL(`/invite?token=${invite.token}`, env.APP_URL).toString();
+    let ok = false;
+    if (send && to && actor.kind === "user") {
+      const auth = await getAuth();
+      const inviter = await (await auth.$context).internalAdapter.findUserById(actor.id);
+      ok = await sendMail(
+        inviteMail(to, {
+          url: link,
+          inviter: inviter?.name || "An admin",
+          expiresAt: invite.expiresAt,
+        }),
+        { mailer: getMailer(), db },
+      );
+    }
+    return { link, expiresAt: invite.expiresAt, sent: sentNote(to, send, ok) };
   },
 );
 
@@ -79,7 +104,7 @@ export const createKeyAction = async (raw: unknown) => createKeyActionRun(raw);
 /** Turn an API key off. */
 export const revokeKeyAction = async (raw: unknown) => revokeKeyActionRun(raw);
 
-/** Make an invite; returns the one-time link to copy. */
+/** Make an invite; returns the one-time link to copy, and emails it when asked. */
 export const createInviteAction = async (raw: unknown) => createInviteActionRun(raw);
 
 /** Stop an invite from working. */

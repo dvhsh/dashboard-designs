@@ -21,6 +21,7 @@ export const ALLOWED_SRC_ENTRIES = [
   "utils",
   "hooks",
   "types",
+  "emails",
   "instrumentation.ts",
   "proxy.ts",
 ];

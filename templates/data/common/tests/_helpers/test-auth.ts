@@ -7,16 +7,23 @@
  */
 
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { type Auth, createAuth } from "@/lib/auth/auth";
+import { type Auth, type AuthConfig, createAuth } from "@/lib/auth/auth";
 import { memoryKv } from "@/lib/kv";
+import { memoryMailer } from "@/lib/mail/memory";
 
-/** A fresh auth instance on better-auth's memory adapter. */
-export const testAuth = (): Auth =>
+/**
+ * A fresh auth instance on better-auth's memory adapter. Mail goes to a memory mailer (pass your
+ * own to read it); sends are awaited.
+ * @param overrides Config to change, such as `mailer` or `requireVerification`.
+ */
+export const testAuth = (overrides: Partial<AuthConfig> = {}): Auth =>
   createAuth({
     database: memoryAdapter({ user: [], session: [], account: [], verification: [], apikey: [] }),
     secret: "test-secret-test-secret-test-secret-00",
     baseURL: "http://localhost:3000",
     kv: memoryKv(),
+    mailer: memoryMailer(),
+    ...overrides,
   });
 
 /**

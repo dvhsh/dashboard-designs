@@ -11,6 +11,7 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 | `utils/`             | Small pure helpers with no app knowledge (formatting, parsing).                                                                                                      |
 | `hooks/`             | React hooks shared across features. Optional.                                                                                                                        |
 | `types/`             | Shared TypeScript types. Optional.                                                                                                                                   |
+| `emails/`            | React Email templates, one per file, rendered on the server by `src/lib/mail`. No logic, no client code.                                                             |
 | `instrumentation.ts` | Next.js instrumentation hook.                                                                                                                                        |
 | `proxy.ts`           | Next.js proxy (formerly middleware).                                                                                                                                 |
 
@@ -38,7 +39,7 @@ Tests live in top-level `tests/`, mirroring `src/`. `src/lib/env.ts` is tested b
 
 ## Import direction
 
-`app` may import anything. `components` may import `lib`, `constants`, `utils`, `hooks`, `types`. `lib` never imports from `app` or `components`. `utils` and `constants` import nothing from the app.
+`app` may import anything. `components` may import `lib`, `constants`, `utils`, `hooks`, `types`. `lib` never imports from `app` or `components`; it may import `emails` (templates to send). `emails` may import `lib/mail/theme` and `constants`. `utils` and `constants` import nothing from the app.
 
 ## Route props
 

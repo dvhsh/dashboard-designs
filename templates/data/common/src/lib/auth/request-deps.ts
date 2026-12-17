@@ -2,16 +2,18 @@
  * @file request-deps.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Real collaborators for the default pages' form handlers.
+ * @description Real collaborators for the default pages' form handlers, mailer included.
  * @whererun [SERVER]
  */
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { getAuth } from "@/lib/auth/auth";
 import type { FormDeps } from "@/lib/auth/forms";
 import { getDb } from "@/lib/db";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { getKv } from "@/lib/kv-store";
+import { getMailer } from "@/lib/mail";
 
 /** Auth, database, this request's headers and the shared rate limiter. */
 export const formDeps = async (): Promise<FormDeps> => {
@@ -21,6 +23,8 @@ export const formDeps = async (): Promise<FormDeps> => {
     db: await getDb(),
     headers: requestHeaders,
     limiter: createRateLimiter({ kv: getKv() }),
+    mailer: getMailer(),
+    defer: (task) => after(task),
   };
 };
 

@@ -31,6 +31,15 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // Signed-out pages link to each other; the proxy sends every signed-out visitor to sign-in.
   "/sign-in": { parent: "/register", file: "src/app/(auth)/register/page.tsx" },
   "/register": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
+  "/forgot-password": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
+  // Reset links are mailed; the forgot-password page sends them.
+  "/reset-password": {
+    parent: "/forgot-password",
+    file: "src/lib/mail/messages.ts",
+    link: "`/reset-password?token=",
+  },
+  // Dev only: the log mailer points here instead of sending.
+  "/dev/emails": { parent: "/overview", file: "src/lib/mail/log.ts", link: "/dev/emails" },
   "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
   // Invite links are made in settings and copied out by an admin.
   "/invite": {

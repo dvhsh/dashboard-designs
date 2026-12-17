@@ -12,6 +12,7 @@ import { createInviteAction, revokeInviteAction } from "@/app/(dashboard)/settin
 import { Field } from "@/components/shared/field";
 import { Press } from "@/components/shared/motion/press";
 import { PendingButton } from "@/components/shared/pending-button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { SecretOnce } from "./secret-once";
@@ -27,6 +28,7 @@ export type InvitePanelProps = { invites: InviteRow[]; roles: string[] };
 export const InvitePanel = ({ invites, roles }: InvitePanelProps) => {
   const run = useRunAction();
   const [link, setLink] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,20 +39,27 @@ export const InvitePanel = ({ invites, roles }: InvitePanelProps) => {
       createInviteAction({
         role: String(data.get("role")),
         email: String(data.get("email") ?? ""),
+        send: data.get("send") === "on",
       }),
       "Invite created",
     );
     setBusy(false);
     if (made) {
       setLink(made.link);
+      setSent(made.sent);
       form.reset();
     }
   };
   return (
     <div className="flex flex-col gap-4">
       {link ? <SecretOnce label="Invite link (works once, for 7 days)" value={link} /> : null}
+      {sent ? <p className="text-sm">{sent}</p> : null}
       <form onSubmit={create} className="flex flex-col gap-3">
         <Field name="email" label="Email (optional: only this address may use it)" type="email" />
+        <Label className="text-foreground flex items-center gap-2">
+          <Checkbox name="send" defaultChecked />
+          Email the link to that address
+        </Label>
         <div className="flex flex-col gap-1">
           <Label htmlFor="invite-role">Role</Label>
           <Select id="invite-role" name="role">
