@@ -85,6 +85,20 @@ describe("Toaster", () => {
     expect(onResume).toHaveBeenCalledOnce();
   });
 
+  test("the stack expands on focus and on hover", () => {
+    act(() => {
+      toast("One");
+      toast("Two");
+    });
+    expect(list().dataset.expanded).toBe("false");
+    act(() => button("Dismiss").focus());
+    expect(list().dataset.expanded).toBe("true");
+    act(() => button("Dismiss").blur());
+    expect(list().dataset.expanded).toBe("false");
+    fire(list(), "mouseover");
+    expect(list().dataset.expanded).toBe("true");
+  });
+
   test("a hidden tab pauses", () => {
     act(() => {
       toast("Saved");

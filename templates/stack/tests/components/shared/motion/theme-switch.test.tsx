@@ -28,6 +28,37 @@ describe("ThemeSwitch", () => {
     unmount();
   });
 
+  test("the wipe starts from the click point", () => {
+    stubMedia();
+    const start = vi.fn((update: () => void) => update());
+    Object.assign(document, { startViewTransition: start });
+    const { container, unmount } = render(<ThemeSwitch />);
+    const button = container.querySelector("button") as HTMLButtonElement;
+    act(() => {
+      button.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, clientX: 100, clientY: 50, detail: 1 }),
+      );
+    });
+    const style = document.documentElement.style;
+    expect(start).toHaveBeenCalledTimes(1);
+    expect([style.getPropertyValue("--wipe-x"), style.getPropertyValue("--wipe-y")]).toEqual([
+      "100px",
+      "50px",
+    ]);
+    unmount();
+    Reflect.deleteProperty(document, "startViewTransition");
+    applyTheme("system");
+  });
+
+  test("without view transitions the theme still changes", () => {
+    stubMedia();
+    const { container, unmount } = render(<ThemeSwitch />);
+    act(() => (container.querySelector("button") as HTMLButtonElement).click());
+    expect(document.documentElement.dataset.theme).toBe("light");
+    unmount();
+    applyTheme("system");
+  });
+
   test("starts from the stored choice", () => {
     applyTheme("dark");
     stubMedia();

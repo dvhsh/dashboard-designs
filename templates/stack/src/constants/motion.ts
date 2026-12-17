@@ -130,3 +130,12 @@ export const PROGRESS_DONE_MS = 1500;
 
 /** Widest a switch thumb stretches while it travels. */
 export const SQUASH_STRETCH = 1.15;
+
+/** Scale lost by each toast behind the newest in a collapsed stack. */
+export const STACK_SCALE_STEP = 0.05;
+
+/** Toasts drawn in a collapsed stack; the rest wait behind, unseen until it expands. */
+export const STACK_VISIBLE = 3;
+
+/** Scale of a lifted (dragged) row. */
+export const DRAG_LIFT_SCALE = 1.03;

@@ -306,6 +306,25 @@
   animation: var(--animate-shimmer);
 }
 
+/* Theme wipe: the new theme grows as a circle from --wipe-x/--wipe-y (set by <ThemeSwitch>).
+   Browsers without view transitions swap at once; reduced motion stops it with everything else. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-wipe var(--duration-3) var(--ease-out);
+}
+@keyframes theme-wipe {
+  from {
+    clip-path: circle(0 at var(--wipe-x, 50%) var(--wipe-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--wipe-x, 50%) var(--wipe-y, 50%));
+  }
+}
+
 /* Shimmer text: a light band sweeps across "Thinking…" style text. <ShimmerText> applies it. */
 @utility shimmer-text {
   background-image: linear-gradient(
