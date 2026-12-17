@@ -13,6 +13,7 @@ import { BENCH_SIZES, SPEED_RUNS } from "@/constants/mobile";
 import { benchCookies, startApp } from "../lib/app";
 import { benchRoutes } from "../lib/routes";
 import { say } from "../lib/say";
+import { type ContentChange, contentSettled } from "../lib/settle";
 import { compareSpeed, loadBaseline, METRICS, type Metric, type SpeedResult } from "../lib/speed";
 import { median } from "../lib/stats";
 
@@ -35,36 +36,38 @@ const vitals = (page: Page): Promise<{ ttfb: number; lcp: number }> =>
       }),
   );
 
-/** Time from a sidebar click on `route` until `main` has not changed for QUIET_MS. */
-const clickToContent = async (page: Page, route: string): Promise<number> => {
+const SETTLE_TIMEOUT_MS = 10_000;
+
+/**
+ * Time from a sidebar click on `route` until `main` on that route has not changed for QUIET_MS,
+ * or undefined when the sidebar has no link to it or it never settles.
+ */
+const clickToContent = async (page: Page, route: string): Promise<number | undefined> => {
   const link = page.locator(`nav[aria-label="Main"] a[href="${route}"]`).first();
-  await page.evaluate((quiet) => {
-    const w = window as unknown as { __settled: Promise<number>; __start: number };
-    w.__settled = new Promise((resolve) => {
-      let timer = 0;
-      let last = 0;
-      const arm = () => {
-        last = performance.now();
-        clearTimeout(timer);
-        timer = window.setTimeout(() => resolve(last - w.__start), quiet);
-      };
-      new MutationObserver(arm).observe(document.body, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      });
-      document.addEventListener(
-        "click",
-        () => {
-          w.__start = performance.now();
-          arm();
-        },
-        { capture: true, once: true },
-      );
-    });
-  }, QUIET_MS);
+  if (!(await link.isVisible())) return undefined;
+  const start = await page.evaluate(() => {
+    const w = window as unknown as { __changes: ContentChange[] };
+    w.__changes = [];
+    const inMain = (n: Node) => (n instanceof Element ? n : n.parentElement)?.closest("main");
+    new MutationObserver((records) => {
+      // A change inside main, or a new main replacing the old one.
+      if (records.some((r) => inMain(r.target) || [...r.addedNodes].some(inMain)))
+        w.__changes.push({ t: performance.now(), path: location.pathname });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    return performance.now();
+  });
   await link.click();
-  return page.evaluate(() => (window as unknown as { __settled: Promise<number> }).__settled);
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const { changes, now } = await page.evaluate(() => ({
+      changes: (window as unknown as { __changes: ContentChange[] }).__changes,
+      now: performance.now(),
+    }));
+    const settled = contentSettled(start, changes, route, now, QUIET_MS);
+    if (settled !== null) return settled;
+    await page.waitForTimeout(50);
+  }
+  return undefined;
 };
 
 const measure = async (browser: Browser, url: string, route: string, from: string | undefined) => {
@@ -87,8 +90,9 @@ const measure = async (browser: Browser, url: string, route: string, from: strin
     samples.lcpWarm.push(warm.lcp);
     if (from) {
       await page.goto(`${url}${from}`, { waitUntil: "networkidle" });
-      samples.clickToContent.push(await clickToContent(page, route));
-    } else samples.clickToContent.push(0);
+      const ms = await clickToContent(page, route);
+      if (ms !== undefined) samples.clickToContent.push(ms);
+    }
     await context.close();
   }
   return Object.fromEntries(METRICS.map((m) => [m, Math.round(median(samples[m]))])) as Record<
@@ -107,7 +111,7 @@ const main = async () => {
   const baseline = compare ? loadBaseline(BASELINE) : null;
   if (compare && !baseline) {
     say(
-      `No ${BASELINE}. Capture one on purpose, in its own commit:\n  bun bench/speed/run.ts --capture`,
+      `No ${BASELINE}. Capture one on purpose, in its own commit:\n  bun run bench:speed --build --capture`,
     );
     process.exit(1);
   }

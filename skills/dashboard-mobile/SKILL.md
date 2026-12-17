@@ -49,7 +49,7 @@ Pages in `src/app/(dashboard)/` sit in `AppShell`. Each page renders its own `<m
 
 ## 4. Touch rules
 
-- **44 px targets.** On a coarse pointer `theme.css` gives buttons, inputs, selects and links outside running text a 44 px minimum (`--spacing-6`). Do not undo it with `min-h-*`; pad the control instead.
+- **44 px targets.** On a coarse pointer `theme.css` gives buttons, inputs, selects and links outside running text a 44 px minimum (`--spacing-6`), and checkboxes and radios 24 px (WCAG 2.5.8). A minimum height needs a box: a link outside text gets `inline-flex` or `block`, or it stays small and the bench fails it. Do not undo the rule with `min-h-*`; pad the control instead.
 - **`dvh`, never `vh`.** `100vh`, `h-screen`, `min-h-screen` and `max-h-screen` fail `viewport-units`: on phones they are taller than the visible area when the browser bar shows. Use `h-dvh`, `min-h-dvh`, `max-h-dvh`.
 - **No hover-only controls.** `opacity-0 group-hover:opacity-100` fails `hover-only` unless the same line reveals on focus (`group-focus-within:opacity-100` or `focus-visible:opacity-100`). On touch, show the control always.
 - **No sideways scroll.** Wide content scrolls inside its own box (`overflow-x-auto`), and tables stack on phones (`DataTable`).
@@ -59,7 +59,7 @@ Pages in `src/app/(dashboard)/` sit in `AppShell`. Each page renders its own `<m
 Install once per machine: `bun add -d playwright axe-core` (in the stack) and `bunx playwright install chromium`.
 
 ```bash
-bun run bench           # mobile, a11y and speed --compare; exits 1 on any failure
+bun run bench           # mobile, a11y and speed --compare; exits 1 on any failure, and until a baseline exists
 bun run bench:mobile    # each route at phone 393x852, tablet 768x1024, desktop 1440x900
 bun run bench:a11y      # axe WCAG 2.0/2.1/2.2 A + AA, phone and desktop, reduced motion on and off
 bun run bench:speed     # timings to bench/results/speed-latest.json
@@ -69,8 +69,8 @@ bun run bench:compare   # speed against bench/speed/baseline.json
 Each runner builds when `.next/BUILD_ID` is missing; pass `--build` after a change, or they bench the old build. They start `next start` on a free port with placeholder env (never secrets) and a placeholder session cookie that gets past the sign-in redirect. A page that verifies the session (`requirePageUser`) needs a seeded session in `bench/lib/app.ts` `benchCookies`.
 
 - **mobile** fails on sideways scroll, an element past the screen edge outside a scroll box, a tap target under 44 px on phone or tablet, a Menu that does not open or close with Escape, a non-200 page, or a timeout. Screenshots land in `bench/mobile/shots/<size>/` (git-ignored); look at the phone ones after a layout change.
-- **a11y** fails on any axe violation and on a page without exactly one `h1` or with a skipped heading level. Fix the page; there is no allowlist.
-- **speed** takes the median of 5 runs per route: cold and warm TTFB and LCP, and click-to-content (a sidebar click until `main` stops changing for 150 ms). `--compare` fails when a median is worse by more than 15 % **and** 25 ms, or when a baseline route was not measured.
+- **a11y** fails on any axe violation and on a page without exactly one `h1` or with a skipped heading level (headings and `role="heading"` a screen reader hears). Fix the page; there is no allowlist.
+- **speed** takes the median of 5 runs per route: cold and warm TTFB and LCP, and click-to-content (a sidebar click until `main` on the new route stops changing for 150 ms; a route the sidebar does not link is not timed). `--compare` fails when a median is worse by more than 15 % **and** 25 ms, or when a route or metric in the baseline was not measured.
 
 ### The baseline
 

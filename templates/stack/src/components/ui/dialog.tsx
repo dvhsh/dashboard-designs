@@ -52,7 +52,16 @@ export const Dialog = ({
     } else if (!open && shown.current) {
       shown.current = false;
       dialog.close();
-      returnTo.current?.focus();
+      const back = returnTo.current;
+      // The opener may be gone or hidden by now (a phone Menu after the screen widened).
+      if (back?.isConnected && back.checkVisibility?.() !== false) back.focus();
+      else {
+        const main = document.querySelector<HTMLElement>("main");
+        if (main) {
+          if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
+          main.focus();
+        }
+      }
     }
   }, [open]);
 

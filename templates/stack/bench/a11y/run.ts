@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import { chromium, type Page } from "playwright";
 import { BENCH_SIZES } from "@/constants/mobile";
 import { benchCookies, startApp } from "../lib/app";
+import { headingFindings } from "../lib/headings";
 import { benchRoutes } from "../lib/routes";
 import { say } from "../lib/say";
 
@@ -34,20 +35,13 @@ const axeFindings = async (page: Page): Promise<string[]> => {
   );
 };
 
-const headingFindings = (page: Page): Promise<string[]> =>
-  page.evaluate(() => {
-    const levels = [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")]
-      .filter((h) => h.getClientRects().length > 0)
-      .map((h) => Number(h.tagName[1]));
-    const out: string[] = [];
-    const ones = levels.filter((l) => l === 1).length;
-    if (ones !== 1) out.push(`${ones} h1 elements, expected 1`);
-    levels.forEach((level, i) => {
-      const before = levels[i - 1] ?? 0;
-      if (level > before + 1) out.push(`heading jumps from h${before} to h${level}`);
-    });
-    return out;
-  });
+/** Levels of the headings a screen reader hears: h1-h6 and role="heading", not hidden. */
+const headingLevels = (page: Page): Promise<number[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')]
+      .filter((h) => h.getClientRects().length > 0 && !h.closest('[aria-hidden="true"]'))
+      .map((h) => Number(h.getAttribute("aria-level") ?? h.tagName[1] ?? 2)),
+  );
 
 const main = async () => {
   const app = await startApp({ build: process.argv.includes("--build") });
@@ -66,7 +60,10 @@ const main = async () => {
           await context.addCookies(benchCookies(app.url));
           const page = await context.newPage();
           await page.goto(`${app.url}${route}`, { waitUntil: "networkidle" });
-          const found = [...(await axeFindings(page)), ...(await headingFindings(page))];
+          const found = [
+            ...(await axeFindings(page)),
+            ...headingFindings(await headingLevels(page)),
+          ];
           await context.close();
           if (found.length) failed++;
           const label = `${size.name.padEnd(7)} ${reducedMotion === "reduce" ? "reduced " : "        "} ${route}`;

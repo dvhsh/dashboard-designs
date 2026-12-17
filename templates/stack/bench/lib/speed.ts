@@ -16,7 +16,7 @@ export const METRICS = ["ttfbCold", "ttfbWarm", "lcpCold", "lcpWarm", "clickToCo
 export type Metric = (typeof METRICS)[number];
 
 /** Route to its median timings. */
-export type SpeedResult = Record<string, Record<Metric, number>>;
+export type SpeedResult = Record<string, Partial<Record<Metric, number>>>;
 
 /**
  * Regressions of `latest` against `baseline`: a median worse by more than both the ratio and the
@@ -36,6 +36,9 @@ export const compareSpeed = (
     return METRICS.flatMap((metric) => {
       const was = before[metric];
       const is = now[metric];
+      // A metric new in this run has nothing to compare against.
+      if (was === undefined) return [];
+      if (is === undefined) return [`${route} ${metric}: not measured`];
       const worse = is - was;
       return worse > rule.floorMs && worse > was * rule.ratio
         ? [`${route} ${metric}: ${Math.round(was)} ms -> ${Math.round(is)} ms`]

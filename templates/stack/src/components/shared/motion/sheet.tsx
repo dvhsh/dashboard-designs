@@ -13,8 +13,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { SheetPanel, type SheetSide } from "./sheet-panel";
 
 const PLACE: Record<SheetSide, string> = {
-  start: "fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-dvh w-full max-w-xs bg-transparent p-0",
-  end: "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-xs bg-transparent p-0",
+  start: "fixed inset-y-0 start-0 end-auto m-0 h-dvh max-h-dvh w-full max-w-xs bg-transparent p-0",
+  end: "fixed inset-y-0 end-0 start-auto m-0 h-dvh max-h-dvh w-full max-w-xs bg-transparent p-0",
   bottom: "fixed inset-x-0 bottom-0 top-auto m-0 max-h-dvh w-full max-w-none bg-transparent p-0",
 };
 
