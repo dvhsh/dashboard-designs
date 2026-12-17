@@ -34,7 +34,11 @@
   },
   "overrides": [
     {
-      "includes": ["templates/stack/**", "templates/data/**", "templates/target/**"],
+      "includes": [
+        "templates/stack/**",
+        "templates/data/**",
+        "templates/target/**"
+      ],
       "formatter": {
         "lineWidth": 100
       }
