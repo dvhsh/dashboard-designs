@@ -39,7 +39,7 @@ Run the steps in this order. Each one names its check.
 4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
 
    ```bash
-   bun add next@latest react@latest react-dom@latest zod@latest web-vitals@latest
+   bun add next@latest react@latest react-dom@latest zod@latest web-vitals@latest motion@latest
    bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
      @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest
    bunx biome migrate --write
@@ -115,7 +115,7 @@ Run the steps in this order. Each one names its check.
    - Workers KV is eventually consistent and has no atomic increment, so rate limits can let a burst through; TTLs under 60 s are raised to 60 s.
    - To see what is deployed (Workers, D1, KV, R2, routes), use the Cloudflare MCP server's tools rather than the dashboard. Deploy with `bun run deploy` only when the user asks.
 
-7. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone. In the layout, import `WebVitalsReporter` from `@/components/shared/web-vitals-reporter` and render `<WebVitalsReporter />` first inside `<body>`. Do the same for `ServiceWorkerRegister` from `@/components/shared/service-worker-register`, rendered right after it.
+7. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone. In the layout, import `WebVitalsReporter` from `@/components/shared/web-vitals-reporter` and render `<WebVitalsReporter />` first inside `<body>`. Do the same for `ServiceWorkerRegister` from `@/components/shared/service-worker-register`, rendered right after it. Wrap everything inside `<body>` in `<MotionProvider>` from `@/components/shared/motion/motion-provider`.
 
    Replace `LayoutProps<"/">` in the layout with `Readonly<{ children: React.ReactNode }>`. Under TypeScript 7, Next's generated global `LayoutProps` and `PageProps` types do not resolve, so house code declares route props locally.
 

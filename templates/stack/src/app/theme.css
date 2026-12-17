@@ -19,6 +19,7 @@
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
   --color-*: initial;
+  --ease-*: initial;
 
   /* Spacing: 4px base, each step ×φ, rounded to the nearest 4. p-1 … p-8. */
   --spacing-1: 4px;
@@ -117,6 +118,11 @@
   --color-input: var(--color-border);
   --color-ring: var(--color-accent);
 
+  /* Motion: one curve; durations step by φ (120, 190, 310 ms). Bare `transition-*` uses these. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: var(--duration-2);
+  --default-transition-timing-function: var(--ease-out);
+
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 
   @keyframes shimmer {
@@ -134,6 +140,10 @@
   /* Defaults for `concentric` outside a surface. */
   --radius-outer: var(--radius-2);
   --pad: 0px;
+  /* Motion durations, mirrored by DURATION in src/constants/motion.ts. */
+  --duration-1: 120ms;
+  --duration-2: 190ms;
+  --duration-3: 310ms;
   color-scheme: light dark;
 }
 
@@ -209,8 +219,27 @@
   );
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+/* Token durations: duration-fast, duration-base, duration-slow. */
+@utility duration-fast {
+  transition-duration: var(--duration-1);
+}
+@utility duration-base {
+  transition-duration: var(--duration-2);
+}
+@utility duration-slow {
+  transition-duration: var(--duration-3);
+}
+
+/* The one reduced-motion rule: no movement anywhere. Button spinners are status, so they spin. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
