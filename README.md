@@ -25,6 +25,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-charts` | Chart tokens checked for contrast, recharts line, area, bar and sparkline loaded lazily, toggle legends, keyboard tooltips, and a server-rendered summary and data table for every chart |
 | `dashboard-streaming` | Live data in the query cache: server-sent events routes with heartbeat and cleanup, `useEventStream` with reconnect, poll fallback and hidden-tab pause, fetch-body stream reader |
 | `dashboard-governance` | Every page reachable from the nav or a named parent link, `CacheScope` on every cached read, typed routes, no dashes in UI copy, and the Workers Cache Components verdict |
+| `dashboard-polish` | The finishing pass: one hue for every grey, tinted shadows, eased gradients, slashed zeros, hanging quotes, `svh` page frames, a link preview image, no thin text, focus rings kept |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with

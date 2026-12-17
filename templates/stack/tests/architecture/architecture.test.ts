@@ -52,6 +52,7 @@ import {
   checkQuerySignal,
   checkRawImg,
 } from "./rules/performance";
+import { checkFocusRing, checkPreviewImage, checkThinText } from "./rules/polish";
 import {
   checkBoundaryInventory,
   checkLoadingFiles,
@@ -125,6 +126,9 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["stream home", () => checkStreamHome(root)],
   ["no dashes", () => checkNoDashes(root)],
   ["reachability", () => checkReachability(root)],
+  ["thin text", () => checkThinText(root)],
+  ["preview image", () => checkPreviewImage(root)],
+  ["focus ring", () => checkFocusRing(root)],
 ];
 
 describe("architecture", () => {
