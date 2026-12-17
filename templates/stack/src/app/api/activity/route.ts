@@ -7,8 +7,14 @@
  * @whererun [SERVER]
  */
 
+import { connection } from "next/server";
 import { listActivity } from "@/lib/sample/activity-data";
 
-/** The current events. */
-export const GET = async (): Promise<Response> =>
-  Response.json({ items: await listActivity() }, { headers: { "Cache-Control": "no-store" } });
+/** The current events, read per request: a build-time copy would undo every archive. */
+export const GET = async (): Promise<Response> => {
+  await connection();
+  return Response.json(
+    { items: await listActivity() },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+};
