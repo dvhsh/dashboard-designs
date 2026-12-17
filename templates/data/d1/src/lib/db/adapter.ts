@@ -1,0 +1,293 @@
+/**
+ * @file adapter.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Cloudflare D1 adapter for the repository interface. The only file that talks to D1.
+ * @whererun [SERVER]
+ */
+
+import type { BetterAuthOptions } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
+import { bindings } from "@/lib/cloudflare/env";
+import {
+  assertId,
+  assertName,
+  type Collection,
+  cleanFields,
+  cleanWhere,
+  type Db,
+  type Doc,
+  type FindManyOptions,
+  type Json,
+  type MigrateAuthDeps,
+  pageSize,
+  type Repo,
+  type Scalar,
+  type Where,
+} from "@/lib/db/types";
+import { AppError } from "@/lib/errors";
+import { reportError } from "@/lib/observability/report-error";
+import { newId } from "@/utils/id";
+
+/** One prepared D1 statement, as much of it as this adapter uses. */
+export type D1Statement = {
+  bind: (...values: unknown[]) => D1Statement;
+  all: <R = Record<string, unknown>>() => Promise<{ results: R[] }>;
+  run: () => Promise<unknown>;
+};
+
+/** The part of a D1Database binding this adapter uses. */
+export type D1Like = {
+  prepare: (sql: string) => D1Statement;
+  batch: (statements: D1Statement[]) => Promise<unknown[]>;
+};
+
+/**
+ * D1 reports a unique index violation only in the message.
+ * @param error Anything a D1 call threw.
+ */
+export const isUniqueViolation = (error: unknown): boolean =>
+  error instanceof Error && /UNIQUE constraint failed/i.test(error.message);
+
+/** Unique violations surface as CONFLICT; everything else is rethrown as-is. */
+const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
+  try {
+    return await run();
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new AppError("CONFLICT", "That already exists.");
+    throw error;
+  }
+};
+
+const table = (name: string): string => `"${assertName(name)}"`;
+
+/** JSON path for a top-level field. Names are checked by assertName, cleanWhere or cleanFields. */
+const pathOf = (field: string): string => `'$.${field}'`;
+
+/** json_type values for each kind of scalar, so true, 1 and "1" never match each other. */
+const jsonTypes = (value: Exclude<Scalar, null>): string =>
+  typeof value === "boolean"
+    ? "('true','false')"
+    : typeof value === "number"
+      ? "('integer','real')"
+      : "('text')";
+
+/** SQLite has no boolean: json_extract returns 1 or 0 for JSON true or false. */
+const sqlValue = (value: Exclude<Scalar, null>): string | number =>
+  typeof value === "boolean" ? (value ? 1 : 0) : value;
+
+/** Short stable hash so index names never collide across collections. */
+const hash = (text: string): string => {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+
+const indexName = (collection: string, fields: string[]): string =>
+  `${collection}_${fields.join("_")}`.slice(0, 40) +
+  `_${hash(`${collection}:${fields.join(",")}`)}`;
+
+/**
+ * SQL for a cleaned filter. Field names are checked by cleanWhere, values are parameters.
+ * `null` means "null or missing".
+ */
+const whereSql = (where: Record<string, Scalar>, params: unknown[]): string => {
+  const clauses: string[] = [];
+  for (const [key, value] of Object.entries(where)) {
+    if (key === "id") {
+      params.push(value);
+      clauses.push("id = ?");
+    } else if (value === null) {
+      clauses.push(`coalesce(json_type(doc, ${pathOf(key)}), 'null') = 'null'`);
+    } else {
+      params.push(sqlValue(value));
+      clauses.push(
+        `json_extract(doc, ${pathOf(key)}) = ? and json_type(doc, ${pathOf(key)}) in ${jsonTypes(value)}`,
+      );
+    }
+  }
+  return clauses.length > 0 ? clauses.join(" and ") : "1 = 1";
+};
+
+const parse = <T extends Doc>(row: { doc: string } | undefined): T | null =>
+  row ? (JSON.parse(row.doc) as T) : null;
+
+/** The Worker's DB binding. Typed here so the adapter does not depend on generated types. */
+const d1Binding = (): D1Like => (bindings() as unknown as { DB: D1Like }).DB;
+
+/** Writes queued by a transaction, run as one batch when it ends. */
+type Queue = D1Statement[];
+
+const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Queue): Repo<T> => {
+  const t = table(collection.name);
+  const rows = async (sql: string, params: unknown[]) =>
+    (
+      await d1
+        .prepare(sql)
+        .bind(...params)
+        .all<{ doc: string }>()
+    ).results;
+  /** Run now, or queue when inside a transaction. */
+  const exec = async (sql: string, params: unknown[]): Promise<void> => {
+    const statement = d1.prepare(sql).bind(...params);
+    if (queue) queue.push(statement);
+    else await conflicts(() => statement.run());
+  };
+  const findById = async (id: string) =>
+    parse<T>((await rows(`select doc from ${t} where id = ?`, [assertId(id)]))[0]);
+  return {
+    findById,
+    findOne: async (where: Where<T>) => {
+      const params: unknown[] = [];
+      const sql = `select doc from ${t} where ${whereSql(cleanWhere(where), params)} limit 1`;
+      return parse<T>((await rows(sql, params))[0]);
+    },
+    findMany: async ({ where, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
+      const size = pageSize(limit);
+      const dir = order === "asc" ? "asc" : "desc";
+      const params: unknown[] = [];
+      const filter = whereSql(cleanWhere(where), params);
+      let cursor = "";
+      if (after !== undefined) {
+        params.push(assertId(after));
+        cursor = `and id ${dir === "asc" ? ">" : "<"} ?`;
+      }
+      params.push(size + 1);
+      const found = await rows(
+        `select doc from ${t} where ${filter} ${cursor} order by id ${dir} limit ?`,
+        params,
+      );
+      const items = found.slice(0, size).map((row) => parse<T>(row) as T);
+      return { items, next: found.length > size ? (items.at(-1)?.id ?? null) : null };
+    },
+    insert: async (input) => {
+      const id = input.id === undefined ? newId() : assertId(input.id);
+      const doc = { ...cleanFields(input), id } as T;
+      await exec(`insert into ${t} (id, doc) values (?, ?)`, [id, JSON.stringify(doc)]);
+      return doc;
+    },
+    update: async (id, patch) => {
+      const fields = cleanFields(patch);
+      const current = await findById(id);
+      if (!current || Object.keys(fields).length === 0) return current;
+      const doc = { ...current, ...(fields as Record<string, Json>), id: current.id } as T;
+      await exec(`update ${t} set doc = ? where id = ?`, [JSON.stringify(doc), current.id]);
+      return doc;
+    },
+    remove: async (id) => {
+      const key = assertId(id);
+      if (queue) {
+        const existed = (await findById(key)) !== null;
+        queue.push(d1.prepare(`delete from ${t} where id = ?`).bind(key));
+        return existed;
+      }
+      return (await rows(`delete from ${t} where id = ? returning id as doc`, [key])).length === 1;
+    },
+  };
+};
+
+/**
+ * A Db over a D1 binding. D1 has no interactive transactions: a transaction queues its writes
+ * and runs them as one `batch()`, which D1 applies atomically. Reads inside a transaction see
+ * the data from before it, including the transaction's own writes being absent.
+ * @param d1 The binding.
+ * @param queue The open transaction's writes, when this handle belongs to one.
+ */
+export const d1Db = (d1: D1Like, queue?: Queue): Db => ({
+  repo: (collection) => repoFor(d1, collection, queue),
+  transaction: async (work) => {
+    if (queue) return work(d1Db(d1, queue));
+    const writes: Queue = [];
+    const result = await work(d1Db(d1, writes));
+    if (writes.length > 0) await conflicts(() => d1.batch(writes));
+    return result;
+  },
+  ping: async () => {
+    await d1.prepare("select 1").run();
+  },
+  close: async () => {},
+});
+
+/**
+ * Create each collection's table and its declared indexes. Index failures (say, duplicates
+ * blocking a unique index) are reported, never thrown. Unique indexes ignore documents where
+ * a field is missing or null, as on Postgres and MongoDB.
+ * @param d1 The binding.
+ * @param collections Collections to create.
+ * @param onError Report hook.
+ */
+export const ensureSchema = async (
+  d1: D1Like,
+  collections: Collection<Doc>[],
+  onError: (error: unknown) => void,
+): Promise<void> => {
+  for (const collection of collections) {
+    const name = assertName(collection.name);
+    await d1
+      .prepare(`create table if not exists ${table(name)} (id text primary key, doc text not null)`)
+      .run();
+    for (const index of collection.indexes ?? []) {
+      const fields = index.fields.map(assertName);
+      const columns = fields.map((f) => `json_extract(doc, ${pathOf(f)})`).join(", ");
+      const partial = index.unique
+        ? ` where ${fields
+            .map((f) => `json_type(doc, ${pathOf(f)}) in ('text','integer','real','true','false')`)
+            .join(" and ")}`
+        : "";
+      await d1
+        .prepare(
+          `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, fields)}" on ${table(name)} (${columns})${partial}`,
+        )
+        .run()
+        .catch(onError);
+    }
+  }
+};
+
+/**
+ * Create tables and indexes and return the handle. D1 needs no connection: the binding is it.
+ * @param _url Unused on D1; kept so every adapter has the same signature.
+ * @param collections Collections to create.
+ * @param onError Index build failures.
+ * @param d1 The DB binding; the Worker's by default.
+ */
+export const connectDb = async (
+  _url: string,
+  collections: Collection<Doc>[],
+  onError: (error: unknown) => void,
+  d1: D1Like = d1Binding(),
+): Promise<Db> => {
+  await ensureSchema(d1, collections, onError);
+  return d1Db(d1);
+};
+
+/**
+ * better-auth's database: the D1 binding itself. better-auth wraps it in its D1 Kysely dialect.
+ * @param _url Unused on D1.
+ * @param d1 The DB binding; the Worker's by default.
+ */
+export const authDatabase = (
+  _url: string,
+  d1: D1Like = d1Binding(),
+): BetterAuthOptions["database"] => d1 as unknown as BetterAuthOptions["database"];
+
+/**
+ * Create or extend better-auth's tables. A first failure (two instances racing) is reported at
+ * warn and run once more; a second failure is thrown.
+ * @param options The auth instance's options (`auth.options`).
+ * @param deps Overrides for tests.
+ */
+export const migrateAuth = async (
+  options: BetterAuthOptions,
+  {
+    migrate = async () => (await getMigrations(options)).runMigrations(),
+    report = reportError,
+  }: MigrateAuthDeps = {},
+): Promise<void> => {
+  try {
+    await migrate();
+  } catch (error) {
+    report("warn", error, { kind: "authMigration" });
+    await migrate();
+  }
+};
