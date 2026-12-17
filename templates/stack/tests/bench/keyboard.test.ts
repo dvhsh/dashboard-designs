@@ -1,7 +1,7 @@
 /**
  * @file keyboard.test.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Keyboard walk findings: skip link first, traps, unreached stops, focus indicators, obscured focus.
  * @whererun [SERVER]
  */
@@ -29,13 +29,15 @@ describe("walkFindings", () => {
   });
 
   test("three stops on one element in a row is a trap", () => {
-    expect(walkFindings([skip, stop("a"), stop("a"), stop("a")], ["a"], { forced: false })).toContain(
-      "trap: a",
-    );
+    expect(
+      walkFindings([skip, stop("a"), stop("a"), stop("a")], ["a"], { forced: false }),
+    ).toContain("trap: a");
   });
 
   test("an expected element never reached is reported", () => {
-    expect(walkFindings([skip, stop("a")], ["a", "b"], { forced: false })).toContain("unreached: b");
+    expect(walkFindings([skip, stop("a")], ["a", "b"], { forced: false })).toContain(
+      "unreached: b",
+    );
   });
 
   test("a shadow-only indicator passes normally and fails in forced colors", () => {
@@ -50,9 +52,11 @@ describe("walkFindings", () => {
   });
 
   test("focus is obscured only when all five points are covered", () => {
-    expect(walkFindings([skip, stop("a", { coveredPoints: 4 })], ["a"], { forced: false })).toEqual([]);
-    expect(walkFindings([skip, stop("a", { coveredPoints: 5 })], ["a"], { forced: false })).toContain(
-      "obscured: a",
+    expect(walkFindings([skip, stop("a", { coveredPoints: 4 })], ["a"], { forced: false })).toEqual(
+      [],
     );
+    expect(
+      walkFindings([skip, stop("a", { coveredPoints: 5 })], ["a"], { forced: false }),
+    ).toContain("obscured: a");
   });
 });

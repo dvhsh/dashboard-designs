@@ -1,7 +1,7 @@
 /**
  * @file tap.test.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description Desktop target size (WCAG 2.5.8): 24 px, or 24 px circles that do not overlap.
  * @whererun [SERVER]
  */
@@ -28,6 +28,8 @@ describe("spacingFindings", () => {
     expect(spacingFindings([r("a", 0, true), r("b", 20, true)])).toEqual([]);
   });
   test("a 24 px target never fails", () => {
-    expect(spacingFindings([{ label: "a", x: 0, y: 0, w: 24, h: 24, inline: false }, r("b", 20)])).toEqual([]);
+    expect(
+      spacingFindings([{ label: "a", x: 0, y: 0, w: 24, h: 24, inline: false }, r("b", 20)]),
+    ).toEqual([]);
   });
 });

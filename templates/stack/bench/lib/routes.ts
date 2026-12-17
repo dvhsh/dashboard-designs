@@ -1,11 +1,12 @@
 /**
  * @file routes.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
  * @description The routes every bench visits: the app's pages from NAV, so a new page is benched as soon as it is in the menu.
  * @whererun [SERVER]
  */
 
+import { existsSync } from "node:fs";
 import { NAV } from "@/constants/nav";
 
 /**
@@ -24,3 +25,15 @@ export const benchRoutes = (): string[] =>
   [...new Set<string>([...NAV.map((item) => item.href), ...BENCH_EXTRA])]
     .filter((href) => !(href in BENCH_SKIP))
     .sort();
+
+/** Signed-out pages in the data tier, checked only when the app has them. */
+const AUTH_PAGES = ["/sign-in", "/register"];
+
+/**
+ * Pages the bench visits with no session cookie: the accessibility statement, plus sign-in and
+ * register when the app has accounts.
+ */
+export const PUBLIC_ROUTES: string[] = [
+  ...AUTH_PAGES.filter((route) => existsSync(`src/app/(auth)${route}/page.tsx`)),
+  "/accessibility",
+];

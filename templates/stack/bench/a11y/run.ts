@@ -1,19 +1,24 @@
 /**
  * @file run.ts
- * @author {{owner}} (@{{github}})
- * @created {{created}}
- * @description Accessibility audit: axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules on every route at phone and desktop, with and without reduced motion, plus one h1 and no skipped heading levels. Any finding fails. Usage: bun run bench:a11y [--build].
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-17
+ * @description Accessibility audit on every route at phone and desktop, with and without reduced motion: axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules and the heading outline. On desktop also the keyboard walk (normal and forced colors), text resize, text spacing and target size; at 320 px, reflow. Public pages run again signed out. Any finding fails. Usage: bun run bench:a11y [--build].
  * @whererun [SERVER]
  */
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { chromium, type Page } from "playwright";
+import { type Browser, chromium, type Page } from "playwright";
 import { BENCH_SIZES } from "@/constants/mobile";
-import { prepareContext, startApp } from "../lib/app";
+import { BLOCKED_ROUTE, prepareContext, startApp } from "../lib/app";
 import { headingFindings } from "../lib/headings";
-import { benchRoutes } from "../lib/routes";
+import { walkFindings } from "../lib/keyboard";
+import { clipFindings, REFLOW_VIEWPORT, reflowFinding } from "../lib/layout";
+import { benchRoutes, PUBLIC_ROUTES } from "../lib/routes";
 import { say } from "../lib/say";
+import { spacingFindings } from "../lib/tap";
+import type { A11yCheck } from "./checks";
+import { clip, reflow, resizeText, spaceText, targets, walk } from "./probes";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -43,35 +48,113 @@ const headingLevels = (page: Page): Promise<number[]> =>
       .map((h) => Number(h.getAttribute("aria-level") ?? h.tagName[1] ?? 2)),
   );
 
+type Options = {
+  width: number;
+  height: number;
+  touch?: boolean;
+  reducedMotion?: "no-preference" | "reduce";
+  forcedColors?: "active" | "none";
+};
+
+const tag = (check: A11yCheck, findings: string[]) => findings.map((f) => `${check}: ${f}`);
+
+/**
+ * Opens a route in a fresh context, runs `probe`, and closes the context.
+ * @param signedIn Add the bench session cookie (public pages run without it).
+ */
+const visit = async (
+  browser: Browser,
+  url: string,
+  route: string,
+  signedIn: boolean,
+  o: Options,
+  probe: (page: Page) => Promise<string[]>,
+): Promise<string[]> => {
+  const context = await browser.newContext({
+    viewport: { width: o.width, height: o.height },
+    isMobile: o.touch ?? false,
+    hasTouch: o.touch ?? false,
+    reducedMotion: o.reducedMotion ?? "no-preference",
+    forcedColors: o.forcedColors ?? "none",
+  });
+  if (signedIn) await prepareContext(context, url);
+  else await context.route(BLOCKED_ROUTE, (r) => r.abort());
+  const page = await context.newPage();
+  try {
+    await page.goto(`${url}${route}`, { waitUntil: "networkidle" });
+    return await probe(page);
+  } finally {
+    await context.close();
+  }
+};
+
+const scan = async (page: Page) => [
+  ...tag("axe", await axeFindings(page)),
+  ...tag("headings", headingFindings(await headingLevels(page))),
+];
+
+const keyboard = (forced: boolean) => async (page: Page) => {
+  const { stops, expected } = await walk(page);
+  return tag(forced ? "forced-colors" : "keyboard", walkFindings(stops, expected, { forced }));
+};
+
+const text = (check: "text-resize" | "text-spacing") => async (page: Page) => {
+  await (check === "text-resize" ? resizeText(page) : spaceText(page));
+  return tag(check, clipFindings(await clip(page)));
+};
+
+/** Every check for one route; desktop-only checks run once, not per motion setting. */
+const checkRoute = async (browser: Browser, url: string, route: string, signedIn: boolean) => {
+  let failed = 0;
+  const report = (label: string, found: string[]) => {
+    const unique = [...new Set(found)];
+    if (unique.length) failed++;
+    say(`${unique.length ? "FAIL" : "ok  "} ${label} ${route}${signedIn ? "" : " (signed out)"}`);
+    for (const finding of unique) say(`       ${finding}`);
+  };
+  for (const size of SIZES) {
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      const o = { width: size.width, height: size.height, touch: size.touch, reducedMotion };
+      report(
+        `${size.name.padEnd(7)} ${reducedMotion === "reduce" ? "reduced " : "        "}`,
+        await visit(browser, url, route, signedIn, o, scan),
+      );
+    }
+  }
+  const desktop = SIZES.find((size) => !size.touch) ?? SIZES[0];
+  if (desktop) {
+    const d = { width: desktop.width, height: desktop.height };
+    report("keyboard        ", await visit(browser, url, route, signedIn, d, keyboard(false)));
+    report(
+      "forced-colors   ",
+      await visit(browser, url, route, signedIn, { ...d, forcedColors: "active" }, keyboard(true)),
+    );
+    report("text-resize     ", await visit(browser, url, route, signedIn, d, text("text-resize")));
+    report("text-spacing    ", await visit(browser, url, route, signedIn, d, text("text-spacing")));
+    report(
+      "target-size     ",
+      await visit(browser, url, route, signedIn, d, async (page) =>
+        tag("target-size", spacingFindings(await targets(page))),
+      ),
+    );
+  }
+  report(
+    "reflow          ",
+    await visit(browser, url, route, signedIn, REFLOW_VIEWPORT, async (page) => {
+      const finding = reflowFinding(await reflow(page));
+      return tag("reflow", finding ? [finding] : []);
+    }),
+  );
+  return failed;
+};
+
 const main = async () => {
   const app = await startApp({ build: process.argv.includes("--build") });
   const browser = await chromium.launch();
   let failed = 0;
   try {
-    for (const route of benchRoutes()) {
-      for (const size of SIZES) {
-        for (const reducedMotion of ["no-preference", "reduce"] as const) {
-          const context = await browser.newContext({
-            viewport: { width: size.width, height: size.height },
-            isMobile: size.touch,
-            hasTouch: size.touch,
-            reducedMotion,
-          });
-          await prepareContext(context, app.url);
-          const page = await context.newPage();
-          await page.goto(`${app.url}${route}`, { waitUntil: "networkidle" });
-          const found = [
-            ...(await axeFindings(page)),
-            ...headingFindings(await headingLevels(page)),
-          ];
-          await context.close();
-          if (found.length) failed++;
-          const label = `${size.name.padEnd(7)} ${reducedMotion === "reduce" ? "reduced " : "        "} ${route}`;
-          say(`${found.length ? "FAIL" : "ok  "} ${label}`);
-          for (const finding of found) say(`       ${finding}`);
-        }
-      }
-    }
+    for (const route of benchRoutes()) failed += await checkRoute(browser, app.url, route, true);
+    for (const route of PUBLIC_ROUTES) failed += await checkRoute(browser, app.url, route, false);
   } finally {
     await browser.close();
     await app.stop();
