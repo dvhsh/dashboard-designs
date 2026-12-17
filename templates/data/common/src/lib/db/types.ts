@@ -6,13 +6,18 @@
  * @whererun [SERVER]
  */
 
+import { AppError } from "@/lib/errors";
+
 /** JSON values. Documents hold JSON only: dates are ISO strings, so both adapters store them the same way. */
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 /** Every stored document has a string id (a UUIDv7 unless the caller sets one). */
 export type Doc = { id: string } & { [key: string]: Json };
 
-/** An index on top-level fields. */
+/**
+ * An index on top-level fields. Unique indexes ignore documents where the fields are missing
+ * or null. Postgres compares indexed values as text, so keep a field's type consistent.
+ */
 export type IndexDef = { fields: string[]; unique?: boolean };
 
 /** A named collection (Mongo) or table (Postgres) and its indexes. */
@@ -23,8 +28,15 @@ export type Collection<T extends Doc> = {
   readonly __doc?: T;
 };
 
-/** Equality filter on top-level fields. */
-export type Where<T extends Doc> = Partial<T>;
+/** Values a filter may compare against. */
+export type Scalar = string | number | boolean | null;
+
+/**
+ * Equality filter on top-level scalar fields. `null` matches a null or missing field;
+ * `undefined` is ignored. Filtering on array or object fields is not supported: the adapters
+ * would disagree (Mongo matches array members, Postgres does not).
+ */
+export type Where<T extends Doc> = { [K in keyof T]?: Extract<T[K], Scalar> | undefined };
 
 /** Cursor paging options. Order is by id, which is time-ordered for UUIDv7 ids. */
 export type FindManyOptions<T extends Doc> = {
@@ -81,6 +93,59 @@ export const pageSize = (limit: number | undefined): number =>
 export const assertName = (name: string): string => {
   if (!/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(name)) throw new Error(`Invalid db name: ${name}`);
   return name;
+};
+
+const isScalar = (value: unknown): value is Scalar =>
+  value === null || ["string", "number", "boolean"].includes(typeof value);
+
+const invalid = (message: string): AppError => new AppError("VALIDATION", message);
+
+/** A plain field name, and never Mongo's reserved `_id`. */
+const assertField = (key: string): string => {
+  if (key === "_id" || !/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(key))
+    throw invalid(`Invalid field name: ${key}`);
+  return key;
+};
+
+/**
+ * Validate a filter that may come from request input: plain keys, scalar values, undefined dropped.
+ * Both adapters call this, so operator injection (`{ $ne: null }`) is refused everywhere.
+ * @param where Untrusted filter.
+ * @throws AppError VALIDATION on operators, dotted paths, objects or arrays.
+ */
+export const cleanWhere = (where: Record<string, unknown> = {}): Record<string, Scalar> => {
+  const clean: Record<string, Scalar> = {};
+  for (const [key, value] of Object.entries(where)) {
+    if (value === undefined) continue;
+    assertField(key);
+    if (!isScalar(value))
+      throw invalid(`Filter on ${key} must be a string, number, boolean or null`);
+    clean[key] = value;
+  }
+  return clean;
+};
+
+/**
+ * Validate the fields of an insert or update: plain top-level keys, undefined and `id` dropped.
+ * @param fields Untrusted fields.
+ * @throws AppError VALIDATION on a bad key or `_id`.
+ */
+export const cleanFields = (fields: Record<string, unknown>): Record<string, Json> => {
+  const clean: Record<string, Json> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || key === "id") continue;
+    clean[assertField(key)] = value as Json;
+  }
+  return clean;
+};
+
+/**
+ * An id must be a non-empty string; anything else (say `{ $gt: "" }` from a JSON body) is refused.
+ * @param id Untrusted id.
+ */
+export const assertId = (id: unknown): string => {
+  if (typeof id !== "string" || id.length === 0) throw invalid("Invalid id");
+  return id;
 };
 
 /**

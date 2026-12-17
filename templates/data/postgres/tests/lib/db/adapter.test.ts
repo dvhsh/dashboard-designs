@@ -8,8 +8,8 @@
 
 import type { Pool } from "pg";
 import { describe, expect, test, vi } from "vitest";
-import { isRetryable, poolClient } from "@/lib/db/adapter";
-import type { Collection, Doc } from "@/lib/db/types";
+import { ensureSchema, isRetryable, poolClient } from "@/lib/db/adapter";
+import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
 import { dbContract, things } from "../../_helpers/db-contract";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -23,10 +23,11 @@ describe("postgres adapter", () => {
     expect(isRetryable(null)).toBe(false);
   });
 
-  const fakePool = (fail = false) => {
+  const fakePool = (fail = false, rollbackFails = false) => {
     const conn = {
       query: vi.fn(async (text: string) => {
         if (fail && text === "insert") throw new Error("boom");
+        if (rollbackFails && text === "rollback") throw new Error("connection lost");
         return { rows: [{ text }] };
       }),
       release: vi.fn(),
@@ -58,5 +59,53 @@ describe("postgres adapter", () => {
     expect((await client.query("select 1")).rows).toEqual([1]);
     await client.close();
     expect(pool.end).toHaveBeenCalled();
+  });
+
+  test("a failed rollback keeps the original error and discards the connection", async () => {
+    const { conn, client } = fakePool(true, true);
+    await expect(client.transaction((tx) => tx.query("insert"))).rejects.toThrow("boom");
+    expect(conn.release).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  test("a caught CONFLICT does not abort the transaction (savepoints)", async () => {
+    const db = await openTestDb([things as unknown as Collection<Doc>]);
+    await db.transaction(async (tx) => {
+      const repo = tx.repo(things);
+      await repo.insert({ id: "c1", name: "dup", org: "o", tags: [] });
+      await expect(repo.insert({ name: "dup", org: "o", tags: [] })).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+      await repo.insert({ id: "c2", name: "after", org: "o", tags: [] });
+    });
+    expect((await db.repo(things).findMany()).items.map((t) => t.id)).toEqual(["c1", "c2"]);
+  });
+
+  test("index names never collide across collections", async () => {
+    const ab = defineCollection<{ id: string; c: string }>("a_b", [
+      { fields: ["c"], unique: true },
+    ]);
+    const a = defineCollection<{ id: string; b: string; c: string }>("a", [
+      { fields: ["b", "c"], unique: true },
+    ]);
+    const db = await openTestDb([ab, a] as unknown as Collection<Doc>[]);
+    await db.repo(a).insert({ b: "x", c: "y" });
+    await expect(db.repo(a).insert({ b: "x", c: "y" })).rejects.toMatchObject({ code: "CONFLICT" });
+    await db.repo(ab).insert({ c: "z" });
+    await expect(db.repo(ab).insert({ c: "z" })).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  test("two instances creating the schema at once both succeed", async () => {
+    const fresh = defineCollection("race_table", [
+      { fields: ["k"], unique: true },
+    ]) as unknown as Collection<Doc>;
+    const { pgliteClient } = await import("../../_helpers/test-db");
+    const { PGlite } = await import("@electric-sql/pglite");
+    const client = pgliteClient(new PGlite());
+    const onError = vi.fn();
+    await Promise.all([
+      ensureSchema(client, [fresh], onError),
+      ensureSchema(client, [fresh], onError),
+    ]);
+    expect(onError).not.toHaveBeenCalled();
   });
 });

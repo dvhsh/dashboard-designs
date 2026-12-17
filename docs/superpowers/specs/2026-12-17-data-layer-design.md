@@ -17,4 +17,12 @@ Tier 2b is split: 2b-1 is the data layer (#28 client, #29 transaction retry, #30
 
 - **Postgres is a jsonb document store, not Drizzle.** One `(id text primary key, doc jsonb)` table per collection, a GIN `jsonb_path_ops` index for `@>` filters, expression indexes for declared indexes. Both adapters then behave identically and swapping databases is one file, which is what "generic and abstract" asked for. `drizzle-orm` is dropped from the approved list. Cost if wrong: relational queries (joins, aggregates) need raw SQL in the adapter, or Drizzle comes back as an opt-in later.
 - Tests run on PGlite and `mongodb-memory-server` (replica set, for transactions) through one shared contract, so both adapters are held to the same behaviour.
-- Verified on two generated apps (Postgres and MongoDB): lint, typecheck, 112 / 109 tests, coverage floor, build.
+- Review fixes (one pass, contract tests first):
+  - `where`, ids and fields go through `cleanWhere` / `cleanFields` / `assertId` in both adapters: plain top-level keys, scalar filter values, no `_id`, `$` or dots. Mongo compares with `$eq`. Closes operator injection from request bodies.
+  - `null` in `where` means null or missing on both; `undefined` is dropped from filters and patches; an empty patch is a read.
+  - Unique indexes ignore missing and null fields on both (Mongo `partialFilterExpression` with `$type`).
+  - Postgres: ids `collate "C"` (byte order, as Mongo); index names carry a hash (no cross-collection clash, under 63 bytes); schema set-up runs in one transaction under an advisory lock with a savepoint per index; writes inside a transaction get a savepoint, so a caught CONFLICT does not poison it; a failed rollback discards the pooled connection and keeps the original error; the pool is closed if set-up fails.
+  - MongoDB: transactions use the same bounded `withRetry` instead of the driver's 120-second `withTransaction` loop, because a write error aborts a MongoDB transaction; the client is closed if connect fails.
+  - Contract: a CONFLICT inside a transaction rolls the whole transaction back. Only Postgres lets a caller catch it and continue.
+- Index builds stay awaited at start-up, so unique constraints hold from the first request. Cost: a first boot against a large existing collection waits for the build.
+- Verified on two generated apps (Postgres and MongoDB): lint, typecheck, 125 / 119 tests, coverage floor, build.
