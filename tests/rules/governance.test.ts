@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 import {
   checkNoDashes,
   checkReachability,
+  routeOf,
 } from "../../templates/stack/tests/architecture/rules/governance";
 import { project } from "../_helpers/project";
 
@@ -101,6 +102,49 @@ describe("reachability with a target nav", () => {
         'export const TARGET_NAV: NavItem[] = [{ href: "/admin/metrics", label: "Metrics" }];',
       "src/app/(dashboard)/overview/page.tsx": page,
       "src/app/admin/metrics/page.tsx": page,
+    });
+    expect(checkReachability(root)).toEqual([]);
+  });
+});
+
+describe("review fixes", () => {
+  test("a dash in a regex literal or code passes", () => {
+    const root = project({
+      "src/app/a/page.tsx":
+        'const t = s.replace(/[\u2013\u2014]/g, ",");\nconst P = () => <p>{t}</p>;',
+    });
+    expect(checkNoDashes(root)).toEqual([]);
+  });
+
+  test("a commented-out parent link fails", () => {
+    const root = project({
+      "src/constants/nav.ts": NAV_FILE(`
+  "/overview/export": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx" },`),
+      "src/app/(dashboard)/overview/page.tsx":
+        'const P = () => null;\n// <a href="/overview/export">x</a>',
+      "src/app/(dashboard)/overview/export/page.tsx": page,
+    });
+    expect(messages(checkReachability(root))).toEqual([
+      expect.stringMatching(/no link/),
+    ]);
+  });
+
+  test("intercepting segments stay in the route", () => {
+    expect(routeOf("src/app/feed/(..)photo/[id]/page.tsx")).toBe(
+      "/feed/(..)photo/[id]",
+    );
+    expect(routeOf("src/app/(dashboard)/records/[id]/page.tsx")).toBe(
+      "/records/[id]",
+    );
+  });
+
+  test("a one-line PARENT_LINKED is read", () => {
+    const root = project({
+      "src/constants/nav.ts":
+        'export const NAV = [{ href: "/overview", label: "O" }];\nexport const PARENT_LINKED = { "/overview/export": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx" } };',
+      "src/app/(dashboard)/overview/page.tsx":
+        'const P = () => <a href="/overview/export">x</a>;',
+      "src/app/(dashboard)/overview/export/page.tsx": page,
     });
     expect(checkReachability(root)).toEqual([]);
   });

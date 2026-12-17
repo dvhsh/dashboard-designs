@@ -15,6 +15,9 @@ import { read, sourceFiles, stripComments, type Violation } from "./files";
 /** A lone dash used as an empty-cell placeholder, as a string or as JSX text. */
 const PLACEHOLDER = /(["'`])[–—]\1|>\s*[–—]\s*</g;
 
+/** A string or template literal, one line or many. */
+const STRING = /(["'`])(?:\\.|(?!\1)[^\\])*\1/g;
+
 /**
  * Em or en dash in a string literal or JSX text under src/app and src/components (comments
  * stripped). A lone dash placeholder passes.
@@ -27,13 +30,18 @@ export const checkNoDashes = (root: string): Violation[] =>
   ].flatMap((file) => {
     const text = stripComments(read(root, file));
     const masked = text.replace(PLACEHOLDER, (m) => " ".repeat(m.length));
-    return [...masked.matchAll(/[–—]/g)].map((m) =>
-      violation(
-        "no-dashes",
-        file,
-        `${file}:${text.slice(0, m.index).split("\n").length} uses a dash as punctuation: use a comma, colon or parentheses`,
-      ),
-    );
+    // Code alone: JSX text and string literals blanked, same length. A dash left there is in a
+    // regex or code, not copy.
+    const codeOnly = stripComments(masked, true).replace(STRING, (m) => " ".repeat(m.length));
+    return [...masked.matchAll(/[–—]/g)]
+      .filter((m) => !/[–—]/.test(codeOnly[m.index] ?? ""))
+      .map((m) =>
+        violation(
+          "no-dashes",
+          file,
+          `${file}:${text.slice(0, m.index).split("\n").length} uses a dash as punctuation: use a comma, colon or parentheses`,
+        ),
+      );
   });
 
 const NAV = "src/constants/nav.ts";
@@ -48,14 +56,23 @@ export const routeOf = (file: string): string =>
     .replace(/^src\/app\/?/, "")
     .replace(/\/?page\.tsx$/, "")
     .split("/")
-    .filter((s) => s && !/^\(.*\)$/.test(s) && !s.startsWith("@"))
+    .filter((s) => s && !/^\([^.].*\)$/.test(s) && !s.startsWith("@"))
     .join("/")}`;
 
 type ParentEntry = { route: string; file?: string; link?: string };
 
 /** `PARENT_LINKED` entries read from nav.ts source: route, file and optional double-quoted link. */
 const parentEntries = (source: string): ParentEntry[] => {
-  const block = /PARENT_LINKED\b[^=]*=\s*\{([\s\S]*?)\n\};/.exec(source)?.[1] ?? "";
+  const start = /PARENT_LINKED\b[^=]*=\s*\{/.exec(source);
+  if (!start) return [];
+  let depth = 1;
+  let end = start.index + start[0].length;
+  while (end < source.length && depth > 0) {
+    if (source[end] === "{") depth++;
+    else if (source[end] === "}") depth--;
+    end++;
+  }
+  const block = source.slice(start.index + start[0].length, end - 1);
   return [...block.matchAll(/["']([^"']+)["']\s*:\s*\{([^}]*)\}/g)].map((m) => {
     const body = m[2] as string;
     return {
@@ -106,7 +123,9 @@ export const checkReachability = (root: string): Violation[] => {
     if (e.route.includes("[") && !e.link)
       return [bad(e.route, "is dynamic: its PARENT_LINKED entry needs a link")];
     const link = e.link ?? `href="${e.route}"`;
-    return read(root, e.file).includes(link) ? [] : [bad(e.route, `has no link in ${e.file}`)];
+    return stripComments(read(root, e.file)).includes(link)
+      ? []
+      : [bad(e.route, `has no link in ${e.file}`)];
   });
 
   return [...orphans, ...stale];

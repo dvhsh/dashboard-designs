@@ -60,3 +60,11 @@ Plugin check; the four apps; `wrangler dev` page render on e2e-d1 with Cache Com
 - **NAV source.** `src/constants/nav.ts`; `PARENT_LINKED` lives beside it.
 - **Every target.** `typedRoutes: true` in the stack `next.config.ts` and in the Cloudflare edits in `dashboard-stack` step 6b.
 - **"Renders".** `/overview` and `/records` return 200 with content under `wrangler dev` on e2e-d1, cold and on reload.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: Cache Components stay off on Workers after the re-test (interception off, ANPR's KV, D1 and Durable Object overrides, a bare root layout and Next 16.5.2 all still hang page renders; with them off the build renders), so no shared page uses `"use cache"` and the kit's caller is the SKILL.md example; `cache-scope` stayed in `rules/server.ts` and gained `secrets`; target-only pages go in a per-target `src/constants/target-nav.ts` spread into `NAV` (a target may not overwrite a stack file), and Cloudflare lists `/admin/metrics` there; the root `/` always counts as reachable; `typedRoutes` puts `Route` on `NavItem.href`, `PrefetchLink` and `pageHref`, with commented casts for palette hrefs and the sign-in redirect (the template ships no `/sign-in` page).
+
+Fixed after review, each with a test that failed first: `no-dashes` flags only dashes in strings and JSX text, so a regex or code dash passes; a `PARENT_LINKED` link inside a comment no longer counts; intercepting segments like `(..)photo` stay in the route; `PARENT_LINKED` is read by brace matching, so a one-line table works; `scopeOf` throws on a per-user read while signed out instead of sharing the public entry.
+
+No deferred minors.

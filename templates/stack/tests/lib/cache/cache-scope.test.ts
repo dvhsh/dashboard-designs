@@ -36,5 +36,6 @@ describe("cache scope", () => {
   test("a caller with no id or role never gets a shared scope", async () => {
     await expect(scopeOf({ kind: "system", id: null }, SECRET, "user")).rejects.toThrow(/no user/);
     await expect(scopeOf({ kind: "user", id: "u1" }, SECRET, "role")).rejects.toThrow(/no role/);
+    await expect(scopeOf(null, SECRET, "user")).rejects.toThrow(/signed out/);
   });
 });

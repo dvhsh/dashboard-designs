@@ -24,6 +24,6 @@ export type ParentLink = { parent: string; file: string; link?: string };
 /**
  * Pages outside NAV, keyed by route (`/records/[id]`), with the file that links to them. The
  * reachability check fails a page in neither table and an entry whose page, file or link is gone.
- * Write `link` in double quotes.
+ * Write `link` in double quotes; keep each entry a plain object literal.
  */
 export const PARENT_LINKED: Record<string, ParentLink> = {};
