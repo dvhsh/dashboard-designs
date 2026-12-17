@@ -25,7 +25,7 @@ Generated pages pass every rule and still look machine-made: a gradient with a h
 | 13 | No thin small text | Check `thin-text`: `font-thin`, `font-extralight`, `font-light` fail |
 | 14 | Urgency in words | Guidance: status colour always with a word ("Overdue", "Failed") |
 | 15 | Full screens in svh | Page frames use `svh` (stable as the URL bar moves); overlays pinned to the visible area keep `dvh`. `viewport-units` accepts both |
-| 16 | Tint shadows on colour | Shadow colour takes the neutral hue instead of black |
+| 16 | Tint shadows on colour | Shadow colour takes the neutral hue instead of black; `surface-N` reads `--shadow-tint`, set by `tint-shadow-<role>` |
 | 17 | Hang the quote marks | Base `hanging-punctuation: first` on `blockquote`; utility `hang-quote` (negative indent) for other browsers |
 
 ## Non-goals
@@ -45,3 +45,25 @@ House rules as every phase: arrow functions, headers, JSDoc, no markup tests, no
 ## Left to the builder
 
 Exact eased stops, shadow tint values, preview image layout.
+
+## Review (2026-12-17)
+
+Built as planned. David said to dive in, so there was no builder check; the calls above are Claude's.
+
+Fixed after review. Each rule fix has a test that failed first; each style fix was checked in compiled CSS or a build:
+- **Tinted shadows:** `shadow-accent/30` could not tint the `surface-N` shadows. They now draw from `--shadow-tint`, which `tint-shadow-<role>` sets, and each layer keeps its own strength. Checked in the compiled CSS.
+- **`focus-ring`:**
+  - It now needs a focus ring, outline, border or shadow: `focus:z-50` and `focus:outline-none` no longer count.
+  - It flags `outline-hidden`.
+  - It finds a replacement on the lines around a multi-line `cn()` call.
+- **`thin-text`:** it also checks stylesheets for `font-weight` 100 to 300.
+- **`preview-image`:** it also accepts `.jsx`, `.js`, `.jpeg` and `.gif`.
+- **Quote marks:** `hang-quote` applies only where `hanging-punctuation` is missing, so Safari never hangs a mark twice.
+- **Content buttons:** they may add `whitespace-normal`.
+- **`APP_URL`:** it must be set at build time. The claim that a page without `metadataBase` gets no preview is corrected: Next falls back to localhost.
+- **Preview image font:** it drops `fontWeight` and documents the built-in font.
+- **Palette inputs:** they use an inset ring, not a faint border change.
+- **In-page scroll boxes and the offline page:** they use `svh`.
+- **Skill text:** the shimmer exception and the eased stops are described correctly.
+
+No deferred minors.

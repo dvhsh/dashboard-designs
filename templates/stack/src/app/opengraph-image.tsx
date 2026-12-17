@@ -34,7 +34,7 @@ const OpengraphImage = () =>
         color: PWA_APP.textColor,
       }}
     >
-      <div style={{ fontSize: 88, fontWeight: 600, lineHeight: 1.1 }}>{PWA_APP.name}</div>
+      <div style={{ fontSize: 88, lineHeight: 1.1 }}>{PWA_APP.name}</div>
       <div style={{ fontSize: 36, lineHeight: 1.4, opacity: 0.75 }}>{PWA_APP.description}</div>
     </div>,
     size,

@@ -25,7 +25,7 @@ const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ENT
  */
 export const offlineHtml = (app: PwaApp): string => {
   const name = escapeHtml(app.name);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · ${name}</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:${escapeHtml(app.color)};color:${escapeHtml(app.textColor)};font:16px/1.5 system-ui,sans-serif;padding:16px;text-align:center}button{font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}</style></head><body><main><h1>You're offline</h1><p>${name} needs a connection for this page.</p><button type="button" onclick="location.reload()">Try again</button></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · ${name}</title><style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:${escapeHtml(app.color)};color:${escapeHtml(app.textColor)};font:16px/1.5 system-ui,sans-serif;padding:16px;text-align:center}button{font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}</style></head><body><main><h1>You're offline</h1><p>${name} needs a connection for this page.</p><button type="button" onclick="location.reload()">Try again</button></main></body></html>`;
 };
 
 /**

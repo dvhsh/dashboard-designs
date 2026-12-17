@@ -42,6 +42,13 @@ describe("thin-text rule", () => {
   });
 });
 
+describe("thin-text in CSS", () => {
+  test("a light font-weight in a stylesheet fails", () => {
+    const root = project({ "src/app/x.css": ".a { font-weight: 300; }" });
+    expect(checkThinText(root).map((v) => v.rule)).toEqual(["thin-text"]);
+  });
+});
+
 describe("preview-image rule", () => {
   test("no opengraph-image at the app root fails", () => {
     const root = project({
@@ -57,6 +64,9 @@ describe("preview-image rule", () => {
     expect(
       checkPreviewImage(project({ "src/app/opengraph-image.png": "x" })),
     ).toEqual([]);
+    expect(
+      checkPreviewImage(project({ "src/app/opengraph-image.jpeg": "x" })),
+    ).toEqual([]);
   });
 });
 
@@ -67,6 +77,27 @@ describe("focus-ring rule", () => {
         'export const A = () => <input className="border outline-none" />;',
     });
     expect(paths(checkFocusRing(root))).toEqual(["src/components/a.tsx"]);
+  });
+
+  test("a focus class that draws nothing, or outline-hidden, fails", () => {
+    const root = project({
+      "src/components/a.tsx":
+        'export const A = () => <input className="outline-none focus:z-50" />;',
+      "src/components/b.tsx":
+        'export const B = () => <input className="outline-hidden focus:outline-none" />;',
+    });
+    expect(paths(checkFocusRing(root))).toEqual([
+      "src/components/a.tsx",
+      "src/components/b.tsx",
+    ]);
+  });
+
+  test("a replacement on a nearby line of the same call passes", () => {
+    const root = project({
+      "src/components/a.tsx":
+        'export const A = () => (\n  <input\n    className={cn(\n      "outline-none",\n      "focus-visible:ring-2",\n    )}\n  />\n);',
+    });
+    expect(checkFocusRing(root)).toEqual([]);
   });
 
   test("outline-none with a focus-visible replacement passes", () => {
