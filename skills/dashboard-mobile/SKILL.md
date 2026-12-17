@@ -50,7 +50,7 @@ Pages in `src/app/(dashboard)/` sit in `AppShell`. Each page renders its own `<m
 ## 4. Touch rules
 
 - **44 px targets.** On a coarse pointer `theme.css` gives buttons, inputs, selects and links outside running text a 44 px minimum (`--spacing-6`), and checkboxes and radios 24 px (WCAG 2.5.8). A minimum height needs a box: a link outside text gets `inline-flex` or `block`, or it stays small and the bench fails it. Do not undo the rule with `min-h-*`; pad the control instead.
-- **`svh` or `dvh`, never `vh`.** `100vh`, `h-screen`, `min-h-screen` and `max-h-screen` fail `viewport-units`: on phones they are taller than the visible area when the browser bar shows. Page frames use `svh` (`min-h-svh`), which stays put as the bar moves. Sheets, drawers and lists pinned to the visible area use `dvh` (`h-dvh`, `max-h-dvh`). See `dashboard-polish` item 15.
+- **`svh` or `dvh`, never `vh`.** `100vh`, `h-screen`, `min-h-screen` and `max-h-screen` fail `viewport-units`: on phones they are taller than the visible area when the browser bar shows. Page frames use `svh` (`min-h-svh`), which stays put as the bar moves. Scroll boxes inside a page use `svh` too (`max-h-svh`). Sheets, drawers and the palette list, pinned to the visible area, use `dvh` (`h-dvh`, `max-h-dvh`). See `dashboard-polish` item 15.
 - **No hover-only controls.** `opacity-0 group-hover:opacity-100` fails `hover-only` unless the same line reveals on focus (`group-focus-within:opacity-100` or `focus-visible:opacity-100`). On touch, show the control always.
 - **No sideways scroll.** Wide content scrolls inside its own box (`overflow-x-auto`), and tables stack on phones (`DataTable`).
 

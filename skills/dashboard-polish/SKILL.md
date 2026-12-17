@@ -13,19 +13,19 @@ The last pass over a page, after it works and passes every other rule. Seventeen
 | 2 | Meta tags and a preview image | `src/app/opengraph-image.tsx`, `metadata` on every page | Title and description name the page; `preview-image` |
 | 3 | 24 fps or more | Motion tokens animate transform and opacity | No animated `width`, `height`, `top`, `box-shadow` or `filter` |
 | 4 | All shades the same hue | Neutrals use the accent hue (265) | A new grey takes hue 265 too |
-| 5 | Buttons on one line | `button` and `[role="button"]` don't wrap | Labels short enough for 393 px |
+| 5 | Buttons on one line | `button` and `[role="button"]` don't wrap | Labels short enough for 393 px; content buttons add `whitespace-normal` |
 | 6 | Eased gradients | `spotlight` and `shimmer` | Any new gradient has eased stops |
 | 7 | Slashed zeros in code | `code`, `kbd`, `pre`, `samp`, `.font-mono` | IDs and keys sit in one of those |
 | 8 | Fade overlaps as a group | | Fade the wrapper, not each overlapping child |
 | 9 | Highlights stick out | `::selection`, `mark` on the accent | Search matches use `<mark>` |
 | 10 | Use the design system | `dashboard-design` rules | Nothing to add |
-| 11 | Keep the focus ring | Inputs replace their outline with a border | `focus-ring` |
+| 11 | Keep the focus ring | Palette inputs replace their outline with an inset ring | `focus-ring` |
 | 12 | Nothing scrolls sideways | `bench:mobile` | Run it |
 | 13 | No thin small text | | `thin-text` |
 | 14 | Urgency in words | | Every status colour has a word beside it |
-| 15 | Full screens in `svh` | `AppShell` uses `min-h-svh` | Page frames `svh`, overlays `dvh` |
-| 16 | Tint shadows on colour | Shadows use the neutral hue | Add `shadow-accent/30` on an accent surface |
-| 17 | Hang the quote marks | `blockquote` hangs (Safari) | `hang-quote` on a quote that opens with a mark |
+| 15 | Full screens in `svh` | `AppShell`, scroll boxes and the offline page use `svh` | Page frames and in-page scroll boxes `svh`, overlays `dvh` |
+| 16 | Tint shadows on colour | Shadows use the neutral hue | Add `tint-shadow-accent` on an accent surface |
+| 17 | Hang the quote marks | `blockquote` hangs (Safari) | `hang-quote` on a quote that opens with a mark (a no-op where Safari already hangs it) |
 
 ## 1. Alignment lines
 
@@ -34,14 +34,14 @@ Every distinct left edge is a line the eye has to track. Put labels, values and 
 ## 2. Meta tags and the preview image
 
 - Every page already exports `metadata` with a unique `title` (`metadata`). Add a `description` to any page you'd share.
-- `src/app/opengraph-image.tsx` draws the preview for every route from `PWA_APP` (name, description, page colours). Next adds `og:image` and `twitter:image`. It is generated at build time, on Node and on Workers.
-- The root layout sets `metadataBase: new URL(env.APP_URL)`, so the image URL is absolute. Without it, a shared link has no preview.
+- `src/app/opengraph-image.tsx` draws the preview for every route from `PWA_APP` (name, description, page colours). Next adds `og:image` and `twitter:image`. It is generated at build time, on Node and on Workers. It uses the image renderer's built-in font, not Inter; to match the app, read a font file from the repo and pass it in `fonts`.
+- The root layout sets `metadataBase: new URL(env.APP_URL)`, so the image URL is absolute. Without it, Next falls back to `localhost` off Vercel and the preview breaks. The value is read at build time: set `APP_URL` in the build, not only at runtime (a Coolify build variable; the Workers build step's env). A build that skips env validation bakes in `http://localhost:3000`.
 - A page with its own image: put an `opengraph-image.tsx` in its folder.
-- `preview-image` fails when there is no `src/app/opengraph-image.{tsx,ts,png,jpg}`.
+- `preview-image` fails when there is no `src/app/opengraph-image` (`.tsx`, `.ts`, `.jsx`, `.js`, `.png`, `.jpg`, `.jpeg` or `.gif`). An app whose root layout lives in a route group still keeps the image at `src/app/`.
 
 ## 3. 24 fps or more
 
-Animate only `transform` and `opacity`, and only through the motion components and tokens (`dashboard-motion`). Layout properties, `box-shadow` and `filter` make the browser repaint every frame, and a phone drops below 24 fps. To grow a shadow on hover, fade in a second shadow layer with opacity. Check in the Performance panel with 4× CPU throttling: no long frames during the animation.
+Animate only `transform` and `opacity`, and only through the motion components and tokens (`dashboard-motion`). Layout properties, `box-shadow` and `filter` make the browser repaint every frame, and a phone drops below 24 fps. To grow a shadow on hover, fade in a second shadow layer with opacity. Check in the Performance panel with 4× CPU throttling: no long frames during the animation. The one exception is the skeleton `shimmer`, which moves `background-position` on a small, short-lived box.
 
 ## 4. One hue for every shade
 
@@ -49,11 +49,11 @@ Greys with a different hue from the accent read as dirty. Every neutral in `them
 
 ## 5. Buttons on one line
 
-A wrapped button label looks broken and makes a row of buttons uneven. `theme.css` sets `white-space: nowrap` on buttons at zero specificity. Fix a long label by shortening it ("Delete" not "Delete this record permanently"), not by adding `whitespace-normal`. Check at 393 px: a label that no longer fits shows up as sideways scroll in `bench:mobile`.
+A wrapped button label looks broken and makes a row of buttons uneven. `theme.css` sets `white-space: nowrap` on buttons at zero specificity. Fix a long label by shortening it ("Delete" not "Delete this record permanently"). A button that holds content rather than a label (a clickable row, a card, a menu item with a description, a trigger showing a value) adds `whitespace-normal` so it wraps inside its box. Check at 393 px: a label that no longer fits shows up as sideways scroll in `bench:mobile`.
 
 ## 6. Eased gradients
 
-A linear gradient with two stops shows a hard edge where it starts and stops (banding). Add stops along an ease curve: about 0%, 19%, 34%, 54%, 75% and 100%, with the opacity falling off fast at first and then slowly. The `spotlight` and `shimmer` utilities do this. Copy their shape for a new gradient, as a utility in `theme.css`.
+A linear gradient with two stops shows a hard edge where it starts and stops (banding). Add stops along an ease curve: about 0%, 19%, 34%, 54%, 75% and 100%, with the opacity falling off fast at first and then slowly. `spotlight` uses exactly those stops; `shimmer` mirrors the same fall-off on both sides of its bright band. Copy `spotlight` for a new gradient, as a utility in `theme.css`.
 
 ## 7. Slashed zeros
 
@@ -73,7 +73,7 @@ Every value comes from `theme.css`. `dashboard-design` already fails raw colours
 
 ## 11. Keep the focus ring
 
-Every focusable control shows where focus is. `outline-none` alone fails `focus-ring`. Put a replacement on the same line: `outline-none focus-visible:border-accent` for an input with a border, or `focus-visible:ring-2` otherwise. Check by tabbing through the page; every stop must show.
+Every focusable control shows where focus is. `outline-none` alone fails `focus-ring`. Put a replacement in the same class list: `focus-visible:ring-2` (with `focus-visible:ring-inset` inside a box), a `focus-visible:outline-*`, a border or a shadow. A border colour change on a 1 px border is too faint to count; prefer the ring. `outline-hidden` counts as removing it too. Check by tabbing through the page; every stop must show.
 
 ## 12. Nothing scrolls sideways
 
@@ -81,7 +81,7 @@ Every focusable control shows where focus is. `outline-none` alone fails `focus-
 
 ## 13. No thin small text
 
-Weights under 400 turn small text into hairlines on ordinary screens and in dark mode. `font-thin`, `font-extralight` and `font-light` fail `thin-text` anywhere in `src/`. Make text quieter with `text-muted-fg`, not a lighter weight. The smallest size is `text-xs` (12 px), at `font-normal` or heavier.
+Weights under 400 turn small text into hairlines on ordinary screens and in dark mode. `font-thin`, `font-extralight` and `font-light` in any string in `src/`, and `font-weight` 100 to 300 in a stylesheet, fail `thin-text`. Make text quieter with `text-muted-fg`, not a lighter weight. The smallest size is `text-xs` (12 px), at `font-normal` or heavier.
 
 ## 14. Urgency in words
 
@@ -91,16 +91,16 @@ Red is not a message: some people can't see it, and screen readers don't read it
 
 On a phone the browser bar shows and hides as you scroll. `vh` and `h-screen` are taller than the screen while it shows (fails `viewport-units`).
 
-- **`svh`** is the height with the bar shown. It never changes, so nothing jumps. Use it for page frames and full-height layouts: `AppShell` is `min-h-svh`.
+- **`svh`** is the height with the bar shown. It never changes, so nothing jumps. Use it for page frames, full-height layouts and scroll boxes inside a page: `AppShell` is `min-h-svh`, `DataTable` and `WindowedList` default to `max-h-svh`.
 - **`dvh`** follows the bar as it moves. Use it for things pinned to the visible area that must reach its edge, like sheets, drawers and the palette list (`h-dvh`, `max-h-dvh`).
 
 ## 16. Tint shadows on colour
 
-A grey shadow under a blue surface looks dirty. The elevation shadows use the neutral hue, never pure black. On an accent or status surface, add the surface's role as the shadow colour: `surface-2 bg-accent shadow-accent/30`.
+A grey shadow under a blue surface looks dirty. The elevation shadows use the neutral hue, never pure black. The `surface-N` utilities draw their shadow from `--shadow-tint`; on an accent or status surface add `tint-shadow-<role>`: `surface-2 bg-accent tint-shadow-accent`. The layers keep their own strength (4% to 16%), so the shadow gets no heavier.
 
 ## 17. Hang the quote marks
 
-A quote that opens with a mark looks indented by one character. The letters, not the mark, should line up with the text above. `blockquote` hangs its mark in Safari (`hanging-punctuation`). Other browsers need `hang-quote` on the paragraph that starts with the mark; it pulls the text in by one quote mark's width.
+A quote that opens with a mark looks indented by one character. The letters, not the mark, should line up with the text above. `blockquote` hangs its mark in Safari (`hanging-punctuation`). Other browsers need `hang-quote` on the paragraph that starts with the mark; it pulls the first line out by one quote mark's width (0.42em, measured for Inter: re-measure if you change the font). It does nothing where the browser hangs the mark itself, so Safari never hangs it twice.
 
 ## Check a page
 

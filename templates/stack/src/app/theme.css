@@ -79,9 +79,9 @@
   --radius-xl: var(--radius-4);
   --radius-2xl: var(--radius-5);
 
-  /* Elevation shadows: ambient, contact, edge highlight. Level 0 has none. Shadows take the
-     neutral hue, never pure black; on a coloured surface add `shadow-accent/30` (or the
-     surface's role) to tint them with it. */
+  /* Elevation shadows: ambient, contact, edge highlight. Level 0 has none. These tokens use the
+     neutral hue, never pure black. The surface-N utilities below draw the same layers from
+     --shadow-tint, so `tint-shadow-accent` on a coloured surface tints its shadow. */
   --shadow-1:
     0 4px 12px oklch(0.25 0.03 265 / 0.04), 0 1px 2px oklch(0.25 0.03 265 / 0.08),
     inset 0 1px 0 var(--highlight);
@@ -175,6 +175,8 @@
 }
 
 :root {
+  /* Shadow colour for surface-N; `tint-shadow-<role>` swaps it for a role. */
+  --shadow-tint: oklch(0.25 0.03 265);
   --highlight: light-dark(oklch(1 0 0 / 0.6), oklch(1 0 0 / 0.06));
   /* Defaults for `concentric` outside a surface. */
   --radius-outer: var(--radius-2);
@@ -219,11 +221,12 @@
     color: inherit;
     border-radius: var(--radius-1);
   }
-  /* Quotes hang outside the text edge (Safari); `hang-quote` does it everywhere. */
+  /* Quotes hang outside the text edge in Safari; `hang-quote` covers the other browsers. */
   :where(blockquote) {
     hanging-punctuation: first;
   }
-  /* A button label stays on one line; shorten it rather than wrap. A class overrides this. */
+  /* A button label stays on one line; shorten it rather than wrap. A button that holds content
+     (a row, a card, a label and a value) adds `whitespace-normal`. */
   :where(button, [role="button"]) {
     white-space: nowrap;
   }
@@ -255,15 +258,24 @@
 }
 @utility surface-1 {
   background-color: var(--color-surface-1);
-  box-shadow: var(--shadow-1);
+  box-shadow:
+    0 4px 12px color-mix(in oklch, var(--shadow-tint) 4%, transparent),
+    0 1px 2px color-mix(in oklch, var(--shadow-tint) 8%, transparent),
+    inset 0 1px 0 var(--highlight);
 }
 @utility surface-2 {
   background-color: var(--color-surface-2);
-  box-shadow: var(--shadow-2);
+  box-shadow:
+    0 12px 28px color-mix(in oklch, var(--shadow-tint) 8%, transparent),
+    0 2px 4px color-mix(in oklch, var(--shadow-tint) 8%, transparent),
+    inset 0 1px 0 var(--highlight);
 }
 @utility surface-3 {
   background-color: var(--color-surface-3);
-  box-shadow: var(--shadow-3);
+  box-shadow:
+    0 28px 72px color-mix(in oklch, var(--shadow-tint) 16%, transparent),
+    0 4px 8px color-mix(in oklch, var(--shadow-tint) 10%, transparent),
+    inset 0 1px 0 var(--highlight);
 }
 
 /* A padded, rounded frame. Children with `concentric` get radius = outer - padding. */
@@ -306,9 +318,17 @@
   );
 }
 
-/* Hang an opening quote mark outside the text edge, so the letters, not the mark, line up. */
+/* Tint a surface's shadow with a colour role: `tint-shadow-accent` on a `bg-accent` surface. */
+@utility tint-shadow-* {
+  --shadow-tint: --value(--color-*);
+}
+
+/* Hang an opening quote mark outside the text edge, so the letters, not the mark, line up.
+   Only where the browser lacks hanging-punctuation (Safari has it); 0.42em is Inter's “. */
 @utility hang-quote {
-  text-indent: -0.42em;
+  @supports not (hanging-punctuation: first) {
+    text-indent: -0.42em;
+  }
 }
 
 /* Token durations: duration-fast, duration-base, duration-slow. */
