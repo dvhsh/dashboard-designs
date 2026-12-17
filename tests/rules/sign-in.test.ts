@@ -16,16 +16,24 @@ const with_ = (body: string) =>
 
 describe("sign-in-methods rule", () => {
   test("one method on passes", () => {
-    expect(checkSignInMethods(with_("{ password: true, passkey: false }"))).toEqual([]);
-    expect(checkSignInMethods(with_("{ password: false, passkey: true }"))).toEqual([]);
+    expect(
+      checkSignInMethods(with_("{ password: true, passkey: false }")),
+    ).toEqual([]);
+    expect(
+      checkSignInMethods(with_("{ password: false, passkey: true }")),
+    ).toEqual([]);
   });
 
   test("every method off fails", () => {
-    const found = checkSignInMethods(with_("{\n  password: false,\n  passkey: false,\n}"));
+    const found = checkSignInMethods(
+      with_("{\n  password: false,\n  passkey: false,\n}"),
+    );
     expect(found.map((v) => v.rule)).toEqual(["sign-in-methods"]);
   });
 
   test("a missing SIGN_IN fails", () => {
-    expect(checkSignInMethods(project({ [FILE]: "export const X = 1;\n" }))).toHaveLength(1);
+    expect(
+      checkSignInMethods(project({ [FILE]: "export const X = 1;\n" })),
+    ).toHaveLength(1);
   });
 });
