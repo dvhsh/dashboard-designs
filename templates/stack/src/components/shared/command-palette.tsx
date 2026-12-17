@@ -59,7 +59,7 @@ export const CommandPalette = () => {
     else setText("");
   }, [open]);
 
-  const { data, isError } = useQuery({
+  const { data, isError, isPlaceholderData } = useQuery({
     queryKey: queryKeys.commandSearch(q),
     queryFn: ({ signal }) => fetchCommandSearch(q, signal),
     enabled: open && q.length > 0,
@@ -75,95 +75,105 @@ export const CommandPalette = () => {
     router.push(href);
   };
 
+  // Announced only for the current text's own answer, never the previous search's.
+  const status =
+    q && data && !isPlaceholderData ? `${count} ${count === 1 ? "result" : "results"}` : "";
+
   return (
-    <Command.Dialog
-      open={open}
-      onOpenChange={setOpen}
-      label="Command palette"
-      {...{ [PALETTE_ATTR]: "" }}
-      overlayClassName="fixed inset-0 bg-black/50"
-      contentClassName="surface-3 fixed top-1/4 left-1/2 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-4"
-    >
-      <Command.Input
-        value={text}
-        onValueChange={setText}
-        placeholder="Search or jump to…"
-        className="w-full border-b bg-transparent px-4 py-3 text-base outline-none"
-      />
+    <>
+      {/* Outside the dialog, so the region exists before its first update and is read out. */}
       <p aria-live="polite" className="sr-only">
-        {q && data ? `${count} ${count === 1 ? "result" : "results"}` : ""}
+        {status}
       </p>
-      {q && isError && (
-        <p role="alert" className="text-danger px-4 py-2 text-sm">
-          Search failed. Try again.
-        </p>
-      )}
-      <Command.List className="max-h-screen overflow-y-auto py-2">
-        <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No results</Command.Empty>
-        {!text && recents.length > 0 && (
-          <Command.Group heading="Recent" className={GROUP}>
-            {recents.map((r) => (
+      <Command.Dialog
+        open={open}
+        onOpenChange={setOpen}
+        label="Command palette"
+        {...{ [PALETTE_ATTR]: "" }}
+        overlayClassName="fixed inset-0 bg-black/50"
+        contentClassName="surface-3 fixed top-1/4 left-1/2 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-4"
+      >
+        <Command.Input
+          value={text}
+          onValueChange={setText}
+          placeholder="Search or jump to…"
+          className="w-full border-b bg-transparent px-4 py-3 text-base outline-none"
+        />
+        {q && isError && (
+          <p role="alert" className="text-danger px-4 py-2 text-sm">
+            Search failed. Try again.
+          </p>
+        )}
+        <Command.List className="max-h-screen overflow-y-auto py-2">
+          {/* cmdk counts only items its own filter scored; server results are already matched. */}
+          {groups.length === 0 && (
+            <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No results</Command.Empty>
+          )}
+          {!text && recents.length > 0 && (
+            <Command.Group heading="Recent" className={GROUP}>
+              {recents.map((r) => (
+                <Command.Item
+                  key={r.href}
+                  value={`recent:${r.href}`}
+                  keywords={[r.label]}
+                  onSelect={() => go(r.href, r.label)}
+                  className={ITEM}
+                >
+                  {r.label}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          <Command.Group heading="Pages" className={GROUP}>
+            {NAV.map((n) => (
               <Command.Item
-                key={r.href}
-                value={`recent:${r.href}`}
-                keywords={[r.label]}
-                onSelect={() => go(r.href, r.label)}
+                key={n.href}
+                value={`page:${n.href}`}
+                keywords={[n.label, ...(n.keywords ?? [])]}
+                onSelect={() => go(n.href, n.label)}
                 className={ITEM}
               >
-                {r.label}
+                {n.label}
               </Command.Item>
             ))}
           </Command.Group>
-        )}
-        <Command.Group heading="Pages" className={GROUP}>
-          {NAV.map((n) => (
-            <Command.Item
-              key={n.href}
-              value={`page:${n.href}`}
-              keywords={[n.label, ...(n.keywords ?? [])]}
-              onSelect={() => go(n.href, n.label)}
-              className={ITEM}
-            >
-              {n.label}
-            </Command.Item>
+          {actions.length > 0 && (
+            <Command.Group heading="Actions" className={GROUP}>
+              {actions.map((a) => (
+                <Command.Item
+                  key={a.id}
+                  value={`action:${a.id}`}
+                  keywords={[a.label]}
+                  onSelect={() => {
+                    setOpen(false);
+                    a.run();
+                  }}
+                  className={ITEM}
+                >
+                  {a.label}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {groups.map((g) => (
+            <Command.Group key={g.kind} heading={g.title} forceMount className={GROUP}>
+              {g.results.map((r) => (
+                // Matched on the server, so cmdk's own filter must not hide them.
+                <Command.Item
+                  key={r.id}
+                  value={`${g.kind}:${r.id}`}
+                  forceMount
+                  onSelect={() => go(r.href, r.label)}
+                  className={ITEM}
+                >
+                  {r.label}
+                  {r.hint && <span className="text-muted-fg text-xs">{r.hint}</span>}
+                </Command.Item>
+              ))}
+            </Command.Group>
           ))}
-        </Command.Group>
-        {actions.length > 0 && (
-          <Command.Group heading="Actions" className={GROUP}>
-            {actions.map((a) => (
-              <Command.Item
-                key={a.id}
-                value={`action:${a.id}`}
-                keywords={[a.label]}
-                onSelect={() => {
-                  setOpen(false);
-                  a.run();
-                }}
-                className={ITEM}
-              >
-                {a.label}
-              </Command.Item>
-            ))}
-          </Command.Group>
-        )}
-        {groups.map((g) => (
-          <Command.Group key={g.kind} heading={g.title} forceMount className={GROUP}>
-            {g.results.map((r) => (
-              // Matched on the server, so cmdk's own filter must not hide them.
-              <Command.Item
-                key={r.id}
-                value={`${g.kind}:${r.id}`}
-                forceMount
-                onSelect={() => go(r.href, r.label)}
-                className={ITEM}
-              >
-                {r.label}
-                {r.hint && <span className="text-muted-fg text-xs">{r.hint}</span>}
-              </Command.Item>
-            ))}
-          </Command.Group>
-        ))}
-      </Command.List>
-    </Command.Dialog>
+        </Command.List>
+      </Command.Dialog>
+    </>
   );
 };

@@ -77,4 +77,13 @@ describe("isApple", () => {
     expect(isApple({ platform: "Win32", userAgent: "Windows" })).toBe(false);
     expect(isApple(undefined)).toBe(false);
   });
+
+  describe("AltGr", () => {
+    test("a caseless key typed with AltGr (Ctrl+Alt) matches", () => {
+      expect(matchesChord(ev("?", { ctrlKey: true, altKey: true }), ["?"], false)).toBe(true);
+      expect(matchesChord(ev("k", { ctrlKey: true, altKey: true }), ["Mod", "K"], false)).toBe(
+        false,
+      );
+    });
+  });
 });

@@ -89,3 +89,11 @@ Frecency formula, cmdk filter tuning, sample action choice, exact check regexes.
 ## Verification
 
 Plugin check; the four generated apps: typecheck, lint, tests, `next build` (pg) and OpenNext build (d1). One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: `command-actions.tsx` is `command-actions-provider.tsx` (file named for its first component); `useShortcut` takes `undefined` to bind nothing, so an optional action shortcut needs no conditional hook; a `useReturnFocus` hook returns focus on close, because cmdk's Radix dialog has no trigger and would leave focus on the body; the palette marker sits on the cmdk root inside the dialog, and the modal check looks inside each modal for it; the `?` sheet is a filterable cmdk dialog (no dialog primitive in `ui/`, and jsdom has no `showModal`); Option-chords on a Mac match through `e.code`.
+
+Fixed after review, each with a test that failed first: a shortcut shared by two registrations of one id now fires once, for the winner; a slow provider times out after `PROVIDER_TIMEOUT_MS` (3 s) instead of stalling every group; "No results" no longer shows over server results; the result count is never the previous search's, and its live region exists before the palette opens; plain keys fire from checkboxes, radios and buttons; AltGr-typed `?` matches; `nav-routes` handles optional and required catch-alls and parallel slots; `keydown-listeners` also catches `globalThis`, `document.body` and `onkeydown =`; a test pins cmdk forwarding the palette marker; SKILL.md states the Option-chord trade-off.
+
+No deferred minors.

@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { PALETTE_RESULTS_PER_KIND } from "@/constants/commands";
+import { PALETTE_RESULTS_PER_KIND, PROVIDER_TIMEOUT_MS } from "@/constants/commands";
 import { searchSample } from "@/lib/sample/search-data";
 
 /** One record the palette can open. */
@@ -35,17 +35,34 @@ export const searchProviders: SearchProvider[] = [
 ];
 
 /**
- * Asks every provider in parallel. A failing provider drops out; the rest still answer.
+ * One provider's answer, or a rejection once its signal aborts, even if it ignores the signal.
+ * @param provider The provider.
+ * @param q Search text.
+ * @param signal Aborts on the request's cancellation or the provider's timeout.
+ */
+const ask = (provider: SearchProvider, q: string, signal: AbortSignal): Promise<CommandResult[]> =>
+  new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    provider.search(q, signal).then(resolve, reject);
+  });
+
+/**
+ * Asks every provider in parallel. A provider that fails or takes longer than `timeoutMs` drops
+ * out; the rest still answer.
  * @param q Search text, trimmed.
  * @param signal The request's signal; once aborted the search rejects.
  * @param providers The providers to ask.
+ * @param timeoutMs How long each provider gets.
  */
 export const runProviders = async (
   q: string,
   signal: AbortSignal,
   providers: SearchProvider[] = searchProviders,
+  timeoutMs: number = PROVIDER_TIMEOUT_MS,
 ): Promise<ResultGroup[]> => {
-  const settled = await Promise.allSettled(providers.map((p) => p.search(q, signal)));
+  const settled = await Promise.allSettled(
+    providers.map((p) => ask(p, q, AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]))),
+  );
   signal.throwIfAborted();
   return providers.flatMap((p, i) => {
     const outcome = settled[i];

@@ -193,4 +193,42 @@ describe("CommandPalette", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("Search failed. Try again.");
     expect(items()).toContain("Billing");
   });
+
+  test("server results show without the empty state", async () => {
+    mount();
+    key("k", { ctrlKey: true });
+    type("zzz");
+    await wait(300);
+    await wait(50);
+    expect(items()).toEqual(expect.arrayContaining(["Invoice zzz"]));
+    expect(document.querySelector("[cmdk-empty]")).toBeNull();
+  });
+
+  test("the live region exists before the palette opens", () => {
+    mount();
+    expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  test("a pending search does not announce the previous count", async () => {
+    mount();
+    key("k", { ctrlKey: true });
+    type("ab");
+    await wait(300);
+    await wait(50);
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("2 results");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    type("abcd");
+    await wait(300);
+    await wait(50);
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
+  });
+
+  test("the palette marker sits inside the dialog (cmdk forwards it)", () => {
+    mount();
+    key("k", { ctrlKey: true });
+    expect(dialog()?.querySelector("[data-command-palette]")).not.toBeNull();
+  });
 });

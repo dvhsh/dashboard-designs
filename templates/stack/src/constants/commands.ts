@@ -11,3 +11,6 @@ export const PALETTE_RESULTS_PER_KIND = 5;
 
 /** Recent pages kept in local storage. */
 export const RECENTS_LIMIT = 8;
+
+/** A search provider that has not answered in 3 s is dropped, so one slow type never stalls the rest. */
+export const PROVIDER_TIMEOUT_MS = 3000;

@@ -158,4 +158,18 @@ describe("useShortcut without an id", () => {
     press("k", { ctrlKey: true });
     expect(on).not.toHaveBeenCalled();
   });
+
+  describe("useShortcut field detection", () => {
+    test("plain keys fire from a checkbox or button input", () => {
+      const on = vi.fn();
+      render(<Probe id="help" on={on} />);
+      for (const type of ["checkbox", "radio", "button"]) {
+        const input = document.createElement("input");
+        input.type = type;
+        document.body.append(input);
+        press("?", { shiftKey: true }, input);
+      }
+      expect(on).toHaveBeenCalledTimes(3);
+    });
+  });
 });

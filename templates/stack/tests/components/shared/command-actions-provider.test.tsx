@@ -99,4 +99,20 @@ describe("command actions", () => {
     );
     spy.mockRestore();
   });
+
+  test("one shortcut press runs only the winning registration", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(
+      <CommandActionsProvider>
+        <Action id="a" label="A" run={first} shortcut="go" />
+        <Action id="a" label="A" run={second} shortcut="go" />
+      </CommandActionsProvider>,
+    );
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "g", altKey: true, cancelable: true }),
+    );
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });
