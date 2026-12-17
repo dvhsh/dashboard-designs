@@ -41,6 +41,7 @@ import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rul
 import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
 import type { Violation } from "./rules/files";
 import { checkTestMirror } from "./rules/mirror";
+import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import {
   checkEffectFetch,
@@ -114,6 +115,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["url writes", () => checkUrlWrites(root)],
   ["live regions", () => checkLiveRegions(root)],
   ["browser dialogs", () => checkBrowserDialogs(root)],
+  ["viewport units", () => checkViewportUnits(root)],
+  ["hover only", () => checkHoverOnly(root)],
 ];
 
 describe("architecture", () => {

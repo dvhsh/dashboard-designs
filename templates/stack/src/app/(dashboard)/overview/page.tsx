@@ -12,7 +12,6 @@ import { Card } from "@/components/shared/card";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { CommandButton } from "@/components/shared/command-button";
 import { OverviewStats } from "@/components/shared/overview-stats";
-import { PrefetchLink } from "@/components/shared/prefetch-link";
 import { Prefetched } from "@/components/shared/prefetched";
 import { SearchBox } from "@/components/shared/search-box";
 import { queryKeys } from "@/lib/query/keys";
@@ -27,14 +26,11 @@ export const metadata: Metadata = { title: "Overview" };
  * optimistic activity with a palette action; search.
  */
 const OverviewPage = () => (
-  <main className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
+  <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
     <div className="flex items-center justify-between gap-3">
       <h1 className="text-xl font-semibold">Overview</h1>
       <div className="flex items-center gap-3">
         <CommandButton />
-        <PrefetchLink href="/" className="text-accent text-sm">
-          Home
-        </PrefetchLink>
       </div>
     </div>
     <RefreshAction />

@@ -23,3 +23,7 @@ coverage/
 !.dev.vars.example
 .wrangler/
 .open-next/
+
+# bench output
+bench/mobile/shots/
+bench/results/
