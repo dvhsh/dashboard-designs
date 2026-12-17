@@ -7,10 +7,10 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { Toaster } from "@/components/shared/toaster";
+import { Toaster } from "@/components/shared/motion/toaster";
 import { TOAST_DURATION_MS } from "@/constants/feedback";
 import { getToasts, resetToasts, toast } from "@/lib/feedback/toast-store";
-import { act, render, stubMedia } from "../../_helpers/render";
+import { act, render, stubMedia } from "../../../_helpers/render";
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const list = () => document.querySelector("ol") as HTMLOListElement;

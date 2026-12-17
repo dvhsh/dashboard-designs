@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { Toaster } from "@/components/shared/toaster";
+import { Toaster } from "@/components/shared/motion/toaster";
 import { useUndoToast } from "@/components/shared/use-undo-toast";
 import { UNDO_TIMEOUT_MS } from "@/constants/motion";
 import { getToasts, resetToasts } from "@/lib/feedback/toast-store";

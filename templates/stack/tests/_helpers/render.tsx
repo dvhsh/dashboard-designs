@@ -49,3 +49,22 @@ export const render = (ui: ReactNode) => {
 };
 
 export { act };
+
+/**
+ * jsdom has no showModal or close: stub them to toggle `open`, so focus inside works.
+ * @returns Spies on showModal and close.
+ */
+export const stubDialog = () => {
+  const calls = { showModal: 0, close: 0 };
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      calls.showModal++;
+      this.setAttribute("open", "");
+    },
+    close(this: HTMLDialogElement) {
+      calls.close++;
+      this.removeAttribute("open");
+    },
+  });
+  return calls;
+};
