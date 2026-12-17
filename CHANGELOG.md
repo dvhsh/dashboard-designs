@@ -13,6 +13,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - `dashboard-stack` skill and templates: env parsing, Vitest projects, separate `tests/` tree.
 - Stack skill: route props declared locally (TypeScript 7), `next typegen` before typecheck.
 - Templates take the owner name and GitHub handle (`--owner`, `--github`).
+- Observability (tier 3): pino logger with redaction that cannot throw, `reportError`, request ids on every `defineRoute` response, Prometheus metrics, `instrumentation.ts` with report-only process guards, `/api/health`, `/api/ready`, `/api/metrics`, `/api/client-error` and `/api/vitals`, `WebVitalsReporter`. New env key `LOG_LEVEL`; new permission `metrics:read`; new dev dependency `pino-pretty`.
 - Architecture rule `arrow functions`: no `function` keyword in `src/` or `tests/` (generators exempt). Templates and scripts converted.
 - Server edge templates (harvest 2a): env with production-only keys and a build-only skip, `AppError` envelope, Redis-backed `Kv` with a memory store for dev and tests, capped JSON bodies, cross-site guard, fail-open rate limiter with `RateLimit-*` headers, bearer guard for cron routes, `safeNext`.
 - Data layer templates (harvest 2b-1): `Db`/`Repo` interface with MongoDB and Postgres (jsonb) adapters held to one contract, UUIDv7 ids, transaction retry, audit log, `getDb()`, and the `db-driver-isolation` architecture rule. The stack skill asks MongoDB or Postgres.
