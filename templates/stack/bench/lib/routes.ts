@@ -6,7 +6,6 @@
  * @whererun [SERVER]
  */
 
-import { existsSync } from "node:fs";
 import { NAV } from "@/constants/nav";
 
 /**
@@ -26,14 +25,9 @@ export const benchRoutes = (): string[] =>
     .filter((href) => !(href in BENCH_SKIP))
     .sort();
 
-/** Signed-out pages in the data tier, checked only when the app has them. */
-const AUTH_PAGES = ["/sign-in", "/register"];
-
 /**
- * Pages the bench visits with no session cookie: the accessibility statement, plus sign-in and
- * register when the app has accounts.
+ * Pages the bench visits with no session cookie. Sign-in and register are left out: they read the
+ * database even signed out, which the bench does not have, so the manual pass covers them
+ * (docs/a11y/manual.md, sr-sign-in).
  */
-export const PUBLIC_ROUTES: string[] = [
-  ...AUTH_PAGES.filter((route) => existsSync(`src/app/(auth)${route}/page.tsx`)),
-  "/accessibility",
-];
+export const PUBLIC_ROUTES: string[] = ["/accessibility"];

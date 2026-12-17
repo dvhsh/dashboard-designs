@@ -32,4 +32,9 @@ describe("spacingFindings", () => {
       spacingFindings([{ label: "a", x: 0, y: 0, w: 24, h: 24, inline: false }, r("b", 20)]),
     ).toEqual([]);
   });
+  test("a target with no area is not on screen and never fails", () => {
+    expect(
+      spacingFindings([{ label: "g", x: 0, y: 0, w: 0, h: 0, inline: false }, r("b", 0)]),
+    ).toEqual([]);
+  });
 });
