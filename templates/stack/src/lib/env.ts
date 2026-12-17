@@ -43,6 +43,8 @@ const fields = {
   MAIL_DISABLED: z.stringbool().default(false),
   /** true serves the /motion gallery of every motion component. Off in real deployments. */
   MOTION_GALLERY: z.stringbool().default(false),
+  /** Where people report accessibility problems: an email or a URL. Shown on /accessibility. */
+  A11Y_CONTACT: z.string().min(3).optional(),
 };
 
 const schema = z.object(fields);

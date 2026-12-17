@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
@@ -29,6 +30,11 @@ export const AppShell = ({ children }: { children: ReactNode }) => (
       <nav aria-label="Main">
         <NavList />
       </nav>
+      <footer className="mt-6 text-sm">
+        <Link href="/accessibility" className="text-muted-fg">
+          Accessibility
+        </Link>
+      </footer>
     </aside>
     <div className="min-w-0 flex-1">{children}</div>
   </div>

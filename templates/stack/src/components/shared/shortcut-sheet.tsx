@@ -35,7 +35,7 @@ export const ShortcutSheet = () => {
     >
       <Command.Input
         placeholder="Filter shortcuts"
-        className="focus-visible:ring-accent w-full border-b bg-transparent px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="focus-visible:ring-accent w-full border-b bg-transparent px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-inset forced-colors:outline"
       />
       <Command.List className="max-h-dvh overflow-y-auto py-2">
         <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No shortcuts</Command.Empty>

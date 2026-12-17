@@ -20,6 +20,7 @@ describe("isPublicPath", () => {
       "/sw.js",
       "/manifest.webmanifest",
       "/api/metrics",
+      "/accessibility",
     ])
       expect(isPublicPath(path)).toBe(true);
   });

@@ -21,6 +21,8 @@ export const PUBLIC_PATHS: readonly string[] = [
   "/verify-2fa",
   // Invite links: the visitor has no account yet.
   "/invite",
+  // The accessibility statement: anyone, signed in or not, must be able to read it.
+  "/accessibility",
   // defineRoute authenticates every route itself, and API-key callers send no cookie.
   "/api",
   // Browsers fetch the manifest, the service worker and the icon without credentials;

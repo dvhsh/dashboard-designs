@@ -19,6 +19,14 @@ import {
   TEST_MIRROR,
   UI_PRIMITIVES,
 } from "./config";
+import {
+  checkAccessibleAuth,
+  checkChartAlternative,
+  checkDragAlternative,
+  checkFocusOutline,
+  checkPositiveTabindex,
+  checkSkipWalk,
+} from "./rules/a11y";
 import { type Allowlist, applyAllowlist } from "./rules/allowlist";
 import { checkAuthClientImports } from "./rules/auth-client";
 import { checkBoundaries } from "./rules/boundaries";
@@ -115,6 +123,12 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["motion expressive", () => checkExpressiveFence(root)],
   ["one primary", () => checkOnePrimary(root)],
   ["banner blindness", () => checkBannerBlindness(root)],
+  ["focus outline", () => checkFocusOutline(root)],
+  ["chart alternative", () => checkChartAlternative(root)],
+  ["no positive tabindex", () => checkPositiveTabindex(root)],
+  ["drag alternative", () => checkDragAlternative(root)],
+  ["accessible auth", () => checkAccessibleAuth(root)],
+  ["skip walk", () => checkSkipWalk(root)],
   ["effect fetch", () => checkEffectFetch(root)],
   ["raw img", () => checkRawImg(root)],
   ["query signal", () => checkQuerySignal(root)],
