@@ -47,10 +47,10 @@ Run the steps in this order. Each one names its check.
 
    Keep the scaffold's `packageManager` field (`bun@<installed>`). For a private repo, set `"license": "UNLICENSED"`.
 
-5. **Copy the stack templates** (never overwrites; it stops and lists clashes). The house `biome.json` replaces the scaffold's, so remove that first:
+5. **Copy the stack templates** (never overwrites; it stops and lists clashes). The house `biome.json` and `next.config.ts` replace the scaffold's, so remove those first:
 
    ```bash
-   rm biome.json
+   rm biome.json next.config.ts
    bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/stack" . \
      --name "<name>" --description "<description>" --visibility <public|private> \
      --owner "<owner>" --github <handle>
