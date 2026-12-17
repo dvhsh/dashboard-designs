@@ -20,6 +20,7 @@ import {
   UI_PRIMITIVES,
 } from "./config";
 import { type Allowlist, applyAllowlist } from "./rules/allowlist";
+import { checkAuthClientImports } from "./rules/auth-client";
 import { checkBoundaries } from "./rules/boundaries";
 import { checkChartImports, checkChartLazy } from "./rules/charts";
 import { checkCloudflareIsolation, checkNoNodeOnlyOnWorkers } from "./rules/cloudflare";
@@ -62,6 +63,7 @@ import {
   checkUiPrimitives,
 } from "./rules/routes";
 import { checkCacheScope, checkUseServerExports } from "./rules/server";
+import { checkSignInMethods } from "./rules/sign-in";
 import { checkStreamHome } from "./rules/streaming";
 import {
   checkDependencies,
@@ -132,6 +134,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["preview image", () => checkPreviewImage(root)],
   ["default pages", () => checkDefaultPages(root)],
   ["mail imports", () => checkMailImports(root)],
+  ["sign-in methods", () => checkSignInMethods(root)],
+  ["auth client imports", () => checkAuthClientImports(root)],
   ["focus ring", () => checkFocusRing(root)],
 ];
 

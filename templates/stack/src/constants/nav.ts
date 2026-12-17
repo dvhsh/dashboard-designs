@@ -38,6 +38,13 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
     file: "src/lib/mail/messages.ts",
     link: "`/reset-password?token=",
   },
+  "/lost-passkey": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
+  // Add-a-passkey links are mailed; the lost-passkey page sends them.
+  "/add-passkey": {
+    parent: "/lost-passkey",
+    file: "src/lib/mail/messages.ts",
+    link: "`/add-passkey?token=",
+  },
   // Dev only: the log mailer points here instead of sending.
   "/dev/emails": { parent: "/overview", file: "src/lib/mail/log.ts", link: "/dev/emails" },
   "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },

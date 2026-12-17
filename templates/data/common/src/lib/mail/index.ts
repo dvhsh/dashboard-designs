@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { REQUIRE_EMAIL_VERIFICATION } from "@/constants/auth";
+import { REQUIRE_EMAIL_VERIFICATION, SIGN_IN } from "@/constants/auth";
 import { env } from "@/lib/env";
 import { logMailer } from "@/lib/mail/log";
 import { resendMailer } from "@/lib/mail/resend";
@@ -27,20 +27,27 @@ export const mailerFor = (
     : logMailer(logger, { showLinks: source.NODE_ENV !== "production" });
 
 /**
- * Refuse to run in production with verification on and no mailer that sends: nobody new could
- * ever sign in.
- * @param state The switch, the mailer's name and whether this is production.
+ * Refuse to run in production when the app depends on mail and none is sent: with verification on
+ * nobody new could sign in, and with passwords off a lost passkey could never be replaced.
+ * @param state The switches, the mailer's name and whether this is production.
  * @throws Error naming the fix.
  */
 export const assertMailReady = ({
   requireVerification,
   mailer,
   production,
+  password = true,
 }: {
   requireVerification: boolean;
   mailer: string;
   production: boolean;
+  /** SIGN_IN.password. Off: recovery is an emailed link, so mail must work. */
+  password?: boolean;
 }): void => {
+  if (!password && production && mailer !== "resend")
+    throw new Error(
+      "SIGN_IN.password is off but mail is not sent: set RESEND_API_KEY and MAIL_FROM, or a lost passkey locks the account",
+    );
   if (requireVerification && production && mailer !== "resend")
     throw new Error(
       "REQUIRE_EMAIL_VERIFICATION is on but mail is not sent: set RESEND_API_KEY and MAIL_FROM, or turn verification off",
@@ -55,6 +62,7 @@ export const getMailer = (): Mailer => {
     const mailer = mailerFor(env);
     assertMailReady({
       requireVerification: REQUIRE_EMAIL_VERIFICATION,
+      password: SIGN_IN.password,
       mailer: mailer.name,
       production: env.NODE_ENV === "production",
     });

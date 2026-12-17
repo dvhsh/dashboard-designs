@@ -10,14 +10,16 @@
 import { z } from "zod";
 import { PASSWORD_MIN } from "@/constants/auth";
 import { FORGOT_MIN_MS } from "@/constants/mail";
-import type { Auth } from "@/lib/auth/auth";
+import { type Auth, signInMethods } from "@/lib/auth/auth";
 import { hashToken, registerAccount } from "@/lib/auth/invites";
+import { issueEnrolment } from "@/lib/auth/passkeys";
+import { recordAudit } from "@/lib/db/collections/audit-log";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
 import { clientIp } from "@/lib/http/client-ip";
 import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
-import { passwordChangedMail } from "@/lib/mail/messages";
+import { addPasskeyLink, addPasskeyMail, passwordChangedMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
 import type { Mailer } from "@/lib/mail/types";
 
@@ -28,6 +30,8 @@ export type FormState = {
   signIn?: boolean;
   /** The account exists and must confirm its email first. */
   verify?: boolean;
+  /** Passwords off: the one-time token the browser registers the first passkey with. */
+  enrol?: string;
   error?: string;
   fields?: Record<string, string>;
   values?: Record<string, string>;
@@ -68,6 +72,7 @@ const name = z.string().trim().min(1, "Enter your name.").max(100, "Use at most 
 
 const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
 const registerSchema = z.object({ name, email, password, token: z.string().optional() });
+const passkeyRegisterSchema = z.object({ name, email, token: z.string().optional() });
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Enter your password."),
   newPassword: password,
@@ -134,11 +139,13 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
   const raw = read(form);
   const values = { name: raw.name ?? "", email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  const parsed = registerSchema.safeParse(raw);
+  const withPassword = Boolean(deps.auth.options.emailAndPassword?.enabled);
+  const parsed = (withPassword ? registerSchema : passkeyRegisterSchema).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   let verify = false;
+  let enrol: string | undefined;
   try {
-    ({ verify } = await registerAccount(
+    ({ verify, enrol } = await registerAccount(
       { ...parsed.data, token: parsed.data.token || undefined },
       deps,
     ));
@@ -147,8 +154,12 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
       return { error: error.message, values };
     throw error;
   }
-  if (verify) return { ok: true, verify: true };
-  const { email: address, password: secret } = parsed.data;
+  if (verify) return { ok: true, verify: true, ...(enrol ? { enrol } : {}) };
+  if (enrol) return { ok: true, enrol };
+  const { email: address, password: secret = "" } = parsed.data as {
+    email: string;
+    password?: string;
+  };
   try {
     await deps.auth.api.signInEmail({
       body: { email: address, password: secret },
@@ -177,6 +188,43 @@ export const forgotPasswordForm = async (form: FormData, deps: FormDeps): Promis
   // Past the per-address cap the answer is the same; only the email is skipped.
   if (await mayMail(deps, parsed.data.email))
     await deps.auth.api.requestPasswordReset({ body: { email: parsed.data.email } });
+  await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
+  return { ok: true };
+};
+
+/**
+ * Ask for a link to add a passkey (lost passkey). Always the same answer, never faster than
+ * FORGOT_MIN_MS, and at most MAIL_TO_LIMIT links an hour to one address.
+ * @param form `email`.
+ * @param deps Auth, database, mailer, headers and the limiter.
+ */
+export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const started = Date.now();
+  const raw = read(form);
+  const values = { email: raw.email ?? "" };
+  if (await limited(deps)) return { error: SLOW_DOWN, values };
+  const parsed = forgotSchema.safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const ctx = await deps.auth.$context;
+  // Passkeys off: the page is a 404, but the action can still be posted to. Same answer, no mail.
+  const found = signInMethods(deps.auth).passkey
+    ? await ctx.internalAdapter.findUserByEmail(parsed.data.email)
+    : null;
+  if (found && (await mayMail(deps, parsed.data.email))) {
+    const { user } = found;
+    const token = await issueEnrolment(user.id, "recover", deps);
+    await recordAudit(deps.db, {
+      actorKind: "user",
+      actorId: user.id,
+      action: "passkey.recover",
+      targetType: "user",
+      targetId: user.id,
+    });
+    const mail = addPasskeyMail(user.email, addPasskeyLink(ctx.baseURL, token));
+    const send = sendMail(mail, { mailer: deps.mailer, db: deps.db });
+    if (deps.defer) deps.defer(send);
+    else await send;
+  }
   await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
   return { ok: true };
 };

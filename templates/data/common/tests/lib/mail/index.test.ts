@@ -37,4 +37,11 @@ describe("assertMailReady", () => {
       assertMailReady({ requireVerification: true, mailer: "log", production: false }),
     ).not.toThrow();
   });
+
+  test("refuses a passkey-only app in production without a real mailer", () => {
+    const base = { requireVerification: false, production: true, password: false };
+    expect(() => assertMailReady({ ...base, mailer: "log" })).toThrow(/password/);
+    expect(() => assertMailReady({ ...base, mailer: "resend" })).not.toThrow();
+    expect(() => assertMailReady({ ...base, mailer: "log", password: true })).not.toThrow();
+  });
 });
