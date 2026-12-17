@@ -4,7 +4,7 @@ Date: 2026-12-16. Status: approved by David 2026-12-16.
 
 ## Intent
 
-David builds dashboards over and over (cps dash, ANPR dashboard, EGC, tourney, trade). Every first draft needs a second pass: missing core features, a cleanup round, redone structure. Other skills are installed and it still happens, because none of them encode *his* dashboard base.
+David builds dashboards over and over (cps dash, ANPR dashboard, EGC, tourney, trade). Every first draft needs a second pass: missing core features, a cleanup round, redone structure. Other skills are installed and it still happens, because none of them encode _his_ dashboard base.
 
 `dashboard-designs` is a Claude Code plugin (public repo `dvhsh/dashboard-designs`) that one-shots a proper dashboard base: governance, stack, design system, and core features, wired so that dashboard-specific work adds on top without drift.
 
@@ -45,11 +45,11 @@ Success: run the plugin on an empty folder, get a repo that passes every gate (B
 
 ## Approaches considered
 
-| | Approach | Trade-off |
-|---|---|---|
+|                | Approach                                                                                   | Trade-off                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **A (chosen)** | Skills plus source templates the skill copies into the app; reference docs teach extension | Always latest, app owns its code, easy per-dashboard changes. Fixes do not auto-reach old dashboards (audit mode diffs against templates). |
-| B | Shared npm package plus thin skill | One fix reaches all dashboards, but a package to maintain, against the minimal-deps rule, customization needs escape hatches. |
-| C | Template repo the skill clones | Simplest, but stale the day it stops being touched. |
+| B              | Shared npm package plus thin skill                                                         | One fix reaches all dashboards, but a package to maintain, against the minimal-deps rule, customization needs escape hatches.              |
+| C              | Template repo the skill clones                                                             | Simplest, but stale the day it stops being touched.                                                                                        |
 
 David picked A: he does not want to maintain a package.
 

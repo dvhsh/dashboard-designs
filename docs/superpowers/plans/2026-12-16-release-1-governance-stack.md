@@ -57,10 +57,12 @@ tests/render.test.ts
 ### Task 1: Plugin manifest and plugin repo governance
 
 **Files:**
+
 - Create: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `package.json`, `biome.json`, `vitest.config.ts`, `.gitignore`, `.editorconfig`
 - Modify: `README.md`
 
 **Interfaces:**
+
 - Produces: plugin name `dashboard-designs`, marketplace name `dvhsh`; install line `/plugin marketplace add dvhsh/dashboard-designs` then `/plugin install dashboard-designs@dvhsh`. Scripts `bun run check` = `biome check . && vitest run`.
 
 - [ ] **Step 1:** Write `plugin.json` (`name`, `version: "0.1.0"`, `description`, `author: {name: "David Heffler"}`, `repository`, `license: "MIT"`) and `marketplace.json` (`name: "dvhsh"`, `owner`, `plugins: [{name: "dashboard-designs", source: "./", description}]`).
@@ -72,9 +74,11 @@ tests/render.test.ts
 ### Task 2: House rules references
 
 **Files:**
+
 - Create: `references/file-headers.md`, `references/folder-map.md`, `references/dependencies.md`
 
 **Interfaces:**
+
 - Produces: the exact header block (Global Constraints), `@whererun` enum `SERVER|CLIENT|SHARED`, the allowed `src/` entries list, the dependency list from spec "Dependency budget" as a Markdown table `| package | kind (runtime/dev) | reason |`.
 
 - [ ] **Step 1:** Write the three files from the spec. `dependencies.md` table must be machine-readable: one package per row, first column in backticks. Rows: next, react, react-dom, zod, better-auth, mongodb, drizzle-orm, pg, redis, pino, cmdk, @modelcontextprotocol/sdk, radix-ui, sonner, motion (runtime; imported as `motion/react`); typescript, tailwindcss, @tailwindcss/postcss, @types/node, @types/react, @types/react-dom, @biomejs/biome, vitest, jsdom, @testing-library/react, @vitejs/plugin-react, vite-tsconfig-paths, mongodb-memory-server, @electric-sql/pglite, @google/design.md (dev).
@@ -84,9 +88,11 @@ tests/render.test.ts
 ### Task 3: Architecture rules
 
 **Files:**
+
 - Create: `templates/stack/tests/architecture/rules.ts`, `templates/stack/tests/architecture/architecture.test.ts`, `tests/rules.test.ts`, `tests/fixtures/{good,extra-top-level,colocated-test,missing-header,bad-whererun,unlisted-dep}/...`
 
 **Interfaces:**
+
 - Produces (in `rules.ts`, all pure, no Vitest import):
   - `type Violation = { rule: string; path: string; message: string }`
   - `checkFolderMap(root: string): Violation[]`
@@ -106,10 +112,14 @@ test("good app passes all rules", () => {
   expect(checkFileHeaders(fx("good"))).toEqual([]);
 });
 test("flags extra top-level src entry", () => {
-  expect(checkFolderMap(fx("extra-top-level")).map(v => v.path)).toEqual(["src/styles"]);
+  expect(checkFolderMap(fx("extra-top-level")).map((v) => v.path)).toEqual([
+    "src/styles",
+  ]);
 });
 test("flags colocated test", () => {
-  expect(checkNoColocatedTests(fx("colocated-test"))[0].path).toBe("src/lib/env.test.ts");
+  expect(checkNoColocatedTests(fx("colocated-test"))[0].path).toBe(
+    "src/lib/env.test.ts",
+  );
 });
 test("flags missing header", () => {
   expect(checkFileHeaders(fx("missing-header"))[0].rule).toBe("file-header");
@@ -118,10 +128,14 @@ test("rejects bad whererun", () => {
   expect(checkFileHeaders(fx("bad-whererun"))[0].message).toMatch(/@whererun/);
 });
 test("flags unlisted dependency", () => {
-  expect(checkDependencies(fx("unlisted-dep"), ["next"]).map(v => v.path)).toEqual(["lodash"]);
+  expect(
+    checkDependencies(fx("unlisted-dep"), ["next"]).map((v) => v.path),
+  ).toEqual(["lodash"]);
 });
 test("parses allowed deps table", () => {
-  expect(parseAllowedDeps("| `next` | runtime | x |\n| `zod` | runtime | y |")).toEqual(["next", "zod"]);
+  expect(
+    parseAllowedDeps("| `next` | runtime | x |\n| `zod` | runtime | y |"),
+  ).toEqual(["next", "zod"]);
 });
 ```
 
@@ -133,9 +147,11 @@ test("parses allowed deps table", () => {
 ### Task 4: Governance skill and templates
 
 **Files:**
+
 - Create: `scripts/render.ts`, `tests/render.test.ts`, `templates/governance/{AGENTS.md,CLAUDE.md,README.md,CONTRIBUTING.md,CONTRIBUTORS.md,CODE_OF_CONDUCT.md,SECURITY.md,CHANGELOG.md,LICENSE.mit,LICENSE.proprietary,.editorconfig,.gitignore,.env.example,.commitlintrc.json}`, `templates/governance/.github/{workflows/ci.yml,workflows/commitlint.yml,pull_request_template.md,ISSUE_TEMPLATE/bug.yml,ISSUE_TEMPLATE/feature.yml,dependabot.yml,CODEOWNERS}`, `skills/dashboard-governance/SKILL.md`
 
 **Interfaces:**
+
 - Produces: `renderTemplates(srcDir: string, outDir: string, vars: { name: string; description: string; year: string; visibility: "public" | "private" }): string[]` (returns written paths; throws if any target exists; copies `LICENSE.mit` as `LICENSE` when public, `LICENSE.proprietary` when private; replaces `{{name}}`, `{{description}}`, `{{year}}`). CLI: `bun scripts/render.ts <src> <out> --name --description --visibility`.
 - `ci.yml` runs: `bun install --frozen-lockfile`, `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build` (later releases append `design.md lint`).
 - `AGENTS.md` template embeds the folder map, header rules, dependency rule, and "run `bun run check` before claiming done".
@@ -150,9 +166,11 @@ test("parses allowed deps table", () => {
 ### Task 5: Stack skill and templates
 
 **Files:**
+
 - Create: `templates/stack/{biome.json,vitest.config.ts,tsconfig.patch.json}`, `templates/stack/tests/_helpers/setup.ts`, `templates/stack/src/lib/env.ts`, `templates/stack/tests/lib/env.test.ts`, `templates/stack/src/{components,constants,utils}/.gitkeep`, `skills/dashboard-stack/SKILL.md`
 
 **Interfaces:**
+
 - Consumes: `rules.ts`, `architecture.test.ts` (Task 3), `references/dependencies.md` (copied to app `docs/dependencies.md`).
 - Produces: `env` export from `src/lib/env.ts`: `export const env = parseEnv(process.env)`, `parseEnv(source: Record<string, string | undefined>): Env` with zod schema `{ NODE_ENV: enum(development,test,production), APP_URL: url }`; throws listing every bad key. App scripts: `dev`, `build`, `start`, `lint` (`biome check .`), `format` (`biome format --write .`), `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `check` (lint && typecheck && test && build).
 
@@ -165,12 +183,13 @@ test("parses allowed deps table", () => {
   4. Remove any ESLint or Prettier files; copy `templates/stack/` and `references/dependencies.md` to `docs/dependencies.md`; add `@file` headers to generated `src/` files.
   5. `bun add -d @biomejs/biome vitest jsdom @testing-library/react @vitejs/plugin-react vite-tsconfig-paths`, `bun add zod`; set `packageManager` to the installed Bun; write scripts.
   6. Run `bun run check`. Fix until it passes. Anything fixed that a template should have prevented goes into the final report as "template drift".
-  Audit mode: compare an existing app against the rules (run the architecture tests copied to a temp dir) and versions; report, propose moves, change nothing without approval.
+     Audit mode: compare an existing app against the rules (run the architecture tests copied to a temp dir) and versions; report, propose moves, change nothing without approval.
 - [ ] **Step 4:** Commit `feat: dashboard-stack skill`.
 
 ### Task 6: End-to-end verification (no release)
 
 **Files:**
+
 - Modify: `CHANGELOG.md`, `.claude-plugin/plugin.json` (version stays `0.1.0`)
 
 - [ ] **Step 1:** In a scratch empty folder, load the plugin with `claude --plugin-dir <repo>` and run the governance skill (public), then the stack skill.
