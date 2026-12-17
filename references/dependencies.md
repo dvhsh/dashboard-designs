@@ -45,3 +45,4 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `playwright` | dev | Bench: phone layout, LCP, TTFB and click timing |
 | `axe-core` | dev | Bench: accessibility scan (WCAG A and AA) |
 | `bippy` | dev | Bench: re-render counts |
+| `recharts` | runtime | Charts (dashboard-charts), loaded lazily behind next/dynamic |
