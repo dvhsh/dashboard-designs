@@ -11,9 +11,13 @@ import { securityHeaders } from "./src/constants/security-headers";
 
 const dev = process.env.NODE_ENV === "development";
 
+/** Stamps the service worker; Coolify passes the commit as SOURCE_COMMIT. */
+const buildVersion = process.env.SOURCE_COMMIT || Date.now().toString(36);
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  env: { BUILD_VERSION: buildVersion },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
