@@ -38,7 +38,31 @@ describe("actorFrom", () => {
       kind: "apiKey",
       id: created.id,
       userId,
+      role: "user",
       permissions: { apiKey: ["read"] },
+    });
+  });
+
+  test("a key keeps working past the plugin's default 10 uses a day", async () => {
+    const { userId } = await signUp(auth, "many@x.dev");
+    const { key } = await auth.api.createApiKey({ body: { userId } });
+    for (let i = 0; i < 12; i++)
+      expect(await actorFrom(new Headers({ "x-api-key": key }), auth)).not.toBeNull();
+  });
+
+  test("a banned owner's key is nobody", async () => {
+    const { userId } = await signUp(auth, "banned@x.dev");
+    const { key } = await auth.api.createApiKey({ body: { userId } });
+    await (await auth.$context).internalAdapter.updateUser(userId, { banned: true });
+    expect(await actorFrom(new Headers({ "x-api-key": key }), auth)).toBeNull();
+  });
+
+  test("a key carries its owner's current role", async () => {
+    const { userId } = await signUp(auth, "role@x.dev", "admin");
+    const { key } = await auth.api.createApiKey({ body: { userId } });
+    await (await auth.$context).internalAdapter.updateUser(userId, { role: "user" });
+    expect(await actorFrom(new Headers({ "x-api-key": key }), auth)).toMatchObject({
+      role: "user",
     });
   });
 

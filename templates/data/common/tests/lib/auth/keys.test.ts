@@ -49,6 +49,7 @@ describe("createServiceKey", () => {
       kind: "apiKey",
       id: "k",
       userId: user.id ?? "",
+      role: "user",
       permissions: { apiKey: ["create"] },
     };
     await expect(

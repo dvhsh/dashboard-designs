@@ -11,10 +11,11 @@ import type { Actor } from "@/lib/auth/actor";
 import { can, grantable, type Permission, toStatements } from "@/lib/auth/permissions";
 
 const user = (role: string): Actor => ({ kind: "user", id: "u1", role });
-const key = (permissions: Record<string, string[]>): Actor => ({
+const key = (permissions: Record<string, string[]>, role = "admin"): Actor => ({
   kind: "apiKey",
   id: "k1",
   userId: "u1",
+  role,
   permissions,
 });
 
@@ -48,6 +49,10 @@ describe("can", () => {
     const k = key({ audit: ["read"] });
     expect(can(k, "audit:read")).toBe(true);
     expect(can(k, "user:list")).toBe(false);
+  });
+
+  test("a key loses what its owner has lost", () => {
+    expect(can(key({ audit: ["read"] }, "user"), "audit:read")).toBe(false);
   });
 });
 

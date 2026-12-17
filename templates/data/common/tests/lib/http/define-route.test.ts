@@ -16,7 +16,13 @@ import { memoryKv } from "@/lib/kv";
 
 const APP = "http://localhost:3000";
 const admin: Actor = { kind: "user", id: "u1", role: "admin" };
-const key: Actor = { kind: "apiKey", id: "k1", userId: "u1", permissions: { audit: ["read"] } };
+const key: Actor = {
+  kind: "apiKey",
+  id: "k1",
+  userId: "u1",
+  role: "admin",
+  permissions: { audit: ["read"] },
+};
 
 const deps = (actor: Actor | null): RouteDeps => {
   const limiter = createRateLimiter({ kv: memoryKv() });

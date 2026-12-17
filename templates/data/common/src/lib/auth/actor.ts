@@ -17,6 +17,8 @@ export type Actor =
       id: string;
       /** The user who created the key. */
       userId: string;
+      /** The owner's role now, so a key never outlives its owner's rights. */
+      role: string;
       /** Resource to actions, as stored on the key. */
       permissions: Record<string, string[]>;
     }

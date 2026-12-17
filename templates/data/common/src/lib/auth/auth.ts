@@ -55,10 +55,17 @@ export const createAuth = ({ database, secret, baseURL, kv }: AuthConfig) =>
     secondaryStorage: storage(kv),
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
     session: { storeSessionInDatabase: true },
+    // Anyone may sign up and gets the `user` role. Invite-only: add `disableSignUp: true` and
+    // create users with the admin plugin's createUser.
     emailAndPassword: { enabled: true },
     plugins: [
       admin({ ac, roles: ROLES, defaultRole: "user", adminRoles: ["admin"] }),
-      apiKey({ apiKeyHeaders: API_KEY_HEADER, defaultPrefix: API_KEY_PREFIX }),
+      // The plugin's own per-key limit defaults to 10 uses a day; defineRoute limits instead.
+      apiKey({
+        apiKeyHeaders: API_KEY_HEADER,
+        defaultPrefix: API_KEY_PREFIX,
+        rateLimit: { enabled: false },
+      }),
       // Last: lets server actions that sign in set cookies.
       nextCookies(),
     ],

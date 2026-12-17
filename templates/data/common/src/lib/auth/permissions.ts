@@ -47,7 +47,8 @@ const split = (permission: Permission): [string, string] => {
 
 /**
  * May this actor do this? The one check behind actions, routes, commands and MCP tools.
- * The system can do anything; a user, what any of their roles allows; an API key, what it lists.
+ * The system can do anything; a user, what any of their roles allows; an API key, what it lists
+ * and its owner's roles still allow.
  * @param actor The caller, or null when nobody is signed in.
  * @param permission The permission needed.
  */
@@ -55,7 +56,7 @@ export const can = (actor: Actor | null, permission: Permission): boolean => {
   if (!actor) return false;
   if (actor.kind === "system") return true;
   const [resource, action] = split(permission);
-  if (actor.kind === "apiKey") return actor.permissions[resource]?.includes(action) ?? false;
+  if (actor.kind === "apiKey" && !actor.permissions[resource]?.includes(action)) return false;
   return actor.role.split(",").some((name) => {
     const role = ROLES[name.trim() as keyof typeof ROLES];
     return role?.authorize({ [resource]: [action] }).success ?? false;
