@@ -20,7 +20,8 @@ Run the steps in this order. Each one names its check.
 2. **Scaffold in a side folder.** `create-next-app` refuses a non-empty folder, so scaffold next to it and merge:
 
    ```bash
-   bunx create-next-app@latest .scaffold --ts --tailwind --app --src-dir --use-bun \
+   mkdir -p .scaffold
+   bunx create-next-app@latest .scaffold/<name> --ts --tailwind --app --src-dir --use-bun \
      --biome --empty --import-alias "@/*" --disable-git --no-agent-feedback --yes
    ```
 
@@ -29,11 +30,11 @@ Run the steps in this order. Each one names its check.
 3. **Merge.** Keep governance files; take everything else from the scaffold:
 
    ```bash
-   rm -rf .scaffold/node_modules .scaffold/.next
-   rsync -a --ignore-existing .scaffold/ ./
+   rm -rf .scaffold/<name>/node_modules .scaffold/<name>/.next
+   rsync -a --ignore-existing .scaffold/<name>/ ./
    ```
 
-   `AGENTS.md` and `README.md` already exist, so the scaffold's copies are skipped. Next.js re-adds its agent-rules block to `AGENTS.md` on `next dev`; add it now so the tree stays clean: append every `<!-- BEGIN:nextjs-... -->` to `<!-- END:nextjs-... -->` block from `.scaffold/AGENTS.md` to the end of `AGENTS.md` under a `## Next.js agent rules` heading. Then `rm -rf .scaffold` and set `"name"` in `package.json` to the project name.
+   `AGENTS.md` and `README.md` already exist, so the scaffold's copies are skipped. Next.js re-adds its agent-rules block to `AGENTS.md` on `next dev`; add it now so the tree stays clean: append every `<!-- BEGIN:nextjs-... -->` to `<!-- END:nextjs-... -->` block from `.scaffold/<name>/AGENTS.md` to the end of `AGENTS.md` under a `## Next.js agent rules` heading. Then `rm -rf .scaffold`. The scaffold sits in `.scaffold/<name>` because npm names cannot start with a dot; that also gives `package.json` the right name.
 
 4. **Upgrade to latest.** create-next-app pins some tools behind latest (Biome, `@types/node`, TypeScript). Run:
 
@@ -58,19 +59,21 @@ Run the steps in this order. Each one names its check.
 
 6. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Add JSDoc to their default exports. Leave the page markup alone.
 
+   Replace `LayoutProps<"/">` in the layout with `Readonly<{ children: React.ReactNode }>`. Under TypeScript 7, Next's generated global `LayoutProps` and `PageProps` types do not resolve, so house code declares route props locally.
+
 7. **Scripts.** Set in `package.json`:
 
    ```json
    "lint": "biome check .",
    "format": "biome format --write .",
-   "typecheck": "tsc --noEmit",
+   "typecheck": "next typegen && tsc --noEmit",
    "test": "vitest run",
    "check": "bun run lint && bun run typecheck && bun run test && bun run build"
    ```
 
 8. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored).
 
-9. **Gate.** `bunx biome check --write .`, then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
+9. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
 
 10. **Commit.** `git add -A && git commit -m "chore: scaffold dashboard stack"`. If stage 1 created a GitHub repo, push only after the user confirms.
 

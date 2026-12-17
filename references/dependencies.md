@@ -21,7 +21,8 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `motion`                    | runtime | Animation, imported as `motion/react`      |
 | `typescript`                | dev     | Types                                      |
 | `tailwindcss`               | dev     | Styles                                     |
-| `@tailwindcss/postcss`      | dev     | Tailwind v4 PostCSS plugin                 |
+| `@tailwindcss/turbopack` | dev | Tailwind v4 Turbopack loader (create-next-app default) |
+| `@tailwindcss/postcss` | dev | Tailwind v4 PostCSS plugin, when not on Turbopack |
 | `@types/node`               | dev     | Types                                      |
 | `@types/react`              | dev     | Types                                      |
 | `@types/react-dom`          | dev     | Types                                      |
@@ -29,8 +30,6 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `vitest`                    | dev     | Tests                                      |
 | `jsdom`                     | dev     | DOM for component tests                    |
 | `@testing-library/react`    | dev     | Component tests                            |
-| `@vitejs/plugin-react`      | dev     | JSX in Vitest                              |
-| `vite-tsconfig-paths`       | dev     | `@/` alias in Vitest                       |
 | `mongodb-memory-server`     | dev     | In-memory MongoDB for tests                |
 | `@electric-sql/pglite`      | dev     | In-memory Postgres for tests               |
 | `@google/design.md`         | dev     | Lints DESIGN.md                            |
