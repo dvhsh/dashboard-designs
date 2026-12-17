@@ -10,12 +10,13 @@
 "use client";
 
 import { type FetchQueryOptions, useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, useRef } from "react";
 
 type PrefetchLinkProps = Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & {
-  href: string;
+  href: Route;
   /** Data the next page reads first; prefetched into the query cache alongside the route. */
   query?: FetchQueryOptions;
 };

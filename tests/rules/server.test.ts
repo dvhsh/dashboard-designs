@@ -85,4 +85,14 @@ describe("checkCacheScope", () => {
       )[0]?.message,
     ).toMatch(/never cache/);
   });
+
+  test("cache in a secrets path fails", () => {
+    expect(
+      checkCacheScope(
+        project({
+          "src/lib/secrets/vault.ts": `export const read = async (scope: CacheScope) => {\n  "use cache";\n  return 1;\n};`,
+        }),
+      ).map((v) => v.rule),
+    ).toEqual(["cache-scope"]);
+  });
 });
