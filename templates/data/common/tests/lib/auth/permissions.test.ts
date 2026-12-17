@@ -33,6 +33,12 @@ describe("can", () => {
     expect(can(user("user"), "audit:read")).toBe(false);
   });
 
+  test("admins and users may use AI", () => {
+    expect(can(user("admin"), "ai:use")).toBe(true);
+    expect(can(user("user"), "ai:use")).toBe(true);
+    expect(can(key({ audit: ["read"] }), "ai:use")).toBe(false);
+  });
+
   test("users manage their own API keys", () => {
     expect(can(user("user"), "apiKey:create")).toBe(true);
   });
