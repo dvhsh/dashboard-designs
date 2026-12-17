@@ -11,7 +11,7 @@
 import { animate, motion, useMotionValue } from "motion/react";
 import { type ReactNode, type TouchEvent, useRef } from "react";
 import { OVERSCROLL_MAX, OVERSCROLL_RESISTANCE, SPRING_SNAPPY } from "@/constants/motion";
-import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
+import { usePrefersReducedMotion } from "../use-prefers-reduced-motion";
 
 /**
  * How far content follows a pull of `offset` px past the edge.

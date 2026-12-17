@@ -17,7 +17,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates                      |
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
-| `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 24 shared motion patterns |
+| `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 40-odd shared motion patterns, a fenced expressive tier, and a `/motion` gallery |
 | `dashboard-commands` | Command palette (⌘K: pages, page actions, record search, recents), one shortcut registry, `useShortcut`, `?` sheet |
 | `dashboard-data-views` | Server-paged tables: URL filter and sort state, cached pages, offset and cursor pagers, empty states, `tabular-nums`, windowed rows |
 | `dashboard-feedback` | Toasts with Undo, one screen-reader announcer, hold-to-confirm, danger dialogs, pending buttons |

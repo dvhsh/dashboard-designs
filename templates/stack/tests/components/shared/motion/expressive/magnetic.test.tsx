@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { Magnetic } from "@/components/shared/motion/magnetic";
-import { render, stubMedia } from "../../../_helpers/render";
+import { Magnetic } from "@/components/shared/motion/expressive/magnetic";
+import { render, stubMedia } from "../../../../_helpers/render";
 
 const active = (media: string[]) => {
   stubMedia(media);

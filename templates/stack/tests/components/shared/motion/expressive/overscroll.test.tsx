@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { rubberBand } from "@/components/shared/motion/overscroll";
+import { rubberBand } from "@/components/shared/motion/expressive/overscroll";
 
 describe("rubberBand", () => {
   test("resists and caps in both directions", () => {

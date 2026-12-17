@@ -26,6 +26,7 @@ describe("parseEnv", () => {
       LOG_LEVEL: "info",
       STORAGE_DIR: "./storage",
       MAIL_DISABLED: false,
+      MOTION_GALLERY: false,
     });
   });
 
@@ -65,6 +66,7 @@ describe("parseEnv", () => {
       LOG_LEVEL: "info",
       STORAGE_DIR: "./storage",
       MAIL_DISABLED: false,
+      MOTION_GALLERY: false,
     });
   });
 
