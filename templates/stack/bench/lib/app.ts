@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, type SpawnOptions, spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 
@@ -51,6 +51,32 @@ const waitUntilUp = async (url: string, child: ChildProcess): Promise<void> => {
 };
 
 /**
+ * Starts a command in its own process group, so `stop` ends it and everything it started
+ * (`bunx` runs `next start`, which runs `next-server`).
+ * @param command Program.
+ * @param args Arguments.
+ * @param options Spawn options; stdout is piped.
+ */
+export const spawnGroup = (command: string, args: string[], options: SpawnOptions) => {
+  const child = spawn(command, args, {
+    stdio: ["ignore", "pipe", "ignore"],
+    ...options,
+    detached: true,
+  });
+  const stop = (): Promise<void> =>
+    new Promise((resolve) => {
+      if (child.exitCode !== null || child.signalCode !== null || !child.pid) return resolve();
+      child.once("exit", () => resolve());
+      try {
+        process.kill(-child.pid, "SIGTERM");
+      } catch {
+        resolve(); // the group already ended
+      }
+    });
+  return { child, stop };
+};
+
+/**
  * Cookies for every bench page: a placeholder session cookie gets past the sign-in redirect in
  * `src/proxy.ts`, which checks only that one exists. A page that verifies the session
  * (`requirePageUser`) needs a real seeded session instead.
@@ -75,23 +101,14 @@ export const startApp = async ({ build = false }: { build?: boolean } = {}): Pro
   }
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const child = spawn("bunx", ["next", "start", "-p", String(port)], {
+  const { child, stop } = spawnGroup("bunx", ["next", "start", "-p", String(port)], {
     env: { ...env, APP_URL: url },
-    stdio: "ignore",
   });
   try {
     await waitUntilUp(url, child);
   } catch (error) {
-    child.kill();
+    await stop();
     throw error;
   }
-  return {
-    url,
-    stop: () =>
-      new Promise((resolve) => {
-        if (child.exitCode !== null) return resolve();
-        child.once("exit", () => resolve());
-        child.kill();
-      }),
-  };
+  return { url, stop };
 };

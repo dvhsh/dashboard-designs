@@ -81,3 +81,11 @@ Exact sidebar width and look (tokens, `dashboard-design`), drawer animation deta
 ## Verification
 
 Plugin check; the four generated apps: typecheck, lint, tests, `next build` (pg) and OpenNext build (d1); `bun run bench` green on e2e-pg with a freshly captured baseline. One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, with these changes: `Sheet` and its `SheetPanel` live in `src/components/shared/motion/` (`ui/` may not import `Press` or motion), and `Dialog` gained `className` and `wrap` so the panel wraps title and body; a sheet closes without an exit animation (the native dialog closes at once). The bench passes a placeholder session cookie past the sign-in redirect and placeholder `REDIS_URL`/`APP_URL` to `next start`; pages that verify the session need a seeded one. It prints through `bench/lib/say.ts`, so `noConsole` stays on. The first bench runs found real template faults, fixed in the template: tap targets under 44 px on touch (a coarse-pointer rule in `theme.css`; the overview "Home" link went, the shell replaces it) and a stat chip failing contrast (now `text-secondary-fg`). `axe-core` joined `references/dependencies.md`. Overview Archive already had a non-swipe path.
+
+Fixed after review, each with a test that failed first: stopping the bench kills the whole process group, so no `next-server` outlives a run; click-to-content counts only changes inside `main` after the URL reaches the route, and never reports zero or NaN; the bench and `theme.css` share one tap rule (44 px, checkboxes and radios 24 px, links inside text exempt); a route the sidebar does not link is not timed, and a metric the baseline has but the run lacks fails; the heading check counts `role="heading"` and skips `aria-hidden`; a dialog whose opener is hidden on close (the phone Menu after the screen widens) hands focus to `<main>`. The bottom sheet drags only from its handle so its content scrolls, sheets use logical (RTL-aware) edges, the no-baseline hint includes `--build`, and SKILL.md says `bun run bench` fails until a baseline is captured.
+
+No deferred minors.

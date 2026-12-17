@@ -8,7 +8,7 @@
 
 "use client";
 
-import { animate, motion, useMotionValue } from "motion/react";
+import { animate, motion, useDragControls, useMotionValue } from "motion/react";
 import type { ReactNode } from "react";
 import { SHEET_DISMISS_OFFSET, SHEET_DISMISS_VELOCITY } from "@/constants/mobile";
 import { DRAG_ELASTIC, EASED, SLIDE_OFFSET, SPRING_SNAPPY } from "@/constants/motion";
@@ -37,8 +37,8 @@ const FROM: Record<SheetSide, { x?: number; y?: number }> = {
 };
 
 const SHAPE: Record<SheetSide, string> = {
-  start: "h-full rounded-r-3",
-  end: "h-full rounded-l-3",
+  start: "h-full rounded-e-3",
+  end: "h-full rounded-s-3",
   bottom: "max-h-dvh rounded-t-3",
 };
 
@@ -60,12 +60,16 @@ export const SheetPanel = ({
   const reduce = usePrefersReducedMotion();
   const y = useMotionValue(0);
   const drags = side === "bottom" && !reduce;
+  // Drag starts only on the handle, so the panel's own content still scrolls on touch.
+  const controls = useDragControls();
   return (
     <motion.div
       initial={reduce ? { opacity: 0 } : { opacity: 0, ...FROM[side] }}
       animate={{ opacity: 1, x: 0, y: 0 }}
       transition={EASED}
       drag={drags ? "y" : false}
+      dragControls={controls}
+      dragListener={false}
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0, bottom: 1 - DRAG_ELASTIC }}
       style={drags ? { y } : undefined}
@@ -79,7 +83,7 @@ export const SheetPanel = ({
       <Press
         aria-label="Close"
         onClick={onClose}
-        className="concentric absolute top-2 right-2 grid size-6 place-items-center text-lg"
+        className="concentric absolute end-2 top-2 grid size-6 place-items-center text-lg"
       >
         ×
       </Press>
