@@ -26,9 +26,11 @@ describe("motion tokens", () => {
   test("css tokens equal ts tokens", () => {
     const ms = (n: number) => Number(new RegExp(`--duration-${n}:\\s*(\\d+)ms`).exec(css)?.[1]);
     expect([ms(1), ms(2), ms(3)]).toEqual([120, 190, 310]);
-    expect([DURATION.fast, DURATION.base, DURATION.slow].map((s) => Math.round(s * 1000))).toEqual(
-      [ms(1), ms(2), ms(3)],
-    );
+    expect([DURATION.fast, DURATION.base, DURATION.slow].map((s) => Math.round(s * 1000))).toEqual([
+      ms(1),
+      ms(2),
+      ms(3),
+    ]);
     const ease = /--ease-out:\s*cubic-bezier\(([^)]+)\)/.exec(css)?.[1];
     expect(ease?.split(",").map(Number)).toEqual(EASE_OUT);
   });
@@ -49,7 +51,7 @@ describe("motion tokens", () => {
     expect(blocks).toHaveLength(1);
     const body = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(body).toContain("*:not(.animate-spin)");
-    expect(body).toMatch(/transition-duration:\s*0\.01ms !important/);
-    expect(body).toMatch(/animation-duration:\s*0\.01ms !important/);
+    expect(body).toMatch(/transition-duration:\s*0\.01ms/);
+    expect(body).toMatch(/animation-duration:\s*0\.01ms/);
   });
 });

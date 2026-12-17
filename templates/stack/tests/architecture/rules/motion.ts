@@ -8,8 +8,8 @@
  * @whererun [SERVER]
  */
 
-import { read, sourceFiles, stripComments, type Violation } from "./files";
 import { classes, code, violation } from "./design";
+import { read, sourceFiles, stripComments, type Violation } from "./files";
 
 const TOKENS = "src/constants/motion.ts";
 const MOTION_DIR = "src/components/shared/motion/";
