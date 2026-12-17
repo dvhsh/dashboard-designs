@@ -15,6 +15,10 @@ export type RenderVars = {
   description: string;
   year: string;
   created: string;
+  /** Copyright holder and author name. */
+  owner: string;
+  /** GitHub handle, without @. */
+  github: string;
   visibility: "public" | "private";
 };
 
@@ -72,7 +76,8 @@ export function renderTemplates(
 /** Read `--flag value` pairs from argv. */
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(`--${name}`);
-  return i === -1 ? undefined : args[i + 1];
+  const value = i === -1 ? undefined : args[i + 1];
+  return value?.startsWith("--") ? undefined : value;
 }
 
 if (import.meta.main) {
@@ -87,7 +92,7 @@ if (import.meta.main) {
     (visibility !== "public" && visibility !== "private")
   ) {
     console.error(
-      "Usage: bun render.ts <template-dir> <out-dir> --name <name> --description <text> --visibility public|private [--created YYYY-MM-DD]",
+      "Usage: bun render.ts <template-dir> <out-dir> --name <name> --description <text> --visibility public|private [--owner <name>] [--github <handle>] [--created YYYY-MM-DD]",
     );
     process.exit(1);
   }
@@ -98,6 +103,8 @@ if (import.meta.main) {
     description: flag(args, "description") ?? "",
     year: created.slice(0, 4),
     created,
+    owner: flag(args, "owner") ?? "David Heffler",
+    github: flag(args, "github") ?? "dvhsh",
     visibility,
   });
   console.log(written.map((f) => path.relative(out, f)).join("\n"));

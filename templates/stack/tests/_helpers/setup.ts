@@ -1,6 +1,6 @@
 /**
  * @file setup.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Global test setup: a valid env so modules that read it can load.
  * @whererun [SERVER]

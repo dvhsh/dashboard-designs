@@ -1,6 +1,6 @@
 /**
  * @file env.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Parses process.env once at boot and fails loudly on bad config.
  * @whererun [SERVER]

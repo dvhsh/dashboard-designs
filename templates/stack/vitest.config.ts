@@ -1,6 +1,6 @@
 /**
  * @file vitest.config.ts
- * @author David Heffler (@dvhsh)
+ * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Vitest projects: node for logic, jsdom for components. Tests live in tests/.
  * @whererun [SERVER]

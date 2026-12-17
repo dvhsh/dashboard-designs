@@ -1,3 +1,3 @@
 # Contributors
 
-- David Heffler ([@dvhsh](https://github.com/dvhsh)): creator and maintainer
+- {{owner}} ([@{{github}}](https://github.com/{{github}})): creator and maintainer
