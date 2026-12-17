@@ -13,3 +13,13 @@ export const NAV: NavItem[] = [
   { href: "/overview", label: "Overview" },
   { href: "/records", label: "Records", keywords: ["table", "list"] },
 ];
+
+/** Where a page outside NAV is linked from. `link` is the exact text `file` must hold (default `href="<route>"`); dynamic routes need it. */
+export type ParentLink = { parent: string; file: string; link?: string };
+
+/**
+ * Pages outside NAV, keyed by route (`/records/[id]`), with the file that links to them. The
+ * reachability check fails a page in neither table and an entry whose page, file or link is gone.
+ * Write `link` in double quotes.
+ */
+export const PARENT_LINKED: Record<string, ParentLink> = {};
