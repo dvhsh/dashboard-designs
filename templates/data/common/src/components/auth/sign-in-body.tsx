@@ -7,7 +7,10 @@
  */
 
 import { redirect } from "next/navigation";
+import { PasskeySignIn } from "@/components/auth/passkey-sign-in";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { Field } from "@/components/shared/field";
+import { SIGN_IN } from "@/constants/auth";
 import { signedIn } from "@/lib/auth/request-deps";
 import { safeNext } from "@/utils/safe-next";
 
@@ -24,10 +27,16 @@ export const SignInBody = async ({ searchParams }: { searchParams: Promise<Searc
   if (await signedIn()) redirect("/overview");
   const { next, notice } = await searchParams;
   const message = typeof notice === "string" ? NOTICES[notice] : undefined;
+  const target = safeNext(typeof next === "string" ? next : "/overview");
   return (
     <>
       {message ? <p>{message}</p> : null}
-      <SignInForm next={safeNext(typeof next === "string" ? next : "/overview")} />
+      {SIGN_IN.password ? <SignInForm next={target} /> : null}
+      {SIGN_IN.passkey && !SIGN_IN.password ? (
+        // Only for autofill: the browser lists saved passkeys under this field.
+        <Field name="email" label="Email" type="email" autoComplete="username webauthn" />
+      ) : null}
+      {SIGN_IN.passkey ? <PasskeySignIn next={target} /> : null}
     </>
   );
 };

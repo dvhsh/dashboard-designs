@@ -13,6 +13,7 @@ import { getAuth } from "@/lib/auth/auth";
 import { changePasswordForm, type FormState, renameForm, revokeSession } from "@/lib/auth/forms";
 import { createInvite, revokeInvite } from "@/lib/auth/invites";
 import { createServiceKey, revokeServiceKey } from "@/lib/auth/keys";
+import { removePasskey, renamePasskey } from "@/lib/auth/passkeys";
 import { ALL_PERMISSIONS, type Permission } from "@/lib/auth/permissions";
 import { formDeps } from "@/lib/auth/request-deps";
 import { getDb } from "@/lib/db";
@@ -109,3 +110,24 @@ export const createInviteAction = async (raw: unknown) => createInviteActionRun(
 
 /** Stop an invite from working. */
 export const revokeInviteAction = async (raw: unknown) => revokeInviteActionRun(raw);
+
+const renamed = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1, "Name the passkey.").max(64),
+});
+
+const renamePasskeyActionRun = action(
+  { input: renamed, permission: null },
+  async ({ id: key, name }, actor) =>
+    renamePasskey(actor, key, name, { auth: await getAuth(), db: await getDb() }),
+);
+
+const removePasskeyActionRun = action({ input: id, permission: null }, async ({ id: key }, actor) =>
+  removePasskey(actor, key, { auth: await getAuth(), db: await getDb() }),
+);
+
+/** Rename one of the user's passkeys. */
+export const renamePasskeyAction = async (raw: unknown) => renamePasskeyActionRun(raw);
+
+/** Remove one of the user's passkeys, unless it is their last way in. */
+export const removePasskeyAction = async (raw: unknown) => removePasskeyActionRun(raw);

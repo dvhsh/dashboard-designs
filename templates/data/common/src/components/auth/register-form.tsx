@@ -9,15 +9,24 @@
 
 import { useActionState } from "react";
 import { registerAction } from "@/app/(auth)/actions";
+import { PasskeyEnrol } from "@/components/auth/passkey-enrol";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Input } from "@/components/ui/input";
-import { PASSWORD_MIN } from "@/constants/auth";
+import { PASSWORD_MIN, SIGN_IN } from "@/constants/auth";
 
 /** The register form. `token` comes from an invite link; `email` is fixed when the invite names one. */
 export const RegisterForm = ({ token, email }: { token?: string; email?: string | null }) => {
   const [state, submit] = useActionState(registerAction, {});
+  if (state.enrol)
+    return (
+      <PasskeyEnrol
+        token={state.enrol}
+        signIn={!state.verify}
+        next={state.verify ? "/sign-in?notice=verify" : "/overview"}
+      />
+    );
   return (
     <form action={submit} className="flex flex-col gap-4" noValidate>
       {token ? <Input type="hidden" name="token" value={token} /> : null}
@@ -39,15 +48,17 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
         defaultValue={email ?? state.values?.email}
         error={state.fields?.email}
       />
-      <Field
-        name="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={PASSWORD_MIN}
-        error={state.fields?.password ?? `At least ${PASSWORD_MIN} characters.`}
-      />
+      {SIGN_IN.password ? (
+        <Field
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={PASSWORD_MIN}
+          error={state.fields?.password ?? `At least ${PASSWORD_MIN} characters.`}
+        />
+      ) : null}
       <FormError message={state.error} />
       <SubmitButton pendingLabel="Creating account">Create account</SubmitButton>
     </form>
