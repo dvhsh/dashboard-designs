@@ -9,8 +9,9 @@
 "use client";
 
 import { Reorder } from "motion/react";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { SPRING_LAYOUT } from "@/constants/motion";
+import { announce } from "@/lib/feedback/announce";
 
 /**
  * `items` with the item at `from` moved to `to`; out-of-range moves return a copy unchanged.
@@ -47,35 +48,29 @@ export const SortableList = <T,>({
   onReorder: (items: T[]) => void;
   render: (item: T) => ReactNode;
 }) => {
-  const [said, setSaid] = useState("");
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
     if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
     const to = index + (event.key === "ArrowUp" ? -1 : 1);
     if (to < 0 || to >= items.length) return;
     event.preventDefault();
     onReorder(move(items, index, to));
-    setSaid(`Moved ${label(items[index] as T)} to position ${to + 1} of ${items.length}`);
+    announce(`Moved ${label(items[index] as T)} to position ${to + 1} of ${items.length}`);
   };
   return (
-    <>
-      <Reorder.Group axis="y" values={items} onReorder={onReorder} className="flex flex-col gap-2">
-        {items.map((item, index) => (
-          <Reorder.Item
-            key={getId(item)}
-            value={item}
-            transition={SPRING_LAYOUT}
-            tabIndex={0}
-            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-            onKeyDown={(event: KeyboardEvent<HTMLLIElement>) => onKeyDown(event, index)}
-            className="cursor-grab active:cursor-grabbing"
-          >
-            {render(item)}
-          </Reorder.Item>
-        ))}
-      </Reorder.Group>
-      <p className="sr-only" aria-live="polite">
-        {said}
-      </p>
-    </>
+    <Reorder.Group axis="y" values={items} onReorder={onReorder} className="flex flex-col gap-2">
+      {items.map((item, index) => (
+        <Reorder.Item
+          key={getId(item)}
+          value={item}
+          transition={SPRING_LAYOUT}
+          tabIndex={0}
+          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+          onKeyDown={(event: KeyboardEvent<HTMLLIElement>) => onKeyDown(event, index)}
+          className="cursor-grab active:cursor-grabbing"
+        >
+          {render(item)}
+        </Reorder.Item>
+      ))}
+    </Reorder.Group>
   );
 };

@@ -38,6 +38,7 @@ import {
 } from "./rules/design";
 import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
+import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
 import type { Violation } from "./rules/files";
 import { checkTestMirror } from "./rules/mirror";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
@@ -111,6 +112,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["table labels", () => checkTableLabels(root)],
   ["raw tables", () => checkRawTables(root)],
   ["url writes", () => checkUrlWrites(root)],
+  ["live regions", () => checkLiveRegions(root)],
+  ["browser dialogs", () => checkBrowserDialogs(root)],
 ];
 
 describe("architecture", () => {

@@ -10,6 +10,8 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { AnnouncerRegion } from "@/components/shared/announcer-region";
+import { ANNOUNCER_REGION_ID } from "@/lib/feedback/announce";
 import { act, render } from "../../_helpers/render";
 
 const push = vi.fn();
@@ -87,6 +89,7 @@ const mount = () => {
   const r = render(
     <QueryClientProvider client={client}>
       <CommandActionsProvider>
+        <AnnouncerRegion />
         <CommandButton />
         <Archive />
         <CommandPalette />
@@ -177,10 +180,10 @@ describe("CommandPalette", () => {
     type("abc");
     await wait(300);
     // The response lands in a later tick than the debounce.
-    await wait(50);
+    await wait(150);
     expect(fetches).toEqual(["abc"]);
     expect(items()).toEqual(expect.arrayContaining(["Invoice abc", "Deploy abc"]));
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("2 results");
+    expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
   });
 
   test("search failure shows an alert, pages still listed", async () => {
@@ -190,7 +193,9 @@ describe("CommandPalette", () => {
     type("bill");
     await wait(300);
     await wait(50);
-    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Search failed. Try again.");
+    expect(document.querySelector('[role="alert"]:not(#announcer-alert)')?.textContent).toBe(
+      "Search failed. Try again.",
+    );
     expect(items()).toContain("Billing");
   });
 
@@ -204,18 +209,13 @@ describe("CommandPalette", () => {
     expect(document.querySelector("[cmdk-empty]")).toBeNull();
   });
 
-  test("the live region exists before the palette opens", () => {
-    mount();
-    expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
-  });
-
   test("a pending search does not announce the previous count", async () => {
     mount();
     key("k", { ctrlKey: true });
     type("ab");
     await wait(300);
-    await wait(50);
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("2 results");
+    await wait(150);
+    expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => {})),
@@ -223,7 +223,7 @@ describe("CommandPalette", () => {
     type("abcd");
     await wait(300);
     await wait(50);
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
+    expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("");
   });
 
   test("the palette marker sits inside the dialog (cmdk forwards it)", () => {
