@@ -9,7 +9,7 @@
 "use client";
 
 import type { PointerEvent, ReactNode } from "react";
-import { useFinePointer, usePrefersReducedMotion } from "./use-prefers-reduced-motion";
+import { useFinePointer, usePrefersReducedMotion } from "../use-prefers-reduced-motion";
 
 /**
  * A surface with a pointer spotlight.

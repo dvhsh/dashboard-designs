@@ -47,6 +47,7 @@ import { checkMailImports } from "./rules/mail";
 import { checkTestMirror } from "./rules/mirror";
 import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
+import { checkExpressiveFence } from "./rules/motion-expressive";
 import { checkDefaultPages } from "./rules/pages";
 import {
   checkEffectFetch,
@@ -110,6 +111,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["motion values", () => checkMotionValues(root)],
   ["motion imports", () => checkMotionImports(root)],
   ["reduced motion", () => checkReducedMotion(root)],
+  ["motion expressive", () => checkExpressiveFence(root)],
   ["effect fetch", () => checkEffectFetch(root)],
   ["raw img", () => checkRawImg(root)],
   ["query signal", () => checkQuerySignal(root)],

@@ -7,10 +7,10 @@
  */
 
 import { describe, expect, test } from "vitest";
+import { useParticles } from "@/components/shared/motion/expressive/use-particles";
 import { Press } from "@/components/shared/motion/press";
-import { useParticles } from "@/components/shared/motion/use-particles";
 import { PARTICLE_COUNT } from "@/constants/motion";
-import { act, render, stubMedia } from "../../../_helpers/render";
+import { act, render, stubMedia } from "../../../../_helpers/render";
 
 const Probe = () => {
   const { burst, node } = useParticles();

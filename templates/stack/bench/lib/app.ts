@@ -21,6 +21,7 @@ const BENCH_ENV = {
   REDIS_URL: "redis://localhost:6379",
   BETTER_AUTH_SECRET: "x".repeat(32),
   MAIL_DISABLED: "true",
+  MOTION_GALLERY: "true",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 

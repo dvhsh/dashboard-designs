@@ -66,7 +66,7 @@ export const HoldToConfirm = ({
       }}
       onKeyUp={(event) => isKey(event.key) && cancel()}
       onBlur={cancel}
-      className="concentric bg-secondary text-danger relative h-6 overflow-hidden px-4 text-sm select-none"
+      className="concentric bg-secondary text-secondary-fg relative h-6 overflow-hidden px-4 text-sm select-none"
     >
       <motion.span
         aria-hidden="true"

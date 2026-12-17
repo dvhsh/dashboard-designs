@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 import { Press } from "./press";
 
 /** A theme choice; "system" follows the operating system. */
@@ -52,8 +52,14 @@ export const ThemeSwitch = () => {
   const [theme, setTheme] = useState<Theme | null>(null);
   useEffect(() => setTheme(current()), []);
   const shown = theme ?? "system";
-  const cycle = () => {
+  const cycle = (event: MouseEvent<HTMLButtonElement>) => {
     const next = nextTheme(shown);
+    // The wipe grows from the pointer; from a keyboard press (no pointer), from the button.
+    const box = event.currentTarget.getBoundingClientRect();
+    const pointer = event.detail > 0;
+    const root = document.documentElement.style;
+    root.setProperty("--wipe-x", `${pointer ? event.clientX : box.left + box.width / 2}px`);
+    root.setProperty("--wipe-y", `${pointer ? event.clientY : box.top + box.height / 2}px`);
     setTheme(next);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (document.startViewTransition && !still)

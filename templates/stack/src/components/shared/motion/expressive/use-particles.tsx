@@ -11,7 +11,7 @@
 import { motion } from "motion/react";
 import { type ReactNode, useCallback, useState } from "react";
 import { DURATION, EASE_OUT, PARTICLE_COUNT, SLIDE_OFFSET } from "@/constants/motion";
-import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
+import { usePrefersReducedMotion } from "../use-prefers-reduced-motion";
 
 type Burst = { id: number; x: number; y: number };
 

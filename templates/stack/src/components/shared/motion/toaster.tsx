@@ -33,7 +33,10 @@ const useHidden = (): boolean => {
   return hidden;
 };
 
-/** The toast stack. Render once, beside AnnouncerRegion. */
+/**
+ * The toast stack: collapsed, toasts sit behind the newest, smaller and higher; hover or focus
+ * fans them into a list and pauses their timers. Render once, beside AnnouncerRegion.
+ */
 export const Toaster = () => {
   const toasts = useSyncExternalStore(subscribe, getToasts, () => NONE);
   const [hovered, setHovered] = useState(false);
@@ -85,11 +88,13 @@ export const Toaster = () => {
     if (!el.matches(":hover")) setHovered(false);
   }, [toasts]);
 
+  const expanded = hovered || focused;
   return (
     <ol
       ref={list}
       aria-label="Notifications"
-      className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:right-4 sm:left-auto sm:w-full sm:max-w-md"
+      data-expanded={String(expanded)}
+      className={`fixed inset-x-4 bottom-4 z-50 sm:right-4 sm:left-auto sm:w-full sm:max-w-md ${expanded ? "flex flex-col gap-2" : "grid items-end"}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={onFocus}
@@ -97,8 +102,14 @@ export const Toaster = () => {
       onKeyDown={onKeyDown}
     >
       <AnimatePresence initial={false}>
-        {toasts.map((t) => (
-          <ToastItem key={t.id} toast={t} paused={hovered || focused || hidden} onClose={close} />
+        {toasts.map((t, index) => (
+          <ToastItem
+            key={t.id}
+            toast={t}
+            depth={expanded ? 0 : toasts.length - 1 - index}
+            paused={expanded || hidden}
+            onClose={close}
+          />
         ))}
       </AnimatePresence>
     </ol>

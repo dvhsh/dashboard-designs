@@ -28,6 +28,8 @@ export type ParentLink = { parent: string; file: string; link?: string };
  * Write `link` in double quotes; keep each entry a plain object literal.
  */
 export const PARENT_LINKED: Record<string, ParentLink> = {
+  // The motion gallery: off unless MOTION_GALLERY=true; the bench visits it.
+  "/motion": { parent: "bench", file: "bench/lib/routes.ts", link: "/motion" },
   // Signed-out pages link to each other; the proxy sends every signed-out visitor to sign-in.
   "/sign-in": { parent: "/register", file: "src/app/(auth)/register/page.tsx" },
   "/register": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
