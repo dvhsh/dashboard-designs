@@ -16,6 +16,7 @@ export const NAV: NavItem[] = [
   { href: "/overview", label: "Overview" },
   { href: "/records", label: "Records", keywords: ["table", "list"] },
   { href: "/settings", label: "Settings", keywords: ["account", "profile", "theme", "invite"] },
+  { href: "/help", label: "Help", keywords: ["docs", "guide"] },
   ...TARGET_NAV,
 ];
 
@@ -30,6 +31,12 @@ export type ParentLink = { parent: string; file: string; link?: string };
 export const PARENT_LINKED: Record<string, ParentLink> = {
   // The motion gallery: off unless MOTION_GALLERY=true; the bench visits it.
   "/motion": { parent: "bench", file: "bench/lib/routes.ts", link: "/motion" },
+  // Help pages: listed on the help index.
+  "/help/[slug]": {
+    parent: "/help",
+    file: "src/app/(dashboard)/help/page.tsx",
+    link: "`/help/",
+  },
   // The accessibility statement: linked from the sidebar and drawer footers (and the sign-in card).
   "/accessibility": { parent: "/overview", file: "src/components/shared/app-shell.tsx" },
   // Signed-out pages link to each other; the proxy sends every signed-out visitor to sign-in.

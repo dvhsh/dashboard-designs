@@ -12,7 +12,7 @@ declare module "*.mdx" {
   import type { JSX } from "react";
 
   /** Title, summary and list position of a help page. */
-  export const meta: { title: string; summary: string; order: number };
+  export const meta: import("@/content/help/index").HelpMeta;
   /** The compiled page. */
   const MDXContent: (props: MDXProps) => JSX.Element;
   export default MDXContent;
