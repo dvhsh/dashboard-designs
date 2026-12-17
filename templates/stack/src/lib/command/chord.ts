@@ -36,7 +36,11 @@ export const matchesChord = (e: ChordEvent, keys: string[], apple: boolean): boo
   const mod = keys.includes("Mod");
   const meta = apple ? mod : false;
   const ctrl = apple ? false : mod;
-  if (e.metaKey !== meta || e.ctrlKey !== ctrl || e.altKey !== keys.includes("Alt")) return false;
+  // AltGr reports as Ctrl+Alt; on some layouts it is how "?" or "/" is typed at all.
+  const altGr = e.ctrlKey && e.altKey && !hasCase(key) && !mod && !keys.includes("Alt");
+  const ctrlKey = altGr ? false : e.ctrlKey;
+  const altKey = altGr ? false : e.altKey;
+  if (e.metaKey !== meta || ctrlKey !== ctrl || altKey !== keys.includes("Alt")) return false;
   if (hasCase(key) && e.shiftKey !== keys.includes("Shift")) return false;
   if (e.key.toLowerCase() === key.toLowerCase()) return true;
   // Option on a Mac changes the typed character (Option+R is "®"); fall back to the physical key.

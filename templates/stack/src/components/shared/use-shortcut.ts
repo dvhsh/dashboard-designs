@@ -25,9 +25,25 @@ const OPEN_MODAL =
 const POPPER_WRAPPER = "[data-radix-popper-content-wrapper]";
 const CHORD_MODIFIERS = ["Mod", "Alt"];
 
+/** Inputs that take typed text; checkboxes, radios and buttons do not. */
+const TEXT_INPUTS = new Set([
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "password",
+  "number",
+  "date",
+  "datetime-local",
+  "month",
+  "time",
+  "week",
+]);
+
 const isEditable = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
-  (target instanceof HTMLInputElement ||
+  ((target instanceof HTMLInputElement && TEXT_INPUTS.has(target.type)) ||
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement ||
     target.isContentEditable ||

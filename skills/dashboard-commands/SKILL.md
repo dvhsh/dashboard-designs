@@ -11,7 +11,7 @@ Every dashboard can be driven from the keyboard. ⌘K (Ctrl K elsewhere) opens a
 |---|---|
 | `src/constants/shortcuts.ts` | `SHORTCUTS`: every shortcut (`id`, `keys`, `label`, `group`, `scope`) |
 | `src/constants/nav.ts` | `NAV`: the pages the palette lists (`href`, `label`, `keywords?`) |
-| `src/constants/commands.ts` | `PALETTE_RESULTS_PER_KIND` (5), `RECENTS_LIMIT` (8) |
+| `src/constants/commands.ts` | `PALETTE_RESULTS_PER_KIND` (5), `RECENTS_LIMIT` (8), `PROVIDER_TIMEOUT_MS` (3000) |
 | `src/lib/command/chord.ts` | `matchesChord`, `formatChord` (`⌘K` / `Ctrl K`), `isApple` |
 | `src/lib/command/recents.ts` | recent pages in localStorage, ranked by frecency |
 | `src/lib/command/providers.ts` | `searchProviders`, `runProviders`: record search by type |
@@ -37,7 +37,8 @@ useShortcut("new-invoice", () => setOpen(true));
 
 - `Mod` is ⌘ on Apple and Ctrl elsewhere. Write the key last, as it appears on the keycap.
 - **Plain keys** (`?`, `/`, `j`) never fire inside text fields. Use them for global, non-destructive actions only.
-- **Chords with Mod or Alt** fire everywhere, fields included. Use them for anything a user may want while typing.
+- **Chords with Mod or Alt** fire everywhere, fields included. Use them for anything a user may want while typing. An Alt chord takes that character from typing on a Mac (Option+R no longer types ®), so prefer Mod chords for anything used inside fields.
+- Plain keys work on layouts that type them with AltGr (it reports as Ctrl+Alt). Checkboxes, radios and buttons are not text fields: plain keys still fire from them.
 - Shortcuts stay quiet while any other modal is open, so a dialog keeps its focus trap and Escape. `scope: "palette"` shortcuts fire only while the palette is open.
 - Never shadow a browser or OS chord (⌘T, ⌘W, ⌘L, ⌘R, Ctrl Tab). A unit test fails two shortcuts on one chord in one scope.
 - `document` or `window` key listeners anywhere else fail `keydown-listeners`. Element `onKeyDown` handlers (a list's arrow keys, a field's Enter) are fine.
@@ -64,7 +65,7 @@ Add every page to `NAV`. An href with no `page.tsx` fails `nav-routes` (route gr
 
 ## 4. Page actions
 
-A page's actions appear only while it is open. Register them from a client component; a server page renders a small client child that returns `null`:
+A page's actions appear only while it is open. If two mounted components register one id, the last one wins: it alone is listed and answers the shortcut. Register them from a client component; a server page renders a small client child that returns `null`:
 
 ```tsx
 "use client";
@@ -95,7 +96,7 @@ Add one provider per record type to `searchProviders`. A provider must pass `sig
 }
 ```
 
-Providers run in parallel. One that throws drops out and the rest still answer. Search is debounced (`SEARCH_DEBOUNCE_MS`), cancelled when the text changes, and announces its result count (`dashboard-performance`). Check permissions inside the provider: the palette shows whatever it returns.
+Providers run in parallel. One that throws, or takes longer than `PROVIDER_TIMEOUT_MS`, drops out and the rest still answer. Search is debounced (`SEARCH_DEBOUNCE_MS`), cancelled when the text changes, and announces its result count (`dashboard-performance`). Check permissions inside the provider: the palette shows whatever it returns.
 
 ## Check a page
 

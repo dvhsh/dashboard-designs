@@ -15,19 +15,21 @@ import { read, sourceFiles, stripComments, type Violation } from "./files";
 const HOOK = "src/components/shared/use-shortcut.ts";
 const SHORTCUTS = "src/constants/shortcuts.ts";
 const NAV = "src/constants/nav.ts";
+const GLOBAL_KEY_LISTENER =
+  /\b(?:document(?:\.body)?|window|globalThis)\.(?:addEventListener\(\s*["'`]key(?:down|up)["'`]|onkey(?:down|up)\s*=(?!=))/;
 
 /**
- * Key listeners on `document` or `window` only in use-shortcut.ts, so every shortcut is in the
- * registry and the `?` sheet. Element `onKeyDown` handlers are fine.
+ * Key listeners on `document`, `document.body`, `window` or `globalThis` (addEventListener or an
+ * `onkeydown`/`onkeyup` assignment) only in use-shortcut.ts, so every shortcut is in the registry
+ * and the `?` sheet. Element `onKeyDown` handlers are fine. A static check: a listener added
+ * through an alias (`const d = document`) is not seen.
  * @param root Project root.
  */
 export const checkKeydownListeners = (root: string): Violation[] =>
   code(root)
     .filter((f) => f !== HOOK)
     .flatMap((file) =>
-      /\b(?:document|window)\.addEventListener\(\s*["'`]key(?:down|up)["'`]/.test(
-        stripComments(read(root, file)),
-      )
+      GLOBAL_KEY_LISTENER.test(stripComments(read(root, file)))
         ? [
             violation(
               "keydown-listeners",
@@ -64,20 +66,24 @@ export const checkShortcutIds = (root: string): Violation[] => {
   );
 };
 
-/** A page route's URL pattern: route groups dropped, `[param]` matches one segment. */
+/**
+ * A page route's URL pattern, as Next matches it: route groups `(x)` and parallel slots `@x`
+ * dropped, `[x]` one segment, `[...x]` one or more, `[[...x]]` zero or more.
+ */
 const routePattern = (file: string): RegExp => {
-  const segments = path.posix
+  const parts = path.posix
     .dirname(file.replace(/^src\/app\/?/, ""))
     .split("/")
-    .filter((s) => s && s !== "." && !/^\(.*\)$/.test(s))
-    .map((s) =>
-      /^\[\[?\.\.\./.test(s)
-        ? ".*"
-        : /^\[.*\]$/.test(s)
-          ? "[^/]+"
-          : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-    );
-  return new RegExp(`^/${segments.join("/")}$`);
+    .filter((s) => s && s !== "." && !/^\(.*\)$/.test(s) && !s.startsWith("@"));
+  const source = parts
+    .map((s) => {
+      if (/^\[\[\.\.\./.test(s)) return "(?:/.*)?";
+      if (/^\[\.\.\./.test(s)) return "/.+";
+      if (/^\[.*\]$/.test(s)) return "/[^/]+";
+      return `/${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`;
+    })
+    .join("");
+  return new RegExp(`^${source || "/"}$`);
 };
 
 /**

@@ -91,4 +91,28 @@ describe("command rules", () => {
     });
     expect(checkKeydownListeners(root)).toEqual([]);
   });
+
+  test("more global listener forms fail", () => {
+    const root = project({
+      ...base,
+      "src/components/a.tsx": 'globalThis.addEventListener("keydown", on);',
+      "src/components/b.tsx": 'document.body.addEventListener("keyup", on);',
+      "src/components/c.tsx": "window.onkeydown = on;",
+    });
+    expect(checkKeydownListeners(root)).toHaveLength(3);
+  });
+
+  test("catch-alls and parallel slots match like Next", () => {
+    const root = project({
+      ...base,
+      "src/constants/nav.ts":
+        'export const NAV = [{ href: "/docs", label: "D" }, { href: "/docs/a/b", label: "D" }, { href: "/files", label: "F" }, { href: "/team", label: "T" }];',
+      "src/app/docs/[[...slug]]/page.tsx": "export default () => null;",
+      "src/app/files/[...path]/page.tsx": "export default () => null;",
+      "src/app/@modal/team/page.tsx": "export default () => null;",
+    });
+    expect(checkNavRoutes(root).map((v) => v.message)).toEqual([
+      expect.stringContaining('"/files"'),
+    ]);
+  });
 });

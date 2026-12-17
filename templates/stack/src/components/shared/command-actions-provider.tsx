@@ -27,6 +27,8 @@ export type CommandAction = { id: string; label: string; run: () => void; shortc
 
 type Registry = {
   actions: CommandAction[];
+  /** The registration that wins for each id (the last one); only it binds the shortcut. */
+  winners: Set<symbol>;
   add: (key: symbol, action: CommandAction) => void;
   remove: (key: symbol) => void;
 };
@@ -51,11 +53,19 @@ export const CommandActionsProvider = ({ children }: { children: ReactNode }) =>
   // biome-ignore lint/correctness/useExhaustiveDependencies: version marks a change to the ref's map.
   const actions = useMemo(() => {
     // The last registration of an id wins, kept at the first one's place.
-    const byId = new Map<string, CommandAction>();
-    for (const action of entries.current.values()) byId.set(action.id, action);
+    const byId = new Map<string, [symbol, CommandAction]>();
+    for (const entry of entries.current) byId.set(entry[1].id, entry);
     return [...byId.values()];
   }, [version]);
-  const value = useMemo(() => ({ actions, add, remove }), [actions, add, remove]);
+  const value = useMemo(
+    () => ({
+      actions: actions.map(([, action]) => action),
+      winners: new Set(actions.map(([key]) => key)),
+      add,
+      remove,
+    }),
+    [actions, add, remove],
+  );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 };
 
@@ -74,14 +84,15 @@ export const useCommandAction = (action: CommandAction): void => {
     runRef.current = action.run;
   });
   const run = useCallback(() => runRef.current(), []);
-  const { add, remove } = registry;
+  const key = useRef(Symbol("command-action")).current;
+  const { add, remove, winners } = registry;
   const { id, label, shortcut } = action;
 
   useEffect(() => {
-    const key = Symbol(id);
     add(key, { id, label, shortcut, run });
     return () => remove(key);
-  }, [add, remove, id, label, shortcut, run]);
+  }, [add, remove, key, id, label, shortcut, run]);
 
-  useShortcut(shortcut, run);
+  // Two registrations of one id would otherwise both answer the key; only the winner binds it.
+  useShortcut(winners.has(key) ? shortcut : undefined, run);
 };
