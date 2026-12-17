@@ -432,3 +432,40 @@
     }
   }
 }
+
+/* Help pages: Shiki writes both themes' colors as variables at build time; pick one here, the
+   same way `dark:` does. Forced colors drop them for the system's text on canvas. */
+@layer components {
+  .shiki,
+  .shiki span {
+    color: var(--shiki-light);
+    background-color: var(--shiki-light-bg);
+  }
+  :where([data-theme="dark"]) :is(.shiki, .shiki span) {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme="light"])) :is(.shiki, .shiki span) {
+      color: var(--shiki-dark);
+      background-color: var(--shiki-dark-bg);
+    }
+  }
+  @media (forced-colors: active) {
+    :is(.shiki, .shiki span) {
+      color: CanvasText;
+      background-color: Canvas;
+    }
+  }
+  /* Prose rhythm on the type scale: paragraphs and lists step by spacing-3, sections by 5. */
+  .help-article {
+    max-width: 72ch;
+    & > :where(p, ul, ol) {
+      margin-block: var(--spacing-3);
+    }
+    & :where(ul) {
+      list-style: disc;
+      padding-inline-start: var(--spacing-5);
+    }
+  }
+}

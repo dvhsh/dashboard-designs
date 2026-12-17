@@ -7,9 +7,11 @@
  */
 
 import type { ComponentProps } from "react";
+import { Table } from "@/components/ui/table";
 
 /**
- * Replaces MDX's `table`.
+ * Replaces MDX's `table`: the ui Table, unstacked, inside a scroll region. The mdx-components map
+ * sends thead, tbody, tr, th and td to the ui primitives too.
  * @param props `table` props.
  */
 export const ScrollTable = (props: ComponentProps<"table">) => (
@@ -19,9 +21,6 @@ export const ScrollTable = (props: ComponentProps<"table">) => (
     tabIndex={0}
     aria-label="Table"
   >
-    <table
-      className="[&_td]:border-border w-full text-left text-sm [&_td]:border-t [&_td]:p-2 [&_th]:p-2"
-      {...props}
-    />
+    <Table stack={false} {...props} />
   </section>
 );

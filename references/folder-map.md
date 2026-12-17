@@ -12,6 +12,8 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 | `hooks/`             | React hooks shared across features. Optional.                                                                                                                        |
 | `types/`             | Shared TypeScript types. Optional.                                                                                                                                   |
 | `emails/`            | React Email templates, one per file, rendered on the server by `src/lib/mail`. No logic, no client code.                                                             |
+| `content/`           | Content compiled at build time. `content/help/` holds the help pages (`.mdx`) and their registry (`dashboard-mdx`). |
+| `mdx-components.tsx` | Maps MDX tags to `components/mdx/` (required by `@next/mdx`). |
 | `instrumentation.ts` | Next.js instrumentation hook.                                                                                                                                        |
 | `proxy.ts`           | Next.js proxy (formerly middleware).                                                                                                                                 |
 
@@ -26,6 +28,8 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 When a second area needs a component, move it to `shared/` and generalize it (`AvatarCard`, not `UserAvatarCard`).
 
 `components/shared/motion/` holds every motion pattern, and `motion/expressive/` the playful ones, fenced away from data, tables and forms (`dashboard-motion`). `components/motion-gallery/` is the area behind the flagged `/motion` gallery.
+
+`components/mdx/` holds what help pages render with: headings, code blocks, links, tables, `Callout`, `Kbd` and `Steps` (`dashboard-mdx`).
 
 `docs/a11y/` holds the accessibility conformance report (`acr.md`) and the manual screen-reader script (`manual.md`); `bench/a11y/` holds the a11y bench, its check ids and page probes (`dashboard-a11y`).
 

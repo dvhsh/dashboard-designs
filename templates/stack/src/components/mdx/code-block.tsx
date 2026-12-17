@@ -47,7 +47,7 @@ export const CodeBlock = ({
         {language ? <span data-code-label="">{language}</span> : <span />}
         <Press
           aria-label={copied ? "Copied" : "Copy code"}
-          className="min-h-6 min-w-6 px-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          className="min-h-5 min-w-5 px-1 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
           onClick={copy}
         >
           <MorphIcon state={copied ? "b" : "a"} a="⧉" b="✓" />
@@ -57,7 +57,7 @@ export const CodeBlock = ({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to scroll by keyboard
         tabIndex={0}
         aria-label={language ? `${language} code` : "Code"}
-        className="overflow-x-auto focus-visible:outline-offset-[-2px]"
+        className="overflow-x-auto"
       >
         <pre {...rest} ref={pre} className={`w-max min-w-full p-3 text-sm ${className}`}>
           {children}

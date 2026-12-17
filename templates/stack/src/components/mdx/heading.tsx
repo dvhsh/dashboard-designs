@@ -37,11 +37,11 @@ export const headingComponents = () => {
     const Heading = ({ children }: { children?: ReactNode }) => {
       const id = slug(textOf(children));
       return (
-        <Tag id={id} className={`group mt-8 scroll-mt-4 font-semibold ${SIZE[level]}`}>
+        <Tag id={id} className={`group mt-5 font-semibold ${SIZE[level]}`}>
           {children}{" "}
           <a
             href={`#${id}`}
-            className="text-muted-fg opacity-60 group-hover:opacity-100"
+            className="text-muted-fg opacity-60 group-focus-within:opacity-100 group-hover:opacity-100"
             aria-label={`Link to ${textOf(children)}`}
           >
             #
