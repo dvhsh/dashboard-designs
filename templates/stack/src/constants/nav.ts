@@ -45,6 +45,18 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
     file: "src/lib/mail/messages.ts",
     link: "`/add-passkey?token=",
   },
+  // The sign-in form sends an account with TOTP on here.
+  "/verify-2fa": {
+    parent: "/sign-in",
+    file: "src/app/(auth)/actions.ts",
+    link: "`/verify-2fa?next=",
+  },
+  // The dashboard's TOTP gate sends an account the policy holds here.
+  "/setup-2fa": {
+    parent: "/overview",
+    file: "src/components/auth/totp-check.tsx",
+    link: "/setup-2fa",
+  },
   // Dev only: the log mailer points here instead of sending.
   "/dev/emails": { parent: "/overview", file: "src/lib/mail/log.ts", link: "/dev/emails" },
   "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },

@@ -22,6 +22,8 @@ const ROUTES = [
   "/reset-password",
   "/lost-passkey",
   "/add-passkey",
+  "/verify-2fa",
+  "/setup-2fa",
   "/settings",
   "/settings/security",
 ];

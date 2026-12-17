@@ -7,6 +7,7 @@
  */
 
 import { redirect } from "next/navigation";
+import { MagicLinkForm } from "@/components/auth/magic-link-form";
 import { PasskeySignIn } from "@/components/auth/passkey-sign-in";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { Field } from "@/components/shared/field";
@@ -32,11 +33,12 @@ export const SignInBody = async ({ searchParams }: { searchParams: Promise<Searc
     <>
       {message ? <p>{message}</p> : null}
       {SIGN_IN.password ? <SignInForm next={target} /> : null}
-      {SIGN_IN.passkey && !SIGN_IN.password ? (
+      {SIGN_IN.passkey && !SIGN_IN.password && !SIGN_IN.magicLink ? (
         // Only for autofill: the browser lists saved passkeys under this field.
         <Field name="email" label="Email" type="email" autoComplete="username webauthn" />
       ) : null}
       {SIGN_IN.passkey ? <PasskeySignIn next={target} /> : null}
+      {SIGN_IN.magicLink ? <MagicLinkForm /> : null}
     </>
   );
 };

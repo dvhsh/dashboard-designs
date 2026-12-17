@@ -45,6 +45,13 @@ describe("action", () => {
     });
   });
 
+  test("an account that must set up TOTP is FORBIDDEN", async () => {
+    expect(await rename({ ...admin, needsTotp: true })({ name: "ok" })).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+  });
+
   test("nobody signed in is UNAUTHORIZED", async () => {
     expect(await rename(null)({ name: "ok" })).toMatchObject({
       ok: false,

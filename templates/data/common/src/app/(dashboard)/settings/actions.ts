@@ -10,7 +10,16 @@
 import { z } from "zod";
 import { action } from "@/lib/action";
 import { getAuth } from "@/lib/auth/auth";
-import { changePasswordForm, type FormState, renameForm, revokeSession } from "@/lib/auth/forms";
+import {
+  changePasswordForm,
+  confirmTotpForm,
+  disableTotpForm,
+  enableTotpForm,
+  type FormState,
+  regenerateBackupCodesForm,
+  renameForm,
+  revokeSession,
+} from "@/lib/auth/forms";
 import { createInvite, revokeInvite } from "@/lib/auth/invites";
 import { createServiceKey, revokeServiceKey } from "@/lib/auth/keys";
 import { removePasskey, renamePasskey } from "@/lib/auth/passkeys";
@@ -29,6 +38,24 @@ export const renameAction = async (_: FormState, form: FormData): Promise<FormSt
 /** Change the password; other sessions are signed out. */
 export const changePasswordAction = async (_: FormState, form: FormData): Promise<FormState> =>
   changePasswordForm(form, await formDeps());
+
+/** Start TOTP setup: the QR URI and backup codes. Also open to an account /setup-2fa holds. */
+export const enableTotpAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  enableTotpForm(form, await formDeps());
+
+/** Confirm a code from the app; TOTP is on from here. */
+export const confirmTotpAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  confirmTotpForm(form, await formDeps());
+
+/** Turn TOTP off (refused while the policy requires it). */
+export const disableTotpAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  disableTotpForm(form, await formDeps());
+
+/** New backup codes; the old ones stop working. */
+export const regenerateBackupCodesAction = async (
+  _: FormState,
+  form: FormData,
+): Promise<FormState> => regenerateBackupCodesForm(form, await formDeps());
 
 const id = z.object({ id: z.string().min(1) });
 

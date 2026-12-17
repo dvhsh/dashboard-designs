@@ -173,7 +173,10 @@ describe("invites", () => {
 
 describe("registration with passwords off", () => {
   const passkeyOnly = () =>
-    testAuth({ signIn: { password: false, passkey: true }, mailDb: async () => db });
+    testAuth({
+      signIn: { password: false, passkey: true, magicLink: false, totp: false },
+      mailDb: async () => db,
+    });
 
   test("the first account is made with no password and an enrol token for it", async () => {
     const off = passkeyOnly();
