@@ -47,9 +47,11 @@ describe("default-pages rule", () => {
 
   test("the password reset pages are required", () => {
     const { "src/app/(auth)/reset-password/page.tsx": _r, ...rest } = ALL;
-    expect(checkDefaultPages(project(rest)).map((v) => v.message).join(" ")).toMatch(
-      /\/reset-password/,
-    );
+    expect(
+      checkDefaultPages(project(rest))
+        .map((v) => v.message)
+        .join(" "),
+    ).toMatch(/\/reset-password/);
   });
 
   test("a page outside the expected route group still counts", () => {

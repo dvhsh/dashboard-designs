@@ -26,7 +26,11 @@ describe("mail-imports rule", () => {
         "src/lib/x.ts": 'export type { CreateEmailOptions } from "resend";\n',
       }),
     );
-    expect(found.map((v) => v.rule)).toEqual(["mail-imports", "mail-imports", "mail-imports"]);
+    expect(found.map((v) => v.rule)).toEqual([
+      "mail-imports",
+      "mail-imports",
+      "mail-imports",
+    ]);
     expect(found[0]?.message).toMatch(/src\/lib\/mail\/resend\.ts/);
   });
 
@@ -34,7 +38,8 @@ describe("mail-imports rule", () => {
     expect(
       checkMailImports(
         project({
-          "src/lib/a.ts": 'import x from "resend-like";\n// import { Resend } from "resend";\n',
+          "src/lib/a.ts":
+            'import x from "resend-like";\n// import { Resend } from "resend";\n',
         }),
       ),
     ).toEqual([]);
