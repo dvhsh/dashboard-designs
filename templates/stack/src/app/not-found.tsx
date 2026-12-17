@@ -10,10 +10,10 @@ import Link from "next/link";
 
 /** Shown for unknown routes and notFound() calls. */
 const NotFound = () => (
-    <main>
-      <h1>Page not found</h1>
-      <Link href="/">Go home</Link>
-    </main>
+  <main>
+    <h1>Page not found</h1>
+    <Link href="/">Go home</Link>
+  </main>
 );
 
 export default NotFound;
