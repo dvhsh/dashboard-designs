@@ -1,0 +1,44 @@
+/**
+ * @file server.test.ts
+ * @author David Heffler (@dvhsh)
+ * @created 2026-12-16
+ * @description Tests the "use server" export rule and the cache scope rule.
+ * @whererun [SERVER]
+ */
+
+import { describe, expect, test } from "vitest";
+import { checkUseServerExports } from "../../templates/stack/tests/architecture/rules/server";
+import { project } from "../_helpers/project";
+
+const actions = (body: string) =>
+  checkUseServerExports(
+    project({ "src/app/users/actions.ts": `"use server";\n${body}` }),
+  );
+
+describe("checkUseServerExports", () => {
+  test("use server async exports pass", () => {
+    expect(
+      actions(
+        "export async function invite() {}\nexport const remove = async () => {};",
+      ),
+    ).toEqual([]);
+  });
+
+  test("use server type export fails", () => {
+    expect(actions("export type Input = { a: string };")[0]?.rule).toBe(
+      "use-server-exports",
+    );
+    expect(actions("export interface Input { a: string }")).toHaveLength(1);
+  });
+
+  test("use server non-async const fails", () => {
+    expect(actions("export const LIMIT = 10;")[0]?.message).toMatch(/LIMIT/);
+    expect(actions('export { x } from "./x";')).toHaveLength(1);
+  });
+
+  test("files without the directive are ignored", () => {
+    expect(
+      checkUseServerExports(project({ "src/lib/x.ts": "export const A = 1;" })),
+    ).toEqual([]);
+  });
+});
