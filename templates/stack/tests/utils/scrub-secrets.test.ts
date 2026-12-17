@@ -27,6 +27,16 @@ describe("scrubSecrets", () => {
 });
 
 describe("scrubSecrets in stack traces and browser text", () => {
+  test("keeps git@ remotes but masks every other address", () => {
+    expect(scrubSecrets("clone git@github.com:o/r.git failed")).toBe(
+      "clone git@github.com:o/r.git failed",
+    );
+    expect(scrubSecrets("ssh://git@gitlab.example.com/o/r")).toBe("ssh://git@gitlab.example.com/o/r");
+    expect(scrubSecrets("from xgit@mail.example.com")).not.toContain("xgit@");
+    expect(scrubSecrets("from jane.git@mail.example.com")).not.toContain("jane.git@");
+    expect(scrubSecrets("from Git@mail.example.com")).not.toContain("Git@");
+  });
+
   test("masks email addresses", () => {
     expect(scrubSecrets("no account for jane.doe+x@mail.example.com, sorry")).toBe(
       "no account for [Redacted], sorry",
