@@ -10,7 +10,15 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Pool } from "pg";
 import { describe, expect, test, vi } from "vitest";
 import { createAuth } from "@/lib/auth/auth";
-import { authDatabase, ensureSchema, isRetryable, migrateAuth, poolClient } from "@/lib/db/adapter";
+import {
+  authDatabase,
+  ensureSchema,
+  indexName,
+  isRetryable,
+  migrateAuth,
+  poolClient,
+  sqlDb,
+} from "@/lib/db/adapter";
 import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
 import { memoryKv } from "@/lib/kv";
 import { dbContract, things } from "../../_helpers/db-contract";
@@ -95,6 +103,28 @@ describe("postgres adapter", () => {
     await expect(db.repo(a).insert({ b: "x", c: "y" })).rejects.toMatchObject({ code: "CONFLICT" });
     await db.repo(ab).insert({ c: "z" });
     await expect(db.repo(ab).insert({ c: "z" })).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  test("an untyped unique index from an older version is replaced by the typed one", async () => {
+    const legacy = defineCollection("legacy_typed", [
+      { fields: ["k"], unique: true },
+    ]) as unknown as Collection<Doc>;
+    const { pgliteClient } = await import("../../_helpers/test-db");
+    const { PGlite } = await import("@electric-sql/pglite");
+    const client = pgliteClient(new PGlite());
+    await client.query(
+      'create table "legacy_typed" (id text collate "C" primary key, doc jsonb not null)',
+    );
+    await client.query(
+      `create unique index "${indexName("legacy_typed", ["k"])}" on "legacy_typed" ((doc->>'k'))`,
+    );
+    await ensureSchema(client, [legacy], (error) => {
+      throw error;
+    });
+    const repo = sqlDb(client).repo(legacy);
+    await repo.insert({ k: true });
+    await repo.insert({ k: "true" });
+    await expect(repo.insert({ k: true })).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   test("two instances creating the schema at once both succeed", async () => {

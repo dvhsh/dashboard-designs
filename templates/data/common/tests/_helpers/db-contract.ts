@@ -172,6 +172,16 @@ export const dbContract = (open: () => Promise<Db>): void => {
       });
     });
 
+    test("a unique index keeps values of different types apart", async () => {
+      const repo = (await open()).repo(things);
+      const codes: unknown[] = [true, 1, "1", "true"];
+      for (const [i, code] of codes.entries())
+        await repo.insert({ name: `t${i}`, org: "o", tags: [], code: code as string });
+      await expect(
+        repo.insert({ name: "t9", org: "o", tags: [], code: 1 as unknown as string }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    });
+
     test("caller-chosen ids page in byte order", async () => {
       const repo = (await open()).repo(things);
       for (const id of ["b", "B", "a", "_"])

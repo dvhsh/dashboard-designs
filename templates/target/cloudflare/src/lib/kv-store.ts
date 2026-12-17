@@ -52,10 +52,23 @@ export const kvFromBinding = (ns: KvNamespaceLike): Kv => ({
 
 const fallback = globalThis as typeof globalThis & { __kv?: Kv };
 
-/** The app's Kv: the KV binding of the current request, memory outside one. */
-export const getKv = (): Kv => {
+/** The KV binding of the current request, memory outside one (tests, build). */
+const current = (): Kv => {
   const ns = maybeBindings()?.KV;
   if (ns) return kvFromBinding(ns);
   fallback.__kv ??= memoryKv();
   return fallback.__kv;
 };
+
+/**
+ * The app's Kv. Each call looks up the store afresh, so a Kv taken outside a request (and cached,
+ * as auth is) still reaches Workers KV inside one instead of keeping the memory fallback.
+ */
+export const getKv = (): Kv => ({
+  get: (key) => current().get(key),
+  set: (key, value, ttlSeconds) => current().set(key, value, ttlSeconds),
+  del: (key) => current().del(key),
+  take: (key) => current().take(key),
+  incrBy: (key, by, ttlSeconds) => current().incrBy(key, by, ttlSeconds),
+  ping: () => current().ping(),
+});

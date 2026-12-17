@@ -36,7 +36,7 @@ Written {{created}} from the dashboard-designs base. Update it in the same chang
 - N1 The proxy checks only that a session cookie exists. Reason: pages and routes verify the session themselves; the proxy saves a database read per navigation.
 - N2 CSP allows `script-src 'self' 'unsafe-inline'` with no nonce. Reason: nonces force per-request rendering and break Cache Components prerendering.
 - N3 `/api/client-error` and `/api/vitals` are public. Reason: crashes on the sign-in page matter. Both are size-capped, schema-checked and rate-limited per IP, and browser text is logged at `warn` only.
-- N4 Inbound `x-request-id` is trusted from any caller. Reason: it only labels log lines.
+- N4 Inbound `x-request-id` and `cf-ray` are reused only when `TRUST_REQUEST_ID=true` and the value is safe; otherwise every request gets a fresh UUID. Turn it on only behind a proxy that sets the header (Cloudflare). Reason: a trusted id only labels log lines, but a caller-chosen one could tie unrelated requests together.
 - N5 Metrics counters are per process and reset on deploy (Coolify). On Cloudflare they go to Analytics Engine, which samples under load.
 - N6 On Cloudflare, rate limits use Workers KV, which is eventually consistent, has no atomic increment and takes about one write per second per key: a burst can pass a limit by a wide margin (sign-in included). Reason: exact limits need Durable Objects, outside the base. Put Cloudflare WAF rate limiting rules in front of `/api/auth/*` in production.
 - N8 Any signed-in user, and their API keys, may call `POST /api/ai/summarize` (`ai:use`, 10 per minute each). Workers AI bills per use: remove `ai:use` from the `user` role if that cost is unwanted.
