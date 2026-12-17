@@ -66,7 +66,7 @@ export const contrastRatio = (a: Rgb, b: Rgb): number => {
  */
 export const parseOklch = (text: string): Oklch => {
   const m = /oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*\)/.exec(text);
-  if (!m) throw new Error(`not an oklch() colour: ${text}`);
+  if (!m) throw new Error(`not an OKLCH colour: ${text}`);
   const l = Number(m[1]) / (m[2] ? 100 : 1);
   return [l, Number(m[3]), Number(m[4])];
 };
