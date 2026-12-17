@@ -86,6 +86,7 @@ Accent marks the one thing to act on or notice: the primary button, the focused 
 
 - Every route has a `loading.tsx` that renders `RouteSkeleton` or another `*Skeleton` from `src/components/shared/` (`loading-files`).
 - Every `<Suspense>` has `fallback={<...Skeleton />}` (`skeletons`).
+- A skeleton is for the first load only. Data seen before shows from the query cache while it refetches, and a changing filter or search keeps the old rows on screen (`dashboard-performance`).
 - A skeleton has the exact shape of what it replaces: same card, same row heights, same grid. Content arriving must not move anything.
 - Build them from `<Skeleton className="h-lh w-1/3 text-sm" />` blocks inside the real container (`CardSkeleton` is a `Card`). `h-lh` at the text size of the line it replaces makes the heights match exactly.
 - No spinners for content. `animate-spin` is allowed only in button components (a file named `*button*`) and `src/components/ui/`, for pending actions; `*spinner*` files only in `ui/`.

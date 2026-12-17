@@ -1,6 +1,6 @@
 # dashboard-designs
 
-A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, house rules and architecture tests, with design system and core features to follow. Stack: Bun, Next.js, React, Tailwind CSS.
+A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, house rules and architecture tests, plus enforced UI/UX rules for design, motion and performance. Core features follow. Stack: Bun, Next.js, React, Tailwind CSS.
 
 Work in progress, not released yet. The design is in [`docs/superpowers/specs/`](docs/superpowers/specs/).
 
