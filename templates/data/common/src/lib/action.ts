@@ -7,6 +7,7 @@
  */
 
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import type { Actor } from "@/lib/auth/actor";
 import { getAuth } from "@/lib/auth/auth";
@@ -57,6 +58,8 @@ export const action =
       if (!parsed.success) throw new AppError("VALIDATION", undefined, fieldErrors(parsed.error));
       return { ok: true, data: await handler(parsed.data, who) };
     } catch (error) {
+      // redirect() and notFound() are control flow: Next must see them.
+      unstable_rethrow(error);
       if (!(error instanceof AppError)) report("error", error, { kind: "action" });
       return { ok: false, error: toErrorBody(error).error };
     }

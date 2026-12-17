@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { redirect } from "next/navigation";
 import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { action } from "@/lib/action";
@@ -88,4 +89,13 @@ describe("action observability", () => {
     await refusing({ name: "ok" });
     expect(report).toHaveBeenCalledTimes(1);
   });
+});
+
+test("redirect() inside an action is rethrown for Next, not reported", async () => {
+  const report = vi.fn();
+  const act = action({ input, permission: null, actor: async () => plain, report }, async () =>
+    redirect("/done"),
+  );
+  await expect(act({ name: "ok" })).rejects.toThrow("NEXT_REDIRECT");
+  expect(report).not.toHaveBeenCalled();
 });

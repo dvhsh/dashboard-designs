@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import type { Actor } from "@/lib/auth/actor";
 import { API_KEY_HEADER, getAuth } from "@/lib/auth/auth";
@@ -145,6 +146,8 @@ export const defineRoute = <S extends z.ZodType | undefined = undefined>(
     const requestId = newRequestId(request.headers);
     const route = options.name ?? "unnamed";
     const response = await run(request, segment, requestId, route).catch((error: unknown) => {
+      // redirect() and notFound() are control flow: Next must see them.
+      unstable_rethrow(error);
       if (!(error instanceof AppError))
         (deps.report ?? reportError)("error", error, { requestId, route, method: request.method });
       return errorResponse(error);

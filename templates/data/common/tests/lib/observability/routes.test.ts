@@ -41,16 +41,11 @@ const post = (body: string) =>
   });
 
 describe("clientErrorRoute", () => {
-  test("logs a valid report at warn as browser input", async () => {
+  test("a valid report is 200 and stays out of the server error counter", async () => {
     const { d, report } = deps();
     const res = await clientErrorRoute(d)(post('{"message":"boom","digest":"d1","pathname":"/a"}'));
     expect(res.status).toBe(200);
-    expect(report).toHaveBeenCalledWith("warn", "boom", {
-      source: "browser",
-      digest: "d1",
-      pathname: "/a",
-      requestId: expect.any(String),
-    });
+    expect(report).not.toHaveBeenCalled();
   });
 
   test("a message over 2000 characters is 400", async () => {

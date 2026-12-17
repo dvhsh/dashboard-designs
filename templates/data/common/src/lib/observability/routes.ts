@@ -18,7 +18,8 @@ const MAX_INGEST_BYTES = 16 * 1024;
 
 /**
  * POST /api/client-error: browser crash reports. Public, so crashes on the sign-in page are
- * seen too. Browser text is untrusted, so it is logged at warn, never error.
+ * seen too. Browser text is untrusted: it is logged at warn through the request logger, not
+ * reportError, so anyone on the internet cannot inflate the server's errors_total.
  * @param deps defineRoute overrides for tests.
  */
 export const clientErrorRoute = (deps?: RouteDeps) =>
@@ -30,13 +31,8 @@ export const clientErrorRoute = (deps?: RouteDeps) =>
       maxBytes: MAX_INGEST_BYTES,
       limit: { scope: "client-error", limit: 20, windowSeconds: 60 },
     },
-    async ({ body, requestId }) => {
-      (deps?.report ?? reportError)("warn", body.message, {
-        source: "browser",
-        digest: body.digest,
-        pathname: body.pathname,
-        requestId,
-      });
+    async ({ body, log }) => {
+      log.warn({ source: "browser", digest: body.digest, pathname: body.pathname }, body.message);
       return { ok: true };
     },
     deps,

@@ -27,15 +27,17 @@ export const register = async (): Promise<void> => {
  * report; only the validated request id is read from them, and the query string is dropped.
  */
 export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { reportError } = await import("@/lib/observability/report-error");
-  const { requestIdFrom } = await import("@/lib/observability/request-id");
-  const { stripQuery } = await import("@/utils/scrub-secrets");
-  reportError("error", err, {
-    path: stripQuery(request.path),
-    method: request.method,
-    requestId: requestIdFrom(request.headers),
-    routePath: context.routePath,
-    routeType: context.routeType,
-  });
+  // Same block shape as register(), so the Edge bundle never resolves pino.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { reportError } = await import("@/lib/observability/report-error");
+    const { requestIdFrom } = await import("@/lib/observability/request-id");
+    const { stripQuery } = await import("@/utils/scrub-secrets");
+    reportError("error", err, {
+      path: stripQuery(request.path),
+      method: request.method,
+      requestId: requestIdFrom(request.headers),
+      routePath: context.routePath,
+      routeType: context.routeType,
+    });
+  }
 };

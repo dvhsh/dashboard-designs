@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { notFound } from "next/navigation";
 import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import type { Actor } from "@/lib/auth/actor";
@@ -215,4 +216,11 @@ describe("defineRoute observability", () => {
     );
     expect(recordRequest).toHaveBeenNthCalledWith(2, "unnamed", "GET", 200, expect.any(Number));
   });
+});
+
+test("notFound() inside a handler is rethrown for Next, not reported", async () => {
+  const report = vi.fn();
+  const route = defineRoute({ auth: "public" }, async () => notFound(), { ...deps(null), report });
+  await expect(route(req("GET"))).rejects.toThrow();
+  expect(report).not.toHaveBeenCalled();
 });
