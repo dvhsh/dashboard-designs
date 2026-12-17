@@ -8,6 +8,8 @@
  */
 
 import { createHash } from "node:crypto";
+import type { BetterAuthOptions } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
 import { Pool } from "pg";
 import { withRetry } from "@/lib/db/retry";
 import {
@@ -273,4 +275,26 @@ export const connectDb = async (
     throw error;
   }
   return sqlDb(client);
+};
+
+/**
+ * better-auth's database: a small pg Pool its Kysely adapter drives. Its tables (user, session,
+ * account, verification, apikey) are ordinary relational tables beside the jsonb collections.
+ * @param url Postgres connection string.
+ */
+export const authDatabase = (url: string): BetterAuthOptions["database"] =>
+  new Pool({ connectionString: url, max: 5 });
+
+/**
+ * Create or extend better-auth's tables. Two instances booting together may race on
+ * CREATE TABLE: the loser runs once more and finds the tables in place.
+ * @param options The auth instance's options (`auth.options`).
+ */
+export const migrateAuth = async (options: BetterAuthOptions): Promise<void> => {
+  const run = async () => (await getMigrations(options)).runMigrations();
+  try {
+    await run();
+  } catch {
+    await run();
+  }
 };

@@ -27,6 +27,26 @@ export const pgliteClient = (db: PGlite): SqlClient => ({
 });
 
 /**
+ * PGlite shaped like a pg Pool, for better-auth's Kysely adapter. One shared connection:
+ * fine for tests, which run one query at a time.
+ * @param db A PGlite instance.
+ */
+export const pglitePool = (db: PGlite) => {
+  const client = {
+    query: async (text: string, params?: unknown[]) => {
+      const result = await db.query(text, params);
+      return {
+        rows: result.rows,
+        rowCount: result.affectedRows ?? result.rows.length,
+        command: text.trim().split(/\s/)[0]?.toUpperCase(),
+      };
+    },
+    release: () => {},
+  };
+  return { connect: async () => client, end: async () => {} };
+};
+
+/**
  * An empty Db with the app's collections and any extra ones.
  * @param extra Collections a test needs beyond the app's.
  */

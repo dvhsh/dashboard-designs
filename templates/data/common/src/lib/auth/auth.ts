@@ -1,0 +1,91 @@
+/**
+ * @file auth.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description The better-auth instance: email and password, roles, API keys, Redis-backed sessions.
+ * @whererun [SERVER]
+ */
+
+import { apiKey } from "@better-auth/api-key";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
+import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
+import { ac, ROLES } from "@/lib/auth/permissions";
+import { authDatabase, migrateAuth } from "@/lib/db/adapter";
+import { env } from "@/lib/env";
+import { getKv, type Kv } from "@/lib/kv";
+
+/** The header an API key travels in. */
+export const API_KEY_HEADER = "x-api-key";
+
+/** Every key starts with this, so leaked keys are easy to spot and scan for. */
+export const API_KEY_PREFIX = "dk_";
+
+/** What {@link createAuth} needs; {@link getAuth} fills it from env. */
+export type AuthConfig = {
+  database: BetterAuthOptions["database"];
+  secret: string;
+  baseURL: string;
+  /** Session cache and better-auth's own rate limits. */
+  kv: Kv;
+};
+
+/**
+ * better-auth's secondary storage on the app's Kv.
+ * @param kv The Kv to store in.
+ */
+const storage = (kv: Kv): NonNullable<BetterAuthOptions["secondaryStorage"]> => ({
+  get: (key) => kv.get(key),
+  getAndDelete: (key) => kv.take(key),
+  increment: (key, ttl) => kv.incrBy(key, 1, ttl),
+  set: (key, value, ttl) => kv.set(key, value, ttl),
+  delete: (key) => kv.del(key),
+});
+
+/**
+ * Build an auth instance. Email verification and password reset need a mailer and stay off
+ * until the app adds one.
+ * @param config Database, secret, base URL and Kv.
+ */
+export const createAuth = ({ database, secret, baseURL, kv }: AuthConfig) =>
+  betterAuth({
+    database,
+    secret,
+    baseURL,
+    secondaryStorage: storage(kv),
+    // Sessions also live in the database, so a Redis flush does not sign everyone out.
+    session: { storeSessionInDatabase: true },
+    emailAndPassword: { enabled: true },
+    plugins: [
+      admin({ ac, roles: ROLES, defaultRole: "user", adminRoles: ["admin"] }),
+      apiKey({ apiKeyHeaders: API_KEY_HEADER, defaultPrefix: API_KEY_PREFIX }),
+      // Last: lets server actions that sign in set cookies.
+      nextCookies(),
+    ],
+  });
+
+/** An auth instance. */
+export type Auth = ReturnType<typeof createAuth>;
+
+const store = globalThis as typeof globalThis & { __auth?: Promise<Auth> };
+
+/**
+ * The app's auth: one per process, tables migrated before first use. A failure is forgotten,
+ * so the next call retries.
+ */
+export const getAuth = (): Promise<Auth> => {
+  store.__auth ??= (async () => {
+    const auth = createAuth({
+      database: authDatabase(env.DATABASE_URL),
+      secret: env.BETTER_AUTH_SECRET,
+      baseURL: env.APP_URL,
+      kv: getKv(),
+    });
+    await migrateAuth(auth.options);
+    return auth;
+  })().catch((error: unknown) => {
+    store.__auth = undefined;
+    throw error;
+  });
+  return store.__auth;
+};

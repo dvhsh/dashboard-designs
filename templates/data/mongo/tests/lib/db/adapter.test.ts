@@ -7,8 +7,10 @@
  */
 
 import { describe, expect, test, vi } from "vitest";
-import { connectDb } from "@/lib/db/adapter";
+import { createAuth } from "@/lib/auth/auth";
+import { authDatabase, connectDb, migrateAuth } from "@/lib/db/adapter";
 import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
+import { memoryKv } from "@/lib/kv";
 import { dbContract, things } from "../../_helpers/db-contract";
 import { openTestDb, testDbUrl } from "../../_helpers/test-db";
 
@@ -44,5 +46,20 @@ describe("mongo adapter", () => {
     );
     expect(onError).toHaveBeenCalled();
     await again.close();
+  });
+});
+
+describe("auth database", () => {
+  test("better-auth signs up and in on the same database", async () => {
+    const auth = createAuth({
+      database: authDatabase(await testDbUrl()),
+      secret: "test-secret-test-secret-test-secret-00",
+      baseURL: "http://localhost:3000",
+      kv: memoryKv(),
+    });
+    await migrateAuth(auth.options);
+    const body = { email: `m${Date.now()}@x.dev`, password: "correct horse battery", name: "M" };
+    await auth.api.signUpEmail({ body });
+    expect((await auth.api.signInEmail({ body })).user.email).toBe(body.email);
   });
 });
