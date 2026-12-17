@@ -30,19 +30,34 @@ export const PASSWORD_MIN = 8;
 /** What forgot-password always says, so it never tells which emails have an account. */
 export const RESET_SENT = "If that email has an account, we sent a link to reset the password.";
 
-/** Which ways in an app offers. Keep at least one on (`sign-in-methods`). */
+/**
+ * Who must use TOTP. `false`: nobody can. `"optional"`: anyone may turn it on in Security.
+ * `"admins"`: admins must set it up before using the dashboard. `"required"`: everyone must.
+ */
+export type TotpPolicy = false | "optional" | "admins" | "required";
+
+/** Which ways in an app offers. Keep one way in on (`sign-in-methods`). */
 export type SignInMethods = {
   /** Email and password, with reset by email. */
   password: boolean;
   /** Passkeys. With password off, sign-up enrols a passkey and recovery is an emailed link. */
   passkey: boolean;
+  /** Sign in by an emailed link. Never makes an account. Needs mail in production. */
+  magicLink: boolean;
+  /** TOTP and backup codes, a second factor after a password or magic link. Needs password on. */
+  totp: TotpPolicy;
 };
 
 /**
  * The sign-in methods this app uses. Changes the pages, the auth plugins and what Security shows;
  * see the dashboard-auth-methods skill before switching password off.
  */
-export const SIGN_IN: SignInMethods = { password: true, passkey: false };
+export const SIGN_IN: SignInMethods = {
+  password: true,
+  passkey: false,
+  magicLink: false,
+  totp: false,
+};
 
 /** How long a sign-up passkey enrolment stays open. */
 export const ENROL_TTL_MS = 15 * 60 * 1000;
@@ -58,3 +73,26 @@ export const LAST_METHOD = "Add another passkey before removing this one.";
 
 /** What lost-passkey always says, so it never tells which emails have an account. */
 export const RECOVER_SENT = "If that email has an account, we sent a link to add a passkey.";
+
+/** How long an emailed sign-in link works. */
+export const MAGIC_LINK_TTL_MS = 10 * 60 * 1000;
+
+/** What the sign-in link form always says, so it never tells which emails have an account. */
+export const MAGIC_LINK_SENT = "If that email has an account, we sent a sign-in link.";
+
+/** Why an account under a required TOTP policy cannot go further yet. */
+export const TOTP_REQUIRED = "Set up two-factor authentication to continue.";
+
+/** How long "Trust this device" skips the TOTP challenge. */
+export const TRUST_DEVICE_DAYS = 30;
+
+/** Backup codes made at setup and on each regenerate. */
+export const BACKUP_CODES = 10;
+
+/**
+ * Whether a policy forces an account with this role to set up TOTP.
+ * @param policy SIGN_IN.totp.
+ * @param role The account's role.
+ */
+export const totpRequired = (policy: TotpPolicy, role: string): boolean =>
+  policy === "required" || (policy === "admins" && role === "admin");

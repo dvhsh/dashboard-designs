@@ -2,7 +2,8 @@
  * @file sign-in.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Sign-in checks: SIGN_IN in src/constants/auth.ts leaves at least one method on.
+ * @description Sign-in checks: SIGN_IN in src/constants/auth.ts leaves at least one way in on, and
+ * TOTP only with passwords.
  * @whererun [SERVER]
  */
 
@@ -17,7 +18,8 @@ const FILE = "src/constants/auth.ts";
 const LITERAL = /\bSIGN_IN\b[^=]*=\s*\{([^}]*)\}/;
 
 /**
- * With every method off nobody can sign in, so the switch must keep one on (dashboard-auth-methods).
+ * With password, passkey and magicLink all off nobody can sign in (TOTP is a second factor, not a
+ * way in). TOTP also needs passwords on (dashboard-auth-methods).
  * @param root Project root.
  */
 export const checkSignInMethods = (root: string): Violation[] => {
@@ -26,7 +28,13 @@ export const checkSignInMethods = (root: string): Violation[] => {
     : undefined;
   if (body === undefined)
     return [violation("sign-in-methods", FILE, "SIGN_IN not found: export the methods object")];
-  return /:\s*true\b/.test(body)
-    ? []
-    : [violation("sign-in-methods", FILE, "every method in SIGN_IN is off: nobody can sign in")];
+  const on = (key: string) => new RegExp(`\\b${key}\\s*:\\s*(true|"[a-z]+")`).test(body);
+  const found: Violation[] = [];
+  if (!["password", "passkey", "magicLink"].some(on))
+    found.push(violation("sign-in-methods", FILE, "every way in is off in SIGN_IN: nobody can sign in"));
+  if (on("totp") && !on("password"))
+    found.push(
+      violation("sign-in-methods", FILE, "totp needs password on: better-auth enables TOTP with a password"),
+    );
+  return found;
 };
