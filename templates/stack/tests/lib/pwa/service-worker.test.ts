@@ -9,13 +9,25 @@
 import { describe, expect, test } from "vitest";
 import { offlineHtml, serviceWorkerScript } from "@/lib/pwa/service-worker";
 
-const app = { name: "Ops <Dash>", shortName: "Ops", description: "d", color: "#111111" };
+const app = {
+  name: "Ops <Dash>",
+  shortName: "Ops",
+  description: "d",
+  color: "#111111",
+  textColor: "#eeeeee",
+};
 
 describe("offlineHtml", () => {
   test("escapes the app name", () => {
     const html = offlineHtml(app);
     expect(html).toContain("Ops &lt;Dash&gt;");
     expect(html).not.toContain("<Dash>");
+  });
+
+  test("uses the app's page and text colours", () => {
+    const html = offlineHtml(app);
+    expect(html).toContain("background:#111111");
+    expect(html).toContain("color:#eeeeee");
   });
 });
 
