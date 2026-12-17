@@ -8,6 +8,7 @@
 
 import { createClient } from "redis";
 import { env } from "@/lib/env";
+import { reportError } from "@/lib/observability/report-error";
 
 /** The one Redis seam. Rate limits and misc keys go through this; never import redis elsewhere. */
 export type Kv = {
@@ -118,12 +119,12 @@ const globalKv = globalThis as typeof globalThis & { __kv?: Kv; __redis?: RedisC
 /**
  * The app's Kv: one per process, kept across dev hot reloads.
  * @param url Redis URL. Defaults to env.REDIS_URL; memory when unset (never in production, env enforces it).
- * @param onError Redis client errors (socket loss, reconnects). Wire this to the logger.
+ * @param onError Redis client errors (socket loss, reconnects). Reported at warn by default.
  *   Without a listener node-redis would throw and crash the process.
  */
 export const getKv = (
   url: string | undefined = env.REDIS_URL,
-  onError: (error: unknown) => void = () => {},
+  onError: (error: unknown) => void = (error) => reportError("warn", error, { kind: "redis" }),
 ): Kv => {
   if (!globalKv.__kv && url) {
     const client = makeClient(url).on("error", onError);
