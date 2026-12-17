@@ -66,6 +66,12 @@ or Chrome. Each step lists what you do and what you should hear. Anything else i
 3. Nothing changes context on focus or on input alone (no auto-submit on select).
 4. A multi-step flow never asks for the same information twice.
 
+## contrast
+
+1. With a colour picker (or DevTools' contrast readout), check in light and dark: control borders,
+   the focus outline, chart lines and the selected-row fill each reach 3:1 against what is next
+   to them. Text contrast is checked by bench:axe.
+
 ## motion
 
 1. Turn on Reduce Motion. Nothing slides, bounces or scales; fades only.

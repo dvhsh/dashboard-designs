@@ -85,7 +85,7 @@ export const SortableList = <T,>({
               aria-label={`Move ${label(item)} up`}
               disabled={index === 0}
               onClick={() => shift(index, -1)}
-              className="rounded-2 border px-2 py-1 text-sm disabled:opacity-40"
+              className="rounded-2 min-h-5 min-w-5 border px-2 py-1 text-sm disabled:opacity-40 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
             >
               ↑
             </Press>
@@ -94,7 +94,7 @@ export const SortableList = <T,>({
               aria-label={`Move ${label(item)} down`}
               disabled={index === items.length - 1}
               onClick={() => shift(index, 1)}
-              className="rounded-2 border px-2 py-1 text-sm disabled:opacity-40"
+              className="rounded-2 min-h-5 min-w-5 border px-2 py-1 text-sm disabled:opacity-40 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
             >
               ↓
             </Press>

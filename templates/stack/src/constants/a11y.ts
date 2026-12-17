@@ -16,11 +16,13 @@ export const A11Y_STATEMENT = {
 
 /**
  * How people reach the team about accessibility.
- * @param contact A11Y_CONTACT: an email or a URL, or unset.
+ * @param contact A11Y_CONTACT: an email or an http(s) URL, or unset. Anything else is shown as
+ *   text, never as a link.
  */
 export const contactLine = (contact: string | undefined): { href: string | null; text: string } => {
-  if (!contact) return { href: null, text: "Use the app's usual support channel." };
-  return contact.includes("@") && !contact.includes("/")
-    ? { href: `mailto:${contact}`, text: contact }
-    : { href: contact, text: contact };
+  const fallback = { href: null, text: "Use the app's usual support channel." };
+  if (!contact) return fallback;
+  if (/^[^\s@:/]+@[^\s@:/]+$/.test(contact)) return { href: `mailto:${contact}`, text: contact };
+  if (/^https?:\/\//.test(contact)) return { href: contact, text: contact };
+  return { href: null, text: contact };
 };

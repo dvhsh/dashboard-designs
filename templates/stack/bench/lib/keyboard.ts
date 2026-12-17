@@ -15,6 +15,21 @@ export const WALK_CAP = 200;
 /** Sample points per focused element (corners and centre); all covered means obscured. */
 export const SAMPLE_POINTS = 5;
 
+/** The computed outline of a focused element. */
+export type OutlineStyle = { style: string; width: string; color: string };
+
+/**
+ * Whether an outline is drawn: a style, a width above 0, and a colour that is not transparent.
+ * `outline-hidden` (2px solid transparent) draws nothing outside forced colors.
+ * @param o Computed outline-style, outline-width and outline-color.
+ */
+export const outlineDrawn = (o: OutlineStyle): boolean => {
+  if (o.style === "none" || !(Number.parseFloat(o.width) > 0)) return false;
+  if (o.color === "transparent") return false;
+  const alpha = o.color.match(/rgba?\([^)]*[,/]\s*([\d.]+)\s*\)/)?.[1];
+  return alpha === undefined || Number(alpha) > 0;
+};
+
 /** One Tab stop as measured in the page. */
 export type WalkStop = {
   /** Stable id stamped on the element before the walk. */
@@ -34,6 +49,8 @@ export type WalkStop = {
  * @param stops Tab stops in order.
  * @param expected Keys of elements that should be reached.
  * @param opts.forced Forced colors is on: box-shadow is not painted, so only an outline counts.
+ * A key seen twice before the walk wraps to its first stop, or a walk that reaches WALK_CAP,
+ * is a trap: focus is cycling somewhere it cannot leave.
  */
 export const walkFindings = (
   stops: WalkStop[],
@@ -43,13 +60,11 @@ export const walkFindings = (
   const found: string[] = [];
   const first = stops[0];
   if (first && first.label !== SKIP_LABEL) found.push(`first-stop: ${first.label}`);
-  for (let i = 2; i < stops.length; i++) {
-    const [a, b, c] = [stops[i - 2], stops[i - 1], stops[i]];
-    if (a && b && c && a.key === b.key && b.key === c.key) {
-      found.push(`trap: ${c.label}`);
-      break;
-    }
-  }
+  const visited = new Set<string>();
+  const repeat = stops.find((s) => (visited.has(s.key) ? true : (visited.add(s.key), false)));
+  if (repeat) found.push(`trap: ${repeat.label}`);
+  else if (stops.length >= WALK_CAP)
+    found.push(`trap: no way back to the start after ${WALK_CAP} stops`);
   const reached = new Set(stops.map((s) => s.key));
   for (const key of expected) if (!reached.has(key)) found.push(`unreached: ${key}`);
   const seen = new Set<string>();

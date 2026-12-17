@@ -34,18 +34,45 @@ export const DRAG_REVIEWED: Record<string, string> = {
 /** Files allowed `data-a11y-skip-walk`, with why the walk must not count the element. */
 export const SKIP_WALK_ALLOWED: Record<string, string> = {};
 
-const CLASS = /className=(?:"([^"]*)"|\{\s*["`]([^"`]*)["`]\s*\})/g;
 const REMOVES = /(?<![\w-])(?:(?:focus|focus-visible):)?outline-none(?![\w-])/;
 const REPLACES =
-  /(?<![\w-])(?:focus-visible:outline-(?!none)[\w-]+|forced-colors:outline)(?![\w-]*none)/;
+  /(?<![\w-])(?:focus-visible:outline-(?!none|hidden|transparent)[\w-]+|forced-colors:outline)(?![\w-]*(?:none|hidden|transparent))/;
 const CHARTS_DIR = "src/components/shared/charts/";
 const BARE_CHART = /from\s*["'][^"']*(?:lazy-cartesian-chart|charts\/[\w-]+-impl)["']/;
 const POSITIVE_TAB = /tab[iI]ndex=(?:\{\s*([1-9]\d*)\s*\}|"([1-9]\d*)")/;
-const DRAG = /\bonDrag\w*=|\bdrag=|\bReorder\./;
+const DRAG = /\bonDrag\w*=|\bonPan\w*=|\bdrag=|\bReorder\.|\buseDragControls\b|\bdragControls=/;
 const AUTH_PATH = /(?:\(auth\)\/|components\/auth\/)/;
-const SECRET_FIELD = /type=["']password["']|one-time-code/;
-const BLOCKS = /\bonPaste=|autoComplete=["']off["']/;
+const SECRET_FIELD = /["']password["']|one-time-code/;
+const BLOCKS = /\bonPaste=|autoComplete=\{?\s*["']off["']/;
 const SKIP_WALK = /data-a11y-skip-walk/;
+
+/**
+ * The source of every className value: a quoted string, or a braced expression read to its
+ * matching brace (cn(), clsx(), template literals and ternaries included).
+ * @param source File source.
+ */
+export const classValues = (source: string): string[] => {
+  const values: string[] = [];
+  let at = source.indexOf("className=");
+  while (at !== -1) {
+    const start = at + "className=".length;
+    const open = source[start];
+    if (open === '"' || open === "'") {
+      const end = source.indexOf(open, start + 1);
+      values.push(source.slice(start + 1, end === -1 ? undefined : end));
+    } else if (open === "{") {
+      let depth = 0;
+      let i = start;
+      for (; i < source.length; i++) {
+        if (source[i] === "{") depth++;
+        if (source[i] === "}" && --depth === 0) break;
+      }
+      values.push(source.slice(start + 1, i));
+    }
+    at = source.indexOf("className=", start);
+  }
+  return values;
+};
 
 const tsx = (root: string) => sourceFiles(root, "src", /\.tsx$/);
 const source = (root: string, file: string) => stripComments(read(root, file));
@@ -58,9 +85,7 @@ const source = (root: string, file: string) => stripComments(read(root, file));
 export const checkFocusOutline = (root: string): Violation[] =>
   tsx(root)
     .filter((file) =>
-      [...source(root, file).matchAll(CLASS)]
-        .map((m) => m[1] ?? m[2] ?? "")
-        .some((cls) => REMOVES.test(cls) && !REPLACES.test(cls)),
+      classValues(source(root, file)).some((cls) => REMOVES.test(cls) && !REPLACES.test(cls)),
     )
     .map((file) =>
       violation(

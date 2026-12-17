@@ -20,4 +20,8 @@ describe("contactLine", () => {
   test("a URL stays a link", () => {
     expect(contactLine("https://x.y/help").href).toBe("https://x.y/help");
   });
+  test("only http and https URLs become links", () => {
+    expect(contactLine("javascript:alert(1)").href).toBeNull();
+    expect(contactLine("help desk").href).toBeNull();
+  });
 });

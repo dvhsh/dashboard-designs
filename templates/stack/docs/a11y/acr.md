@@ -41,7 +41,7 @@ Conformance terms: Supports, Partially Supports, Does Not Support, Not Applicabl
 | 1.4.4 Resize Text | AA | Supports | bench:text-resize | 200% root text, nothing clipped. |
 | 1.4.5 Images of Text | AA | Supports | manual:content | No images of text. |
 | 1.4.10 Reflow | AA | Supports | bench:reflow, manual:sr-records | 320 px wide; tables scroll in their own box. |
-| 1.4.11 Non-text Contrast | AA | Supports | bench:axe, bench:forced-colors | Focus outline and control borders; forced colors keeps them. |
+| 1.4.11 Non-text Contrast | AA | Supports | bench:forced-colors, manual:contrast | The bench proves the focus outline survives forced colors; contrast of borders and outlines is checked by hand. |
 | 1.4.12 Text Spacing | AA | Supports | bench:text-spacing |  |
 | 1.4.13 Content on Hover or Focus | AA | Supports | manual:hover |  |
 | 2.1.1 Keyboard | A | Supports | bench:keyboard, manual:sr-dialog | Every control reached by Tab; reorder by Alt+Arrow or buttons. |
