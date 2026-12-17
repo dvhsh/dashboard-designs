@@ -12,7 +12,11 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   DURATION,
+  EASE_IN_OUT,
   EASE_OUT,
+  EXPRESSIVE,
+  exitDuration,
+  POPOVER_SCALE,
   SPRING_LAYOUT,
   SPRING_SNAPPY,
   STAGGER_MAX_STEPS,
@@ -33,6 +37,29 @@ describe("motion tokens", () => {
     ]);
     const ease = /--ease-out:\s*cubic-bezier\(([^)]+)\)/.exec(css)?.[1];
     expect(ease?.split(",").map(Number)).toEqual(EASE_OUT);
+  });
+
+  test("move curve matches css", () => {
+    const ease = /--ease-move:\s*cubic-bezier\(([^)]+)\)/.exec(css)?.[1];
+    expect(ease).toBeDefined();
+    expect(ease?.split(",").map(Number)).toEqual(EASE_IN_OUT);
+  });
+
+  test("exits are one golden step shorter", () => {
+    expect(exitDuration(DURATION.base)).toBe(0.118);
+    expect(exitDuration(DURATION.slow)).toBe(0.192);
+  });
+
+  test("popovers start at 0.95", () => {
+    expect(POPOVER_SCALE).toBe(0.95);
+  });
+
+  test("expressive spring bounces, within reason", () => {
+    const { damping, stiffness, mass } = EXPRESSIVE.spring;
+    const ratio = damping / (2 * Math.sqrt(stiffness * mass));
+    expect(ratio).toBeGreaterThanOrEqual(0.4);
+    expect(ratio).toBeLessThanOrEqual(0.6);
+    expect(EXPRESSIVE.duration).toBeLessThanOrEqual(0.6);
   });
 
   test("springs do not bounce", () => {

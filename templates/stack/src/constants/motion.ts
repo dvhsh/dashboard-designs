@@ -83,3 +83,44 @@ export const OVERSCROLL_RESISTANCE = 0.3;
 
 /** Furthest overscroll travel in px (spacing-6). */
 export const OVERSCROLL_MAX = 44;
+
+/**
+ * Ease-in-out curve for an element that travels across the screen while visible (a thumb, a
+ * carousel slide). Enters and exits stay on `EASE_OUT`. CSS: `ease-move`.
+ */
+export const EASE_IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
+
+/** Scale a menu, dropdown or popover starts from, at its trigger's edge. Never from 0. */
+export const POPOVER_SCALE = 0.95;
+
+/** Exits run one golden step shorter than their entrance. */
+export const EXIT_RATIO = 0.62;
+
+/**
+ * Exit duration in seconds for an entrance of `seconds`, rounded to the millisecond.
+ * @param seconds The entrance duration.
+ */
+export const exitDuration = (seconds: number): number =>
+  Math.round(seconds * EXIT_RATIO * 1000) / 1000;
+
+/**
+ * Expressive tier only (`shared/motion/expressive/`): longer, with overshoot. Damping ratio
+ * about 0.5. Never on data, forms or tables (`motion-expressive` rule).
+ */
+export const EXPRESSIVE = {
+  duration: 0.6,
+  spring: { type: "spring", stiffness: 260, damping: 16, mass: 1 },
+  overshoot: 1.2,
+} as const;
+
+/** Furthest 3D tilt in degrees (expressive `Tilt`). */
+export const TILT_MAX_DEG = 8;
+
+/** Milliseconds between glyph changes in expressive `TextDecode`. */
+export const DECODE_STEP_MS = 30;
+
+/** Seconds a checkmark takes to draw. */
+export const CHECK_DRAW = DURATION.base;
+
+/** Spring each odometer digit column rolls with. */
+export const ODOMETER_SPRING = SPRING_LAYOUT;
