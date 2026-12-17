@@ -86,7 +86,9 @@ describe("command actions", () => {
         <Action id="a" label="A" run={run} shortcut="go" />
       </CommandActionsProvider>,
     );
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "g", altKey: true, cancelable: true }));
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "g", altKey: true, cancelable: true }),
+    );
     expect(run).toHaveBeenCalledTimes(1);
   });
 

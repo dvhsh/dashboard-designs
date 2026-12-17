@@ -1,6 +1,6 @@
 # dashboard-designs
 
-A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, house rules and architecture tests, plus enforced UI/UX rules for design, motion and performance. Core features follow. Stack: Bun, Next.js, React, Tailwind CSS.
+A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, house rules and architecture tests, plus enforced UI/UX rules for design, motion, performance and commands. Core features follow. Stack: Bun, Next.js, React, Tailwind CSS.
 
 Work in progress, not released yet. The design is in [`docs/superpowers/specs/`](docs/superpowers/specs/).
 
@@ -18,6 +18,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
 | `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 24 shared motion patterns |
+| `dashboard-commands` | Command palette (⌘K: pages, page actions, record search, recents), one shortcut registry, `useShortcut`, `?` sheet |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with

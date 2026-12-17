@@ -41,7 +41,9 @@ export const checkKeydownListeners = (root: string): Violation[] =>
 /** Ids declared in the registry. */
 const registered = (root: string): Set<string> =>
   existsSync(path.join(root, SHORTCUTS))
-    ? new Set([...read(root, SHORTCUTS).matchAll(/\bid:\s*["']([^"']+)["']/g)].map((m) => m[1] as string))
+    ? new Set(
+        [...read(root, SHORTCUTS).matchAll(/\bid:\s*["']([^"']+)["']/g)].map((m) => m[1] as string),
+      )
     : new Set();
 
 /**
@@ -51,12 +53,14 @@ const registered = (root: string): Set<string> =>
 export const checkShortcutIds = (root: string): Violation[] => {
   const ids = registered(root);
   return code(root).flatMap((file) =>
-    [...stripComments(read(root, file)).matchAll(/\b(?:useShortcut\(\s*|shortcut:\s*)["'`]([^"'`]+)["'`]/g)]
+    [
+      ...stripComments(read(root, file)).matchAll(
+        /\b(?:useShortcut\(\s*|shortcut:\s*)["'`]([^"'`]+)["'`]/g,
+      ),
+    ]
       .map((m) => m[1] as string)
       .filter((id) => !ids.has(id))
-      .map((id) =>
-        violation("shortcut-ids", file, `shortcut "${id}" is not in ${SHORTCUTS}`),
-      ),
+      .map((id) => violation("shortcut-ids", file, `shortcut "${id}" is not in ${SHORTCUTS}`)),
   );
 };
 
@@ -66,7 +70,13 @@ const routePattern = (file: string): RegExp => {
     .dirname(file.replace(/^src\/app\/?/, ""))
     .split("/")
     .filter((s) => s && s !== "." && !/^\(.*\)$/.test(s))
-    .map((s) => (/^\[\[?\.\.\./.test(s) ? ".*" : /^\[.*\]$/.test(s) ? "[^/]+" : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    .map((s) =>
+      /^\[\[?\.\.\./.test(s)
+        ? ".*"
+        : /^\[.*\]$/.test(s)
+          ? "[^/]+"
+          : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    );
   return new RegExp(`^/${segments.join("/")}$`);
 };
 

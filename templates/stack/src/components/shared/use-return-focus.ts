@@ -20,7 +20,8 @@ export const useReturnFocus = (open: boolean): void => {
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (open) {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      opener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       return;
     }
     const target = opener.current;

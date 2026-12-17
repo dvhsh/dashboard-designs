@@ -10,7 +10,11 @@ import { describe, expect, test, vi } from "vitest";
 import { runProviders, type SearchProvider, searchProviders } from "@/lib/command/providers";
 
 const rows = (n: number, kind = "x") =>
-  Array.from({ length: n }, (_, i) => ({ id: `${kind}${i}`, label: `${kind} ${i}`, href: `/x/${i}` }));
+  Array.from({ length: n }, (_, i) => ({
+    id: `${kind}${i}`,
+    label: `${kind} ${i}`,
+    href: `/x/${i}`,
+  }));
 
 const provider = (kind: string, search: SearchProvider["search"]): SearchProvider => ({
   kind,

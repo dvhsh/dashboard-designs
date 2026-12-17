@@ -25,8 +25,10 @@ import { getRecents, type Recent, recordVisit } from "@/lib/command/recents";
 import { fetchCommandSearch } from "@/lib/query/command-search";
 import { queryKeys } from "@/lib/query/keys";
 
-const GROUP = "flex flex-col gap-1 px-2 pb-2 text-sm [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-muted-fg [&_[cmdk-group-heading]]:text-xs";
-const ITEM = "flex items-center justify-between gap-3 rounded-2 px-2 py-2 data-[selected=true]:bg-secondary";
+const GROUP =
+  "flex flex-col gap-1 px-2 pb-2 text-sm [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-muted-fg [&_[cmdk-group-heading]]:text-xs";
+const ITEM =
+  "flex items-center justify-between gap-3 rounded-2 px-2 py-2 data-[selected=true]:bg-secondary";
 
 /** The palette; mount once in the root layout, inside QueryProvider and CommandActionsProvider. */
 export const CommandPalette = () => {
@@ -92,16 +94,22 @@ export const CommandPalette = () => {
         {q && data ? `${count} ${count === 1 ? "result" : "results"}` : ""}
       </p>
       {q && isError && (
-        <p role="alert" className="px-4 py-2 text-danger text-sm">
+        <p role="alert" className="text-danger px-4 py-2 text-sm">
           Search failed. Try again.
         </p>
       )}
       <Command.List className="max-h-screen overflow-y-auto py-2">
-        <Command.Empty className="px-4 py-3 text-muted-fg text-sm">No results</Command.Empty>
+        <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No results</Command.Empty>
         {!text && recents.length > 0 && (
           <Command.Group heading="Recent" className={GROUP}>
             {recents.map((r) => (
-              <Command.Item key={r.href} value={`recent:${r.href}`} keywords={[r.label]} onSelect={() => go(r.href, r.label)} className={ITEM}>
+              <Command.Item
+                key={r.href}
+                value={`recent:${r.href}`}
+                keywords={[r.label]}
+                onSelect={() => go(r.href, r.label)}
+                className={ITEM}
+              >
                 {r.label}
               </Command.Item>
             ))}
@@ -109,7 +117,13 @@ export const CommandPalette = () => {
         )}
         <Command.Group heading="Pages" className={GROUP}>
           {NAV.map((n) => (
-            <Command.Item key={n.href} value={`page:${n.href}`} keywords={[n.label, ...(n.keywords ?? [])]} onSelect={() => go(n.href, n.label)} className={ITEM}>
+            <Command.Item
+              key={n.href}
+              value={`page:${n.href}`}
+              keywords={[n.label, ...(n.keywords ?? [])]}
+              onSelect={() => go(n.href, n.label)}
+              className={ITEM}
+            >
               {n.label}
             </Command.Item>
           ))}
@@ -136,7 +150,13 @@ export const CommandPalette = () => {
           <Command.Group key={g.kind} heading={g.title} forceMount className={GROUP}>
             {g.results.map((r) => (
               // Matched on the server, so cmdk's own filter must not hide them.
-              <Command.Item key={r.id} value={`${g.kind}:${r.id}`} forceMount onSelect={() => go(r.href, r.label)} className={ITEM}>
+              <Command.Item
+                key={r.id}
+                value={`${g.kind}:${r.id}`}
+                forceMount
+                onSelect={() => go(r.href, r.label)}
+                className={ITEM}
+              >
                 {r.label}
                 {r.hint && <span className="text-muted-fg text-xs">{r.hint}</span>}
               </Command.Item>

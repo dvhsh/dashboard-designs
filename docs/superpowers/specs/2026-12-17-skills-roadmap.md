@@ -4,7 +4,7 @@ Agreed with David 2026-12-17. Source: a grep audit of `cps-sh/dash` (2bc8e18) an
 
 | # | Skill | Covers | Status |
 |---|---|---|---|
-| 1 | `dashboard-commands` | ⌘K palette (cmdk), pages + actions + record search, recents, one shortcut registry, `useShortcut`, `?` shortcut sheet, checks | spec next |
+| 1 | `dashboard-commands` | ⌘K palette (cmdk), pages + actions + record search, recents, one shortcut registry, `useShortcut`, `?` shortcut sheet, checks | built |
 | 2 | `dashboard-data-views` | tables, URL filter state, cursor/offset paging, empty states, `tabular-nums`, virtual table body | |
 | 3 | `dashboard-feedback` | toasts, toast undo, one announcer region, hold-to-confirm, danger dialogs, `useTransition` pending UI | |
 | 4 | `dashboard-mobile` | drawers/sheets, swipe rows, bench harness (mobile, a11y, speed, baseline compare) | |

@@ -38,13 +38,22 @@ export const ShortcutSheet = () => {
         className="w-full border-b bg-transparent px-4 py-3 text-base outline-none"
       />
       <Command.List className="max-h-screen overflow-y-auto py-2">
-        <Command.Empty className="px-4 py-3 text-muted-fg text-sm">No shortcuts</Command.Empty>
+        <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No shortcuts</Command.Empty>
         {[...groups].map(([group, shortcuts]) => (
-          <Command.Group key={group} heading={group} className="flex flex-col gap-1 px-2 pb-2 text-sm">
+          <Command.Group
+            key={group}
+            heading={group}
+            className="flex flex-col gap-1 px-2 pb-2 text-sm"
+          >
             {shortcuts.map((s) => (
-              <Command.Item key={s.id} value={s.id} keywords={[s.label]} className="flex items-center justify-between gap-3 rounded-2 px-2 py-2 data-[selected=true]:bg-secondary">
+              <Command.Item
+                key={s.id}
+                value={s.id}
+                keywords={[s.label]}
+                className="rounded-2 data-[selected=true]:bg-secondary flex items-center justify-between gap-3 px-2 py-2"
+              >
                 {s.label}
-                <kbd className="font-sans text-muted-fg text-xs">{formatChord(s.keys, apple)}</kbd>
+                <kbd className="text-muted-fg font-sans text-xs">{formatChord(s.keys, apple)}</kbd>
               </Command.Item>
             ))}
           </Command.Group>
