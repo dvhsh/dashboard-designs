@@ -17,7 +17,8 @@ import {
 } from "../../templates/stack/tests/architecture/rules/design";
 import { project } from "../_helpers/project";
 
-const tsx = (classes: string) => `export const X = () => <div className="${classes}" />;`;
+const tsx = (classes: string) =>
+  `export const X = () => <div className="${classes}" />;`;
 const rules = (v: { rule: string }[]) => v.map((x) => x.rule);
 
 describe("design rules", () => {
@@ -47,9 +48,15 @@ export const P = () => (
       "export const X = () => <div className={cn(`rounded-[10px]`)} />;",
       tsx("text-(--x)"),
     ];
-    const root = project(Object.fromEntries(bad.map((b, i) => [`src/app/a${i}.tsx`, b])));
-    expect(rules(checkArbitraryValues(root))).toEqual(Array(4).fill("arbitrary-values"));
-    const ui = project(Object.fromEntries(bad.map((b, i) => [`src/components/ui/a${i}.tsx`, b])));
+    const root = project(
+      Object.fromEntries(bad.map((b, i) => [`src/app/a${i}.tsx`, b])),
+    );
+    expect(rules(checkArbitraryValues(root))).toEqual(
+      Array(4).fill("arbitrary-values"),
+    );
+    const ui = project(
+      Object.fromEntries(bad.map((b, i) => [`src/components/ui/a${i}.tsx`, b])),
+    );
     expect(checkArbitraryValues(ui)).toEqual([]);
   });
 
@@ -66,7 +73,9 @@ export const P = () => (
     const root = project({
       "src/app/a.tsx": tsx("p-9 !p-9 gap-0.5 w-64 -mt-10 p-8 -mt-8"),
     });
-    expect(rules(checkSpacingScale(root))).toEqual(Array(5).fill("spacing-scale"));
+    expect(rules(checkSpacingScale(root))).toEqual(
+      Array(5).fill("spacing-scale"),
+    );
   });
 
   test("only elevation shadows and shared radii", () => {
@@ -81,13 +90,15 @@ export const P = () => (
   test("suspense needs a skeleton fallback and spinners stay in buttons", () => {
     const root = project({
       "src/app/a.tsx": "export const A = () => <Suspense><B /></Suspense>;",
-      "src/app/b.tsx": "export const A = () => <Suspense fallback={null}><B /></Suspense>;",
+      "src/app/b.tsx":
+        "export const A = () => <Suspense fallback={null}><B /></Suspense>;",
       "src/app/c.tsx":
         "export const A = () => <Suspense\n  fallback={<Spinner />}><B /></Suspense>;",
       "src/app/d.tsx":
         "export const A = () => <Suspense\n  fallback={cardSkeleton}><B /></Suspense>;",
       "src/app/x/page.tsx": tsx("animate-spin"),
-      "src/components/shared/loading-spinner.tsx": "export const LoadingSpinner = () => null;",
+      "src/components/shared/loading-spinner.tsx":
+        "export const LoadingSpinner = () => null;",
       "src/components/ui/button.tsx": tsx("animate-spin"),
     });
     expect(rules(checkSkeletons(root))).toEqual(Array(5).fill("skeletons"));

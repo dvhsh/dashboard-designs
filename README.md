@@ -16,6 +16,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | ---------------------- | --------------------------------------------------------------------------------------------------------- |
 | `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates                      |
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
+| `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
 
 ## Works with
 
