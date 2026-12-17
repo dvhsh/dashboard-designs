@@ -41,6 +41,8 @@ const fields = {
   MAIL_FROM: z.string().min(3).optional(),
   /** true lets a production server run with no mail key: reset and invite emails are not sent. */
   MAIL_DISABLED: z.stringbool().default(false),
+  /** true serves the /motion gallery of every motion component. Off in real deployments. */
+  MOTION_GALLERY: z.stringbool().default(false),
 };
 
 const schema = z.object(fields);
@@ -66,6 +68,7 @@ const PLACEHOLDERS: Env = {
   LOG_LEVEL: "info",
   STORAGE_DIR: "./storage",
   MAIL_DISABLED: true,
+  MOTION_GALLERY: false,
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */
