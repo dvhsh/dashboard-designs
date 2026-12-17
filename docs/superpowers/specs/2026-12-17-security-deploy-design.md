@@ -38,3 +38,15 @@ A generated dashboard ships locked down and deployable: one source of security h
 ## Left to the builder
 
 Threat model wording; offline copy; icon artwork (design stage replaces the placeholder `icon.svg`).
+
+## Review (2026-12-17)
+
+Fixed: the Mongo compose healthcheck now fails until a writable primary exists; the Docker build stage runs `next build` on Node (Bun copied in for installs only).
+
+Deferred minors:
+- The proxy and `next.config` each apply `securityHeaders`; add a test that compares the redirect's full header set.
+- The matcher skips any path ending `.png|.svg|.txt|...`, so a dynamic `/x/export.txt` skips the proxy (pages and routes still check). Narrow it or note it in THREAT-MODEL I1.
+- THREAT-MODEL I3 says actions need a permission; `action()` allows `null` (any signed-in actor).
+- Confirm `/sw.js` keeps `cache-control: no-store` when served prerendered.
+- Pin the Postgres major tag in docs: a major bump moves the data directory.
+- Docker image and compose never built here (no Docker): do one real build before relying on them.
