@@ -30,3 +30,28 @@ export const tapFinding = (c: TapCandidate): string | null => {
     ? `tap target ${Math.round(c.width)}x${Math.round(c.height)} < ${min}`
     : null;
 };
+
+/** A target as measured on desktop. */
+export type TargetRect = { label: string; x: number; y: number; w: number; h: number; inline: boolean };
+
+/**
+ * Desktop target size (WCAG 2.5.8): a target under 24x24 passes only when a 24 px circle on its
+ * centre meets no other undersized target's circle. Links inside text are exempt.
+ * @param rects Targets in the page.
+ */
+export const spacingFindings = (rects: TargetRect[]): string[] => {
+  const small = rects.filter(
+    (r) => !r.inline && (r.w < TAP_TARGET_SMALL_PX || r.h < TAP_TARGET_SMALL_PX),
+  );
+  const centre = (r: TargetRect) => [r.x + r.w / 2, r.y + r.h / 2] as const;
+  return small
+    .filter((r) =>
+      small.some((o) => {
+        if (o === r) return false;
+        const [ax, ay] = centre(r);
+        const [bx, by] = centre(o);
+        return Math.hypot(ax - bx, ay - by) < TAP_TARGET_SMALL_PX;
+      }),
+    )
+    .map((r) => `target-size: ${r.label} ${Math.round(r.w)}x${Math.round(r.h)}`);
+};
