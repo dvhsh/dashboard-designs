@@ -78,3 +78,37 @@ describe("renderTemplates", () => {
     expect(fs.readdirSync(out)).toEqual(["README.md"]);
   });
 });
+
+describe("tpl files", () => {
+  test("strips .tpl so config files can live in templates", () => {
+    const stack = path.join(__dirname, "..", "templates", "stack");
+    renderTemplates(stack, out, { ...vars, visibility: "public" });
+    expect(fs.existsSync(path.join(out, "biome.json"))).toBe(true);
+    expect(fs.existsSync(path.join(out, "biome.json.tpl"))).toBe(false);
+  });
+});
+
+describe("governance workflows", () => {
+  test("governance ships secrets and codeql workflows", () => {
+    renderTemplates(src, out, { ...vars, visibility: "public" });
+    expect(fs.existsSync(path.join(out, ".github/workflows/secrets.yml"))).toBe(
+      true,
+    );
+    expect(fs.existsSync(path.join(out, ".github/workflows/codeql.yml"))).toBe(
+      true,
+    );
+    const ci = read(".github/workflows/ci.yml");
+    expect(ci).toContain("bun audit");
+    expect(ci).toContain("bun run test:ci");
+  });
+
+  test("every action is pinned to a commit sha", () => {
+    renderTemplates(src, out, { ...vars, visibility: "public" });
+    for (const wf of fs.readdirSync(path.join(out, ".github/workflows"))) {
+      const uses = [
+        ...read(`.github/workflows/${wf}`).matchAll(/uses:\s*(\S+)/g),
+      ].map((m) => m[1]);
+      for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40}$/);
+    }
+  });
+});

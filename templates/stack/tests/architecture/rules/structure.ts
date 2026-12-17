@@ -8,9 +8,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { rel, type Violation, walk } from "./files";
 
-/** One broken rule, with the offending path relative to the project root. */
-export type Violation = { rule: string; path: string; message: string };
+export type { Violation };
 
 /** Entries allowed directly inside `src/`. Mirrors references/folder-map.md. */
 export const ALLOWED_SRC_ENTRIES = [
@@ -36,23 +36,6 @@ const WHERERUN = /^\[(SERVER|CLIENT|SHARED)\]$/;
 const CREATED = /^\d{4}-\d{2}-\d{2}$/;
 const FORBIDDEN_ROOT =
   /^(eslint\.config\.\w+|\.eslintrc(\.\w+)?|\.eslintignore|\.prettierrc(\.\w+)?|prettier\.config\.\w+|\.prettierignore)$/;
-const SKIP_DIRS = new Set(["node_modules", ".next", "fixtures"]);
-
-/** Walk a directory and return every file path, skipping build and dependency folders. */
-function walk(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : walk(full);
-    return [full];
-  });
-}
-
-/** Turn an absolute path into a project-relative path with forward slashes. */
-function rel(root: string, file: string): string {
-  return path.relative(root, file).split(path.sep).join("/");
-}
-
 /**
  * Every entry directly in `src/` must be on the folder map.
  * @param root Project root.

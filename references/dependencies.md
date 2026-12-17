@@ -33,3 +33,7 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `mongodb-memory-server`     | dev     | In-memory MongoDB for tests                |
 | `@electric-sql/pglite`      | dev     | In-memory Postgres for tests               |
 | `@google/design.md`         | dev     | Lints DESIGN.md                            |
+| `web-vitals` | runtime | Field Core Web Vitals from real users |
+| `@vitest/coverage-v8` | dev | Coverage floor (90% on lib and utils) |
+| `playwright` | dev | Bench: real-browser LCP and CLS |
+| `bippy` | dev | Bench: re-render counts |

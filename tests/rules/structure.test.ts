@@ -16,9 +16,9 @@ import {
   checkForbiddenFiles,
   checkNoColocatedTests,
   parseAllowedDeps,
-} from "../templates/stack/tests/architecture/rules";
+} from "../../templates/stack/tests/architecture/rules/structure";
 
-const fx = (n: string) => path.join(__dirname, "fixtures", n);
+const fx = (n: string) => path.join(__dirname, "..", "fixtures", n);
 
 describe("architecture rules", () => {
   test("good app passes all rules", () => {
@@ -86,7 +86,7 @@ describe("architecture rules", () => {
 
   test("reference dependency list parses", () => {
     const md = fs.readFileSync(
-      path.join(__dirname, "..", "references", "dependencies.md"),
+      path.join(__dirname, "..", "..", "references", "dependencies.md"),
       "utf8",
     );
     expect(parseAllowedDeps(md)).toContain("motion");
