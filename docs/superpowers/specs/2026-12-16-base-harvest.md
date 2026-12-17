@@ -1,6 +1,6 @@
 # Base harvest: patterns from David's projects
 
-Date: 2026-12-16. Status: proposal, awaiting David's approval.
+Date: 2026-12-16. Status: approved by David 2026-12-16. General dashboards only: nothing osu-specific.
 
 Surveyed: cps dash (primary), ANPR dashboard, Dokimasia, haruhime next-kit, tourney, EGC web, haruhime.trade. Where two projects solve the same problem, one source is picked and the reason is given. Osu-specific code is never ported as-is.
 
