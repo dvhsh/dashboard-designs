@@ -45,15 +45,11 @@ export const SwipeRow = ({
   const to = (target: number) => animate(x, target, SPRING_SNAPPY);
   return (
     <div className="concentric relative overflow-hidden">
-      <div
-        role="group"
-        aria-label="Row actions"
-        className="absolute inset-y-0 right-0 flex"
-        onFocus={() => to(-width)}
-      >
+      <div className="absolute inset-y-0 right-0 flex">
         {actions.map((action) => (
           <Press
             key={action.label}
+            onFocus={() => to(-width)}
             onClick={() => {
               to(0);
               action.onAction();
