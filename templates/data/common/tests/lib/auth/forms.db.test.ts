@@ -607,4 +607,21 @@ describe("two-factor forms", () => {
     expect(await disableTotpForm(form({ password: "wrong password!" }), d)).toEqual(wrong);
     expect(await disableTotpForm(form({ password }), d)).toEqual({ ok: true });
   });
+
+  test("verifyTotpForm caps wrong codes per challenge, whatever the IP", async () => {
+    await setUp();
+    const cookie = (await challenge()).get("cookie") ?? "";
+    const limiter = createRateLimiter({ kv: memoryKv() });
+    const tries = [];
+    for (let i = 0; i < 7; i++)
+      tries.push(
+        await verifyTotpForm(form({ code: "000000" }), {
+          ...deps,
+          limiter,
+          headers: new Headers({ cookie, "x-real-ip": `10.0.0.${i}` }),
+        }),
+      );
+    expect(tries.at(-1)).toMatchObject({ error: expect.stringMatching(/./) });
+    expect(tries.at(-1)?.fields).toBeUndefined();
+  });
 });

@@ -296,3 +296,92 @@ describe("magic links", () => {
     expect(res.headers.get("location")).toMatch(/\/verify-2fa/);
   });
 });
+
+describe("two-factor review fixes", () => {
+  const held = async () => {
+    const db = await openTestDb();
+    const mailer = memoryMailer();
+    const auth = testAuth({
+      signIn: { ...on, totp: "admins" },
+      mailer,
+      mailDb: async () => db,
+    });
+    return { auth, db, mailer };
+  };
+
+  test("an admin the policy holds cannot use better-auth's endpoints beyond setup", async () => {
+    const { auth } = await held();
+    const { headers } = await signUp(auth, "boss@x.dev", "admin");
+    const other = await signUp(auth, "o@x.dev");
+    const setRole = await call(auth, "/admin/set-role", headers, {
+      userId: other.userId,
+      role: "admin",
+    });
+    expect(setRole.status).toBe(403);
+    const change = await call(auth, "/change-password", headers, {
+      currentPassword: PASSWORD,
+      newPassword: "another long password",
+    });
+    expect(change.status).toBe(403);
+    // Setup itself and the session read stay open.
+    const session = await auth.handler(
+      new Request("http://localhost:3000/api/auth/get-session", { headers }),
+    );
+    expect(session.status).toBe(200);
+    expect((await call(auth, "/two-factor/enable", headers, { password: PASSWORD })).status).toBe(
+      200,
+    );
+  });
+
+  test("a trusted device stays trusted across magic-link sign-ins", async () => {
+    const { auth, mailer } = await held();
+    const { totpURI } = await withTotp(auth);
+    const challenged = cookieOf(await signInPassword(auth));
+    const trusted = await call(auth, "/two-factor/verify-totp", challenged, {
+      code: await codeFor(totpURI),
+      trustDevice: true,
+    });
+    let trust =
+      trusted.headers
+        .getSetCookie()
+        .find((c) => c.includes("trust_device="))
+        ?.split(";")[0] ?? "";
+    expect(trust).not.toBe("");
+    for (let i = 0; i < 2; i++) {
+      await auth.api.signInMagicLink({
+        body: { email: "t@x.dev", callbackURL: "/overview" },
+        headers: new Headers(),
+      });
+      const url =
+        /http:\/\/localhost:3000\/api\/auth\/magic-link\/verify\?\S+/.exec(
+          mailer.sent.at(-1)?.text ?? "",
+        )?.[0] ?? "";
+      const res = await auth.handler(new Request(url, { headers: { cookie: trust } }));
+      const cookies = res.headers.getSetCookie();
+      expect(cookies.join()).toMatch(/session_token=[^;]/);
+      trust = cookies.find((c) => c.includes("trust_device="))?.split(";")[0] ?? trust;
+    }
+  });
+
+  test("2fa.enable is audited despite a leftover challenge cookie, and not for a repeat verify", async () => {
+    const { auth, db } = await held();
+    const { headers } = await signUp(auth, "t@x.dev");
+    const { totpURI } = (await (
+      await call(auth, "/two-factor/enable", headers, { password: PASSWORD })
+    ).json()) as {
+      totpURI: string;
+    };
+    const stale = new Headers({
+      cookie: `${headers.get("cookie")}; better-auth.two_factor=leftover`,
+    });
+    const done = await call(auth, "/two-factor/verify-totp", stale, {
+      code: await codeFor(totpURI),
+    });
+    expect(done.status).toBe(200);
+    const enables = async () =>
+      (await db.repo(auditLog).findMany({})).items.filter((e) => e.action === "2fa.enable").length;
+    expect(await enables()).toBe(1);
+    await call(auth, "/two-factor/verify-totp", cookieOf(done), { code: await codeFor(totpURI) });
+    expect(await enables()).toBe(1);
+  });
+});

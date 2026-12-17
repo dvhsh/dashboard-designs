@@ -21,6 +21,7 @@ import {
   REQUIRE_EMAIL_VERIFICATION,
   SIGN_IN,
   type SignInMethods,
+  TOTP_REQUIRED,
   TRUST_DEVICE_DAYS,
   totpRequired,
 } from "@/constants/auth";
@@ -78,6 +79,30 @@ const TWO_FACTOR_AUDIT: Record<string, string> = {
   "/two-factor/generate-backup-codes": "2fa.backup-regenerate",
   "/two-factor/verify-backup-code": "2fa.backup-used",
 };
+
+/**
+ * What an account the TOTP policy holds may still call: its session, signing in or out, and TOTP
+ * setup. Everything else answers 403 until TOTP is on.
+ */
+const HELD_PATHS = new Set([
+  "/get-session",
+  "/sign-out",
+  "/two-factor/enable",
+  "/two-factor/verify-totp",
+  "/two-factor/get-totp-uri",
+]);
+const HELD_PREFIXES = [
+  "/sign-in/",
+  "/magic-link/verify",
+  "/passkey/generate-authenticate-options",
+  "/passkey/verify-authentication",
+];
+
+const heldMayCall = (path: string): boolean =>
+  HELD_PATHS.has(path) || HELD_PREFIXES.some((prefix) => path.startsWith(prefix));
+
+/** verify-totp calls that turn TOTP on (a signed-in account that had it off), per request. */
+const ENABLING = new WeakMap<object, boolean>();
 
 /** A refused enrol token, as better-auth reports errors (403, not a 500). */
 const forbidden = () =>
@@ -193,6 +218,8 @@ export const createAuth = ({
     trustDeviceMaxAge: TRUST_DEVICE_DAYS * 24 * 60 * 60,
   });
   const [challenge] = twoFactors.hooks.after;
+  // Without it a magic link would skip TOTP: fail at startup, not open, if better-auth changes.
+  if (!challenge) throw new Error("better-auth twoFactor has no sign-in hook to reuse");
   // A magic link is one factor: better-auth's TOTP challenge covers password sign-in only, so the
   // same handler runs after /magic-link/verify, then the browser goes to /verify-2fa.
   const magicLinkChallenge = {
@@ -205,7 +232,13 @@ export const createAuth = ({
             if (!ctx.context.newSession?.user.twoFactorEnabled) return;
             // Called inside this hook, its cookies come back in its result, not on ctx.
             const ran = (await challenge.handler(ctx)) as { headers?: Headers | null };
-            if (ctx.context.newSession) return; // a trusted device: signed in
+            if (ctx.context.newSession) {
+              // A trusted device: signed in. Pass on its rotated trust cookie, or the old one
+              // points at a deleted row and every later sign-in asks again.
+              for (const cookie of ran.headers?.getSetCookie() ?? [])
+                ctx.context.responseHeaders?.append("set-cookie", cookie);
+              return;
+            }
             const headers = new Headers(ran.headers ?? undefined);
             headers.set("location", new URL("/verify-2fa", baseURL).toString());
             throw new APIError("FOUND", undefined, headers);
@@ -234,6 +267,18 @@ export const createAuth = ({
       before: createAuthMiddleware(async (ctx) => {
         // The passkey plugin always loads (its table and types stay put); off, its endpoints 404.
         if (!signIn.passkey && ctx.path.startsWith("/passkey/")) throw new APIError("NOT_FOUND");
+        // An account the TOTP policy holds may only set TOTP up (and sign in or out): not
+        // better-auth's admin, password, session or key endpoints, nor the forms that call them.
+        if ((signIn.totp === "admins" || signIn.totp === "required") && !heldMayCall(ctx.path)) {
+          const session = await getSessionFromCtx(ctx);
+          const user = session?.user as { role?: string | null; twoFactorEnabled?: boolean | null };
+          if (session && totpRequired(signIn.totp, user.role ?? "user") && !user.twoFactorEnabled)
+            throw new APIError("FORBIDDEN", { message: TOTP_REQUIRED });
+        }
+        if (ctx.path === "/two-factor/verify-totp") {
+          const session = await getSessionFromCtx(ctx);
+          ENABLING.set(ctx.context, Boolean(session && !session.user.twoFactorEnabled));
+        }
         if (!signIn.totp && ctx.path.startsWith("/two-factor/")) throw new APIError("NOT_FOUND");
         if (
           (!signIn.magicLink && ctx.path.startsWith("/magic-link/")) ||
@@ -270,10 +315,9 @@ export const createAuth = ({
         if (!action || !mailDb) return;
         const returned = ctx.context.returned;
         if (returned instanceof Error || (returned instanceof Response && !returned.ok)) return;
-        // verify-totp also answers a sign-in challenge (it carries the two_factor cookie); only a
-        // signed-in confirm turns TOTP on.
-        const challenge = /two_factor=/.test(ctx.headers?.get("cookie") ?? "");
-        if (action === "2fa.enable" && challenge) return;
+        // verify-totp also answers a sign-in challenge, and runs again on an account already on;
+        // only a signed-in confirm of an account with TOTP off turns it on.
+        if (action === "2fa.enable" && !ENABLING.get(ctx.context)) return;
         const userId = (ctx.context.newSession ?? ctx.context.session)?.user.id;
         if (!userId) return;
         await recordAudit(await mailDb(), {
