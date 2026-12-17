@@ -26,5 +26,6 @@ export const queryKeys = {
       q.cursor ?? "",
       q.before ?? "",
     ] as const,
+  setupSteps: () => ["setup-steps"] as const,
   commandSearch: (q: string) => ["command-search", q.trim().toLowerCase()] as const,
 };

@@ -1,5 +1,5 @@
 /**
- * @file steps.db.test.ts
+ * @file load.db.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Setup steps follow the data: an invite exists, a passkey or two-factor is on.
@@ -13,7 +13,7 @@ import type { Actor } from "@/lib/auth/actor";
 import type { Auth } from "@/lib/auth/auth";
 import { createInvite } from "@/lib/auth/invites";
 import type { Db } from "@/lib/db/types";
-import { stepsFor } from "@/lib/setup/steps";
+import { stepsFor } from "@/lib/setup/load";
 import { testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 

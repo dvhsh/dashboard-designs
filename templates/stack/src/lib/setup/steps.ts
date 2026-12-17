@@ -2,10 +2,10 @@
  * @file steps.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description First-run setup steps for the overview checklist. Each step is done when the
- *   thing it asks for exists, never because someone ticked it. The stack has no accounts, so
- *   it has no steps; a data tier replaces this file.
- * @whererun [SERVER]
+ * @description First-run setup steps for the overview checklist: the step shape and where the
+ *   browser reads them. The stack has no accounts, so no URL and no checklist; a data tier
+ *   replaces this file and serves the steps from /api/setup-steps.
+ * @whererun [SHARED]
  */
 
 import type { Route } from "next";
@@ -22,5 +22,5 @@ export type SetupStep = {
   done: boolean;
 };
 
-/** The signed-in user's setup steps. */
-export const setupSteps = async (): Promise<SetupStep[]> => [];
+/** Where the browser reads the signed-in user's steps; null when the app has no accounts. */
+export const SETUP_STEPS_URL: string | null = null;
