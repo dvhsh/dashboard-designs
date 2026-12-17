@@ -13,7 +13,8 @@ import { memoryMailer } from "@/lib/mail/memory";
 
 /**
  * A fresh auth instance on better-auth's memory adapter. Mail goes to a memory mailer (pass your
- * own to read it); sends are awaited.
+ * own to read it); sends are awaited. Passwords and passkeys are both on whatever SIGN_IN says,
+ * so the suite passes under every switch; pass `signIn` to test one setting.
  * @param overrides Config to change, such as `mailer` or `requireVerification`.
  */
 export const testAuth = (overrides: Partial<AuthConfig> = {}): Auth =>
@@ -30,6 +31,7 @@ export const testAuth = (overrides: Partial<AuthConfig> = {}): Auth =>
     baseURL: "http://localhost:3000",
     kv: memoryKv(),
     mailer: memoryMailer(),
+    signIn: { password: true, passkey: true },
     ...overrides,
   });
 

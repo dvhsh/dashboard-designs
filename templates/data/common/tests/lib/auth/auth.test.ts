@@ -23,6 +23,12 @@ vi.mock("@/lib/db/adapter", () => ({
   migrateAuth: (...args: unknown[]) => migrateAuth(...(args as [])),
 }));
 
+// Password sign-in end to end, whatever SIGN_IN this app ships with.
+vi.mock("@/constants/auth", async (real) => ({
+  ...(await real<typeof import("@/constants/auth")>()),
+  SIGN_IN: { password: true, passkey: true },
+}));
+
 const { authRoute, getAuth } = await import("@/lib/auth/auth");
 
 beforeEach(() => {

@@ -165,6 +165,7 @@ describe("auth database", () => {
       baseURL: "http://localhost:3000",
       kv: memoryKv(),
       mailer: memoryMailer(),
+      signIn: { password: true, passkey: true },
     });
     await migrateAuth(auth.options);
     await migrateAuth(auth.options);
