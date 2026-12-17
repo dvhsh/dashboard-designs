@@ -1,0 +1,23 @@
+/**
+ * @file actor.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Who is acting on a request: a signed-in user, an API key or the system.
+ * @whererun [SERVER]
+ */
+
+/**
+ * The caller of an action or route. `kind` matches the audit log's `actorKind`, and `id`
+ * is what the audit log records.
+ */
+export type Actor =
+  | { kind: "user"; id: string; role: string }
+  | {
+      kind: "apiKey";
+      id: string;
+      /** The user who created the key. */
+      userId: string;
+      /** Resource to actions, as stored on the key. */
+      permissions: Record<string, string[]>;
+    }
+  | { kind: "system"; id: null };
