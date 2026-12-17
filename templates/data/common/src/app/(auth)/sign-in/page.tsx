@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { type Search, SignInBody } from "@/components/auth/sign-in-body";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
+import { SIGN_IN } from "@/constants/auth";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -22,7 +23,11 @@ const SignInPage = ({ searchParams }: { searchParams: Promise<Search> }) => (
       <SignInBody searchParams={searchParams} />
     </Suspense>
     <p className="text-muted-fg text-sm">
-      <Link href="/forgot-password">Forgot password?</Link>
+      {SIGN_IN.password ? (
+        <Link href="/forgot-password">Forgot password?</Link>
+      ) : (
+        <Link href="/lost-passkey">Lost your passkey?</Link>
+      )}
     </p>
     <p className="text-muted-fg text-sm">
       New here? <Link href="/register">Create an account</Link>
