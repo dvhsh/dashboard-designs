@@ -306,6 +306,20 @@
   animation: var(--animate-shimmer);
 }
 
+/* Shimmer text: a light band sweeps across "Thinking…" style text. <ShimmerText> applies it. */
+@utility shimmer-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-muted-fg) 40%,
+    var(--color-dominant-fg) 50%,
+    var(--color-muted-fg) 60%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+}
+
 /* Mouse spotlight: a soft accent glow at --spot-x/--spot-y, set by <Spotlight>. */
 @utility spotlight {
   background-image: radial-gradient(
