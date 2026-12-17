@@ -11,12 +11,20 @@ import type { Db } from "@/lib/db/types";
 import { defineCollection } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 
-type Thing = { id: string; name: string; org: string; tags: string[] };
+type Thing = {
+  id: string;
+  name: string;
+  org: string;
+  tags: string[];
+  note?: string | null;
+  code?: string | null;
+};
 
 /** A collection only the contract uses. */
 export const things = defineCollection<Thing>("contract_things", [
   { fields: ["name"], unique: true },
   { fields: ["org"] },
+  { fields: ["code"], unique: true },
 ]);
 
 /**
@@ -111,6 +119,77 @@ export const dbContract = (open: () => Promise<Db>): void => {
         }),
       ).rejects.toThrow("abort");
       expect(await db.repo(things).findById("t3")).toBeNull();
+    });
+
+    test("where and ids from untrusted input cannot inject operators", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "secret", org: "o", tags: [] });
+      const bad = [
+        () => repo.findOne({ name: { $ne: null } } as never),
+        () => repo.findOne({ $where: "1" } as never),
+        () => repo.findOne({ "a.b": "x" } as never),
+        () => repo.findOne({ tags: ["a"] } as never),
+        () => repo.findById({ $gt: "" } as never),
+        () => repo.update({ $gt: "" } as never, { name: "x" }),
+        () => repo.remove({ $gt: "" } as never),
+        () => repo.insert({ name: "x", org: "o", tags: [], _id: "evil" } as never),
+        () => repo.insert({ name: "x", org: "o", tags: [], $set: 1 } as never),
+      ];
+      for (const run of bad) await expect(run()).rejects.toMatchObject({ code: "VALIDATION" });
+    });
+
+    test("undefined in where or patch is ignored; an empty patch changes nothing", async () => {
+      const repo = (await open()).repo(things);
+      const made = await repo.insert({ name: "w", org: "o", tags: [] });
+      expect(await repo.findOne({ org: "o", name: undefined })).toEqual(made);
+      expect(await repo.update(made.id, {})).toEqual(made);
+      expect(await repo.update(made.id, { name: undefined, org: "p" })).toEqual({
+        ...made,
+        org: "p",
+      });
+    });
+
+    test("null in where matches a null or missing field", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ id: "n1", name: "n1", org: "o", tags: [], note: null });
+      await repo.insert({ id: "n2", name: "n2", org: "o", tags: [] });
+      await repo.insert({ id: "n3", name: "n3", org: "o", tags: [], note: "x" });
+      const found = await repo.findMany({ where: { note: null } });
+      expect(found.items.map((t) => t.id)).toEqual(["n1", "n2"]);
+    });
+
+    test("a unique index allows many documents without the field", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "m1", org: "o", tags: [] });
+      await repo.insert({ name: "m2", org: "o", tags: [] });
+      await repo.insert({ name: "m5", org: "o", tags: [], code: null });
+      await repo.insert({ name: "m6", org: "o", tags: [], code: null });
+      await repo.insert({ name: "m3", org: "o", tags: [], code: "c" });
+      await expect(
+        repo.insert({ name: "m4", org: "o", tags: [], code: "c" }),
+      ).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+    });
+
+    test("caller-chosen ids page in byte order", async () => {
+      const repo = (await open()).repo(things);
+      for (const id of ["b", "B", "a", "_"])
+        await repo.insert({ id, name: id, org: "o", tags: [] });
+      expect((await repo.findMany()).items.map((t) => t.id)).toEqual(["B", "_", "a", "b"]);
+      expect((await repo.findMany({ after: "_" })).items.map((t) => t.id)).toEqual(["a", "b"]);
+    });
+
+    test("a CONFLICT inside a transaction rolls the whole transaction back", async () => {
+      const db = await open();
+      await db.repo(things).insert({ name: "dup", org: "o", tags: [] });
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.repo(things).insert({ id: "c1", name: "c1", org: "o", tags: [] });
+          await tx.repo(things).insert({ name: "dup", org: "o", tags: [] });
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await db.repo(things).findById("c1")).toBeNull();
     });
 
     test("ping answers", async () => {

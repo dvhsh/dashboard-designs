@@ -7,7 +7,16 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { assertName, defineCollection, PAGE, pageSize } from "@/lib/db/types";
+import {
+  assertId,
+  assertName,
+  cleanFields,
+  cleanWhere,
+  defineCollection,
+  PAGE,
+  pageSize,
+} from "@/lib/db/types";
+import { AppError } from "@/lib/errors";
 
 describe("db types", () => {
   test("pageSize clamps to 1..max and defaults", () => {
@@ -24,5 +33,30 @@ describe("db types", () => {
   test("defineCollection checks the name and every index field", () => {
     expect(defineCollection("ok_name", [{ fields: ["a"] }]).name).toBe("ok_name");
     expect(() => defineCollection("ok", [{ fields: ["bad field"] }])).toThrow();
+  });
+
+  test("cleanWhere keeps scalars, drops undefined, refuses the rest", () => {
+    expect(cleanWhere({ a: 1, b: "x", c: null, d: true, e: undefined })).toEqual({
+      a: 1,
+      b: "x",
+      c: null,
+      d: true,
+    });
+    for (const bad of [{ a: {} }, { a: [] }, { $or: 1 }, { "a.b": 1 }, { _id: "x" }])
+      expect(() => cleanWhere(bad)).toThrow(AppError);
+  });
+
+  test("cleanFields drops undefined and id, refuses bad keys", () => {
+    expect(cleanFields({ a: 1, id: "x", b: undefined, c: { x: 1 } })).toEqual({
+      a: 1,
+      c: { x: 1 },
+    });
+    expect(() => cleanFields({ _id: 1 })).toThrow(AppError);
+  });
+
+  test("assertId accepts only non-empty strings", () => {
+    expect(assertId("x")).toBe("x");
+    expect(() => assertId({})).toThrow(AppError);
+    expect(() => assertId("")).toThrow(AppError);
   });
 });

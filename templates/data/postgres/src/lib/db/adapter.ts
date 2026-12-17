@@ -7,16 +7,21 @@
  * @whererun [SERVER]
  */
 
+import { createHash } from "node:crypto";
 import { Pool } from "pg";
 import { withRetry } from "@/lib/db/retry";
 import {
+  assertId,
   assertName,
   type Collection,
+  cleanFields,
+  cleanWhere,
   type Db,
   type Doc,
   type FindManyOptions,
   pageSize,
   type Repo,
+  type Scalar,
   type Where,
 } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
@@ -45,10 +50,19 @@ const sqlState = (error: unknown): unknown => (error as { code?: unknown } | nul
  */
 export const isRetryable = (error: unknown): boolean => RETRYABLE.has(String(sqlState(error)));
 
-const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
+/**
+ * Run a write, mapping unique violations to CONFLICT. Inside a transaction the write gets a
+ * savepoint, so a caught CONFLICT does not abort the whole transaction (Postgres would).
+ * Run writes inside one transaction one after another, never in parallel.
+ */
+const write = async <R>(q: Queryable, inTx: boolean, run: () => Promise<R>): Promise<R> => {
+  if (inTx) await q.query("savepoint repo_write");
   try {
-    return await run();
+    const result = await run();
+    if (inTx) await q.query("release savepoint repo_write");
+    return result;
   } catch (error) {
+    if (inTx) await q.query("rollback to savepoint repo_write");
     if (sqlState(error) === UNIQUE) throw new AppError("CONFLICT", "That already exists.");
     throw error;
   }
@@ -56,48 +70,92 @@ const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
 
 const table = (collection: Collection<Doc>): string => `"${assertName(collection.name)}"`;
 
+/**
+ * Index names are global to the schema and capped at 63 bytes, so they carry a hash of
+ * the collection and fields: `a_b` on (c) and `a` on (b, c) never share a name.
+ */
+const indexName = (collection: string, fields: string[]): string => {
+  const hash = createHash("sha256")
+    .update(`${collection}:${fields.join(",")}`)
+    .digest("hex");
+  return `${`${collection}_${fields.join("_")}`.slice(0, 40)}_${hash.slice(0, 12)}`;
+};
+
+/**
+ * SQL for a cleaned filter. Field names are checked by cleanWhere, values are parameters.
+ * Non-null values use one `@>` (GIN-indexed); null means "null or missing".
+ */
+const whereSql = (where: Record<string, Scalar>, params: unknown[]): string => {
+  const { id, ...fields } = where;
+  const clauses: string[] = [];
+  if (id !== undefined) clauses.push(`id = $${params.push(id)}`);
+  const present = Object.entries(fields).filter(([, v]) => v !== null);
+  if (present.length > 0)
+    clauses.push(`doc @> $${params.push(JSON.stringify(Object.fromEntries(present)))}::jsonb`);
+  for (const [key, value] of Object.entries(fields))
+    if (value === null) clauses.push(`coalesce(doc->'${key}', 'null'::jsonb) = 'null'::jsonb`);
+  return clauses.length > 0 ? clauses.join(" and ") : "true";
+};
+
 type Row = { doc: Doc };
 
-const repoFor = <T extends Doc>(q: Queryable, collection: Collection<T>): Repo<T> => {
+const repoFor = <T extends Doc>(
+  q: Queryable,
+  collection: Collection<T>,
+  inTx: boolean,
+): Repo<T> => {
   const t = table(collection as unknown as Collection<Doc>);
   const one = async (text: string, params: unknown[]): Promise<T | null> =>
     ((await q.query<Row>(text, params)).rows[0]?.doc as T | undefined) ?? null;
+  const findById = async (id: string) => one(`select doc from ${t} where id = $1`, [assertId(id)]);
   return {
-    findById: (id) => one(`select doc from ${t} where id = $1`, [id]),
-    findOne: (where: Where<T>) =>
-      one(`select doc from ${t} where doc @> $1::jsonb limit 1`, [JSON.stringify(where)]),
-    findMany: async ({ where = {}, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
+    findById,
+    findOne: async (where: Where<T>) => {
+      const params: unknown[] = [];
+      return one(
+        `select doc from ${t} where ${whereSql(cleanWhere(where), params)} limit 1`,
+        params,
+      );
+    },
+    findMany: async ({ where, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
       const size = pageSize(limit);
       const dir = order === "asc" ? "asc" : "desc";
-      const params: unknown[] = [JSON.stringify(where), size + 1];
+      const params: unknown[] = [];
+      const filter = whereSql(cleanWhere(where), params);
       const cursor =
-        after === undefined ? "" : `and id ${dir === "asc" ? ">" : "<"} $${params.push(after)}`;
+        after === undefined
+          ? ""
+          : `and id ${dir === "asc" ? ">" : "<"} $${params.push(assertId(after))}`;
       const { rows } = await q.query<Row>(
-        `select doc from ${t} where doc @> $1::jsonb ${cursor} order by id ${dir} limit $2`,
+        `select doc from ${t} where ${filter} ${cursor} order by id ${dir} limit $${params.push(size + 1)}`,
         params,
       );
       const items = rows.slice(0, size).map((row) => row.doc as T);
       return { items, next: rows.length > size ? (items.at(-1)?.id ?? null) : null };
     },
     insert: (input) =>
-      conflicts(async () => {
-        const doc = { ...input, id: input.id ?? newId() } as T;
+      write(q, inTx, async () => {
+        const id = input.id === undefined ? newId() : assertId(input.id);
+        const doc = { ...cleanFields(input), id } as T;
         await q.query(`insert into ${t} (id, doc) values ($1, $2::jsonb)`, [
-          doc.id,
+          id,
           JSON.stringify(doc),
         ]);
         return doc;
       }),
-    update: (id, patch) =>
-      conflicts(() => {
-        const { id: _ignored, ...fields } = patch as Record<string, unknown>;
-        return one(`update ${t} set doc = doc || $2::jsonb where id = $1 returning doc`, [
-          id,
+    update: async (id, patch) => {
+      const fields = cleanFields(patch);
+      if (Object.keys(fields).length === 0) return findById(id);
+      return write(q, inTx, () =>
+        one(`update ${t} set doc = doc || $2::jsonb where id = $1 returning doc`, [
+          assertId(id),
           JSON.stringify(fields),
-        ]);
-      }),
+        ]),
+      );
+    },
     remove: async (id) =>
-      (await q.query(`delete from ${t} where id = $1 returning id`, [id])).rows.length === 1,
+      (await q.query(`delete from ${t} where id = $1 returning id`, [assertId(id)])).rows.length ===
+      1,
   };
 };
 
@@ -107,7 +165,7 @@ const repoFor = <T extends Doc>(q: Queryable, collection: Collection<T>): Repo<T
  * @param inTx The open transaction, when this handle belongs to one.
  */
 export const sqlDb = (client: SqlClient, inTx?: Queryable): Db => ({
-  repo: (collection) => repoFor(inTx ?? client, collection),
+  repo: (collection) => repoFor(inTx ?? client, collection, inTx !== undefined),
   transaction: (work) =>
     inTx
       ? work(sqlDb(client, inTx))
@@ -120,43 +178,62 @@ export const sqlDb = (client: SqlClient, inTx?: Queryable): Db => ({
   close: () => client.close(),
 });
 
+/** Lock key so instances starting together create the schema one at a time. */
+const SCHEMA_LOCK = 7_243_100;
+
 /**
- * Create each collection's table, its containment index and its declared indexes.
- * Index failures (say, duplicates blocking a unique index) are reported, never thrown.
- * @param q Connection.
+ * Create each collection's table, its containment index and its declared indexes, in one
+ * transaction under an advisory lock. Index failures (say, duplicates blocking a unique index)
+ * are reported, never thrown. Ids sort in byte order (`collate "C"`), as in MongoDB.
+ * @param client Connection.
  * @param collections Collections to create.
  * @param onError Report hook.
  */
-export const ensureSchema = async (
-  q: Queryable,
+export const ensureSchema = (
+  client: SqlClient,
   collections: Collection<Doc>[],
   onError: (error: unknown) => void,
-): Promise<void> => {
-  for (const collection of collections) {
-    const t = table(collection);
-    const name = assertName(collection.name);
-    await q.query(`create table if not exists ${t} (id text primary key, doc jsonb not null)`);
-    const statements = [
-      `create index if not exists "${name}_doc" on ${t} using gin (doc jsonb_path_ops)`,
-      ...(collection.indexes ?? []).map(
-        (index) =>
-          `create ${index.unique ? "unique " : ""}index if not exists "${name}_${index.fields.join("_")}" on ${t} (${index.fields
-            .map((f) => `(doc->>'${assertName(f)}')`)
-            .join(", ")})`,
-      ),
-    ];
-    for (const statement of statements) await q.query(statement).catch(onError);
-  }
-};
+): Promise<void> =>
+  client.transaction(async (q) => {
+    await q.query("select pg_advisory_xact_lock($1)", [SCHEMA_LOCK]);
+    for (const collection of collections) {
+      const t = table(collection);
+      const name = assertName(collection.name);
+      await q.query(
+        `create table if not exists ${t} (id text collate "C" primary key, doc jsonb not null)`,
+      );
+      const statements = [
+        `create index if not exists "${indexName(name, ["(doc)"])}" on ${t} using gin (doc jsonb_path_ops)`,
+        ...(collection.indexes ?? []).map(
+          (index) =>
+            `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, index.fields)}" on ${t} (${index.fields
+              .map((f) => `(doc->>'${assertName(f)}')`)
+              .join(", ")})`,
+        ),
+      ];
+      for (const statement of statements) {
+        await q.query("savepoint schema_index");
+        await q.query(statement).then(
+          () => q.query("release savepoint schema_index"),
+          async (error: unknown) => {
+            await q.query("rollback to savepoint schema_index");
+            onError(error);
+          },
+        );
+      }
+    }
+  });
 
 /**
- * Wrap a pg Pool as a SqlClient. Each transaction gets its own pooled connection.
+ * Wrap a pg Pool as a SqlClient. Each transaction gets its own pooled connection; a connection
+ * whose rollback fails is discarded, not returned to the pool.
  * @param pool A pg Pool.
  */
 export const poolClient = (pool: Pool): SqlClient => ({
   query: async (text, params) => pool.query(text, params) as never,
   transaction: async (work) => {
     const conn = await pool.connect();
+    let broken: Error | undefined;
     try {
       await conn.query("begin");
       const result = await work({
@@ -165,17 +242,20 @@ export const poolClient = (pool: Pool): SqlClient => ({
       await conn.query("commit");
       return result;
     } catch (error) {
-      await conn.query("rollback");
+      await conn.query("rollback").catch((rollbackError: Error) => {
+        // The connection is gone: keep the original error for the caller, drop the connection.
+        broken = rollbackError;
+      });
       throw error;
     } finally {
-      conn.release();
+      conn.release(broken);
     }
   },
   close: () => pool.end(),
 });
 
 /**
- * Connect, create tables and indexes, and return the handle.
+ * Connect, create tables and indexes, and return the handle. The pool is closed if set-up fails.
  * @param url Postgres connection string.
  * @param collections Collections to create.
  * @param onError Index build failures.
@@ -186,6 +266,11 @@ export const connectDb = async (
   onError: (error: unknown) => void,
 ): Promise<Db> => {
   const client = poolClient(new Pool({ connectionString: url, max: 10 }));
-  await ensureSchema(client, collections, onError);
+  try {
+    await ensureSchema(client, collections, onError);
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
   return sqlDb(client);
 };

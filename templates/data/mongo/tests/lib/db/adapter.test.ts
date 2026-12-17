@@ -15,6 +15,21 @@ import { openTestDb, testDbUrl } from "../../_helpers/test-db";
 dbContract(() => openTestDb([things as unknown as Collection<Doc>]));
 
 describe("mongo adapter", () => {
+  test("a swallowed CONFLICT fails the transaction instead of retrying forever", async () => {
+    const db = await openTestDb([things as unknown as Collection<Doc>]);
+    await db.repo(things).insert({ name: "dup", org: "o", tags: [] });
+    await expect(
+      db.transaction(async (tx) => {
+        await tx
+          .repo(things)
+          .insert({ name: "dup", org: "o", tags: [] })
+          .catch(() => null);
+        await tx.repo(things).insert({ id: "later", name: "later", org: "o", tags: [] });
+      }),
+    ).rejects.toBeDefined();
+    expect(await db.repo(things).findById("later")).toBeNull();
+  }, 20_000);
+
   test("a unique index blocked by duplicates is reported, start-up goes on", async () => {
     const loose = defineCollection<{ id: string; k: string }>("index_clash");
     const db = await openTestDb([loose as unknown as Collection<Doc>]);

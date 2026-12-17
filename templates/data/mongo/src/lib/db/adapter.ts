@@ -6,9 +6,19 @@
  * @whererun [SERVER]
  */
 
-import { type ClientSession, type Filter, MongoClient, MongoServerError } from "mongodb";
 import {
+  type ClientSession,
+  type Filter,
+  MongoClient,
+  MongoError,
+  MongoServerError,
+} from "mongodb";
+import { withRetry } from "@/lib/db/retry";
+import {
+  assertId,
   type Collection,
+  cleanFields,
+  cleanWhere,
   type Db,
   type Doc,
   type FindManyOptions,
@@ -23,6 +33,15 @@ import { newId } from "@/utils/id";
 type Stored = { _id: string } & Record<string, unknown>;
 
 const DUPLICATE_KEY = 11000;
+const WRITE_CONFLICT = 112;
+
+/**
+ * Write conflicts and transient transaction errors are worth another attempt.
+ * @param error Anything thrown in a transaction.
+ */
+export const isTransient = (error: unknown): boolean =>
+  error instanceof MongoError &&
+  (error.code === WRITE_CONFLICT || error.hasErrorLabel("TransientTransactionError"));
 
 const toDoc = <T extends Doc>(stored: Stored | null): T | null => {
   if (!stored) return null;
@@ -30,10 +49,18 @@ const toDoc = <T extends Doc>(stored: Stored | null): T | null => {
   return { id: _id, ...rest } as T;
 };
 
-const toFilter = (where: Record<string, unknown> = {}): Filter<Stored> => {
-  const { id, ...rest } = where;
-  return (id === undefined ? rest : { _id: id, ...rest }) as Filter<Stored>;
-};
+/**
+ * A Mongo filter from an untrusted `where`. cleanWhere refuses operators, dotted paths and
+ * non-scalar values; every value is then compared with `$eq`, so nothing reaches the query
+ * as an operator. `null` matches a null or missing field, as on Postgres.
+ */
+const toFilter = (where: Record<string, unknown> = {}): Filter<Stored> =>
+  Object.fromEntries(
+    Object.entries(cleanWhere(where)).map(([key, value]) => [
+      key === "id" ? "_id" : key,
+      { $eq: value },
+    ]),
+  ) as Filter<Stored>;
 
 /** Duplicate keys surface as CONFLICT; everything else is rethrown as-is. */
 const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
@@ -55,13 +82,13 @@ const repoFor = <T extends Doc>(
   const col = client.db(dbName).collection<Stored>(collection.name);
   const opts = { session };
   return {
-    findById: async (id) => toDoc<T>(await col.findOne({ _id: id }, opts)),
+    findById: async (id) => toDoc<T>(await col.findOne({ _id: assertId(id) }, opts)),
     findOne: async (where: Where<T>) => toDoc<T>(await col.findOne(toFilter(where), opts)),
     findMany: async ({ where, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
       const size = pageSize(limit);
       const filter = toFilter(where);
       const cursor =
-        after === undefined ? {} : { _id: { [order === "asc" ? "$gt" : "$lt"]: after } };
+        after === undefined ? {} : { _id: { [order === "asc" ? "$gt" : "$lt"]: assertId(after) } };
       const rows = await col
         .find({ $and: [filter, cursor] } as Filter<Stored>, opts)
         .sort({ _id: order === "asc" ? 1 : -1 })
@@ -72,31 +99,54 @@ const repoFor = <T extends Doc>(
     },
     insert: (input) =>
       conflicts(async () => {
-        const { id = newId(), ...rest } = input as { id?: string } & Record<string, unknown>;
-        await col.insertOne({ _id: id, ...rest }, opts);
-        return { id, ...rest } as T;
+        const id = input.id === undefined ? newId() : assertId(input.id);
+        const fields = cleanFields(input);
+        await col.insertOne({ ...fields, _id: id }, opts);
+        return { ...fields, id } as T;
       }),
     update: (id, patch) =>
       conflicts(async () => {
-        const { id: _ignored, ...fields } = patch as Record<string, unknown>;
+        const fields = cleanFields(patch);
+        // An empty $set is an error in MongoDB; an empty patch changes nothing.
+        if (Object.keys(fields).length === 0)
+          return toDoc<T>(await col.findOne({ _id: assertId(id) }, opts));
         const updated = await col.findOneAndUpdate(
-          { _id: id },
+          { _id: assertId(id) },
           { $set: fields },
           { ...opts, returnDocument: "after" },
         );
         return toDoc<T>(updated);
       }),
-    remove: async (id) => (await col.deleteOne({ _id: id }, opts)).deletedCount === 1,
+    remove: async (id) => (await col.deleteOne({ _id: assertId(id) }, opts)).deletedCount === 1,
   };
 };
 
 const handle = (client: MongoClient, dbName: string, session?: ClientSession): Db => ({
   repo: (collection) => repoFor(client, dbName, collection, session),
-  // The driver's withTransaction retries transient errors and write conflicts on its own.
-  transaction: async (work) =>
-    session
-      ? work(handle(client, dbName, session))
-      : client.withSession((s) => s.withTransaction(() => work(handle(client, dbName, s)))),
+  // Not the driver's withTransaction: it re-runs work for up to 120s, and a write error
+  // (CONFLICT) aborts a MongoDB transaction, so a swallowed CONFLICT would loop. Bounded retry.
+  transaction: async (work) => {
+    if (session) return work(handle(client, dbName, session));
+    const s = client.startSession();
+    try {
+      return await withRetry(
+        async () => {
+          s.startTransaction();
+          try {
+            const result = await work(handle(client, dbName, s));
+            await s.commitTransaction();
+            return result;
+          } catch (error) {
+            if (s.inTransaction()) await s.abortTransaction();
+            throw error;
+          }
+        },
+        { retryable: isTransient },
+      );
+    } finally {
+      await s.endSession();
+    }
+  },
   ping: async () => {
     await client.db(dbName).command({ ping: 1 });
   },
@@ -125,6 +175,14 @@ const ensureIndexes = async (
           .createIndex(Object.fromEntries(index.fields.map((f) => [f, 1])), {
             unique: index.unique ?? false,
             name: `${collection.name}_${index.fields.join("_")}`,
+            // Unique ignores documents where a field is missing or null, as on Postgres.
+            ...(index.unique
+              ? {
+                  partialFilterExpression: Object.fromEntries(
+                    index.fields.map((f) => [f, { $type: ["string", "number", "bool", "date"] }]),
+                  ),
+                }
+              : {}),
           })
           .catch(onError),
       ),
@@ -134,6 +192,8 @@ const ensureIndexes = async (
 
 /**
  * Connect, build indexes and return the handle. The database name comes from the URL path.
+ * Index builds are awaited so unique constraints hold from the first request; builds that
+ * fail are reported through `onError` and start-up goes on.
  * Transactions need a replica set (Atlas, or `--replSet` locally).
  * @param url MongoDB connection string, e.g. mongodb://localhost:27017/app.
  * @param collections Collections whose indexes to build.
@@ -146,7 +206,12 @@ export const connectDb = async (
 ): Promise<Db> => {
   const dbName = new URL(url).pathname.slice(1) || "app";
   const client = new MongoClient(url, { maxPoolSize: 10, serverSelectionTimeoutMS: 5000 });
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
   await ensureIndexes(client, dbName, collections, onError);
   return handle(client, dbName);
 };
