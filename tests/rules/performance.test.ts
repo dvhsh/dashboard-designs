@@ -44,6 +44,22 @@ describe("performance rules", () => {
     expect(all(root)).toEqual([]);
   });
 
+  test("fetch inside an effect passes only in src/lib/streaming", () => {
+    const body =
+      "export const u = () => { useEffect(() => { fetch('/x').then(setX); }, []); };";
+    const root = project({
+      "src/lib/streaming/use-x.ts": body,
+      "src/lib/use-x.ts": body,
+      "src/lib/streaming-extra/use-x.ts": body,
+    });
+    expect(
+      checkEffectFetch(root)
+        .map((v) => v.path)
+        .sort(),
+    ).toEqual(["src/lib/streaming-extra/use-x.ts", "src/lib/use-x.ts"]);
+    expect(checkEffectFetch(root)[0]?.message).toContain("useEventStream");
+  });
+
   test("fetch inside an effect fails", () => {
     const root = project({
       "src/app/a.tsx":

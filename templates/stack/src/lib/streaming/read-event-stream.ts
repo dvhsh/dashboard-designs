@@ -24,7 +24,10 @@ export const readEventStream = async (
   if (!res.body) throw new Error("stream failed: no body");
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
-  const stop = () => void reader.cancel().catch(() => {});
+  const stop = () =>
+    void reader.cancel().catch(() => {
+      // a finished or errored reader rejects cancel; nothing is left to release
+    });
   signal?.addEventListener("abort", stop);
   let carry = "";
   try {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file use-event-stream.test.ts
  * @author {{owner}} (@{{github}})
@@ -7,6 +6,7 @@
  *   the latest seq with growing delays, the poll fallback dedupes against the stream, a hidden tab
  *   pauses, and unmount closes everything.
  * @whererun [CLIENT]
+ * @vitest-environment jsdom
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
