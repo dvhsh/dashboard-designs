@@ -58,8 +58,11 @@ export const memoryKv = (now: () => number = Date.now, maxEntries = 10_000): Kv 
   };
 };
 
-/** A node-redis client. */
-export type RedisClient = ReturnType<typeof createClient>;
+/** Build a node-redis client. Unconnected; Kv connects on first use. */
+const makeClient = (url: string) => createClient({ url });
+
+/** A node-redis client, as {@link makeClient} builds it. */
+export type RedisClient = ReturnType<typeof makeClient>;
 
 /**
  * Kv on Redis. Connects on first use; INCRBY and EXPIRE NX run in one MULTI.
@@ -68,7 +71,13 @@ export type RedisClient = ReturnType<typeof createClient>;
 export const redisKv = (client: RedisClient): Kv => {
   let ready: Promise<unknown> | undefined;
   const conn = async (): Promise<RedisClient> => {
-    ready ??= client.isOpen ? Promise.resolve() : client.connect();
+    // A failed connect is forgotten, so the next call retries instead of failing forever.
+    ready ??= client.isOpen
+      ? Promise.resolve()
+      : client.connect().catch((error: unknown) => {
+          ready = undefined;
+          throw error;
+        });
     await ready;
     return client;
   };
@@ -95,13 +104,23 @@ export const redisKv = (client: RedisClient): Kv => {
   };
 };
 
-const globalKv = globalThis as typeof globalThis & { __kv?: Kv };
+const globalKv = globalThis as typeof globalThis & { __kv?: Kv; __redis?: RedisClient };
 
 /**
  * The app's Kv: one per process, kept across dev hot reloads.
  * @param url Redis URL. Defaults to env.REDIS_URL; memory when unset (never in production, env enforces it).
+ * @param onError Redis client errors (socket loss, reconnects). Wire this to the logger.
+ *   Without a listener node-redis would throw and crash the process.
  */
-export const getKv = (url: string | undefined = env.REDIS_URL): Kv => {
-  globalKv.__kv ??= url ? redisKv(createClient({ url })) : memoryKv();
+export const getKv = (
+  url: string | undefined = env.REDIS_URL,
+  onError: (error: unknown) => void = () => {},
+): Kv => {
+  if (!globalKv.__kv && url) {
+    const client = makeClient(url).on("error", onError);
+    globalKv.__redis = client;
+    globalKv.__kv = redisKv(client);
+  }
+  globalKv.__kv ??= memoryKv();
   return globalKv.__kv;
 };

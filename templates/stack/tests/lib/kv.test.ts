@@ -69,6 +69,14 @@ describe("redisKv", () => {
     expect(client.connect).toHaveBeenCalledTimes(1);
   });
 
+  test("retries the connection after a failed connect", async () => {
+    const { client, kv } = fake();
+    client.connect.mockRejectedValueOnce(new Error("ECONNREFUSED"));
+    await expect(kv.get("k")).rejects.toThrow("ECONNREFUSED");
+    expect(await kv.get("k")).toBe("v");
+    expect(client.connect).toHaveBeenCalledTimes(2);
+  });
+
   test("set passes EX only with a TTL; del forwards", async () => {
     const { client, kv } = fake();
     await kv.set("k", "v", 5);
@@ -99,6 +107,16 @@ describe("getKv with a Redis URL", () => {
     const kv = getKv("redis://localhost:6379");
     expect(getKv(undefined)).toBe(kv);
     expect(typeof kv.incrBy).toBe("function");
+  });
+
+  test("the Redis client reports errors instead of crashing the process", () => {
+    delete (globalThis as { __kv?: unknown }).__kv;
+    const onError = vi.fn();
+    getKv("redis://localhost:6379", onError);
+    const client = (globalThis as { __redis?: RedisClient }).__redis;
+    expect(() => client?.emit("error", new Error("socket closed"))).not.toThrow();
+    expect(onError).toHaveBeenCalled();
+    delete (globalThis as { __kv?: unknown }).__kv;
     delete (globalThis as { __kv?: unknown }).__kv;
   });
 });

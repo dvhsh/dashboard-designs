@@ -44,6 +44,24 @@ describe("parseJsonBody", () => {
     );
   });
 
+  test("413 for a streamed body with no Content-Length, without reading it all", async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(1024));
+      },
+    });
+    const request = new Request("http://x.test/api", {
+      method: "POST",
+      body: stream,
+      headers: { "content-type": "application/json" },
+      duplex: "half",
+    } as RequestInit);
+    expect(await statusOf(parseJsonBody(request, schema, 4096))).toBe(413);
+    expect(pulled).toBeLessThan(10);
+  });
+
   test("400 on malformed JSON", async () => {
     expect(await statusOf(parseJsonBody(req("{nope"), schema))).toBe(400);
   });
