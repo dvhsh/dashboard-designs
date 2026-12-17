@@ -21,9 +21,9 @@ describe("AnimatedNumber", () => {
 
   test("screen readers always get the final value", () => {
     stubMedia();
-    const view = render(<AnimatedNumber value={0} format={(n) => `${Math.round(n)}%`} />);
-    view.rerender(<AnimatedNumber value={80} format={(n) => `${Math.round(n)}%`} />);
-    expect(view.container.querySelector(".sr-only")?.textContent).toBe("80%");
+    const view = render(<AnimatedNumber value={0} suffix="%" />);
+    view.rerender(<AnimatedNumber value={80.5} decimals={1} suffix="%" />);
+    expect(view.container.querySelector(".sr-only")?.textContent).toBe("80.5%");
     view.unmount();
   });
 });
