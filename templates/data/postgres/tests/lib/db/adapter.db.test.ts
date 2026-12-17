@@ -167,7 +167,7 @@ describe("auth database", () => {
     await migrateAuth(auth.options);
     await migrateAuth(auth.options);
     const body = { email: "pg@x.dev", password: "correct horse battery", name: "P" };
-    await auth.api.signUpEmail({ body });
+    await auth.api.createUser({ body: { ...body, role: "user" } });
     expect((await auth.api.signInEmail({ body })).user.email).toBe("pg@x.dev");
   });
 });

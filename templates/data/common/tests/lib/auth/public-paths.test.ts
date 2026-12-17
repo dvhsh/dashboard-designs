@@ -10,8 +10,15 @@ import { describe, expect, test } from "vitest";
 import { isPublicPath } from "@/lib/auth/public-paths";
 
 describe("isPublicPath", () => {
-  test("sign-in, the service worker, the manifest and every API route are public", () => {
-    for (const path of ["/sign-in", "/sign-up", "/sw.js", "/manifest.webmanifest", "/api/metrics"])
+  test("sign-in, register, invites, the service worker, the manifest and every API route are public", () => {
+    for (const path of [
+      "/sign-in",
+      "/register",
+      "/invite/abc",
+      "/sw.js",
+      "/manifest.webmanifest",
+      "/api/metrics",
+    ])
       expect(isPublicPath(path)).toBe(true);
   });
 

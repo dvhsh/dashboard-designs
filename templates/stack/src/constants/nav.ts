@@ -15,6 +15,7 @@ export type NavItem = { href: Route; label: string; keywords?: string[] };
 export const NAV: NavItem[] = [
   { href: "/overview", label: "Overview" },
   { href: "/records", label: "Records", keywords: ["table", "list"] },
+  { href: "/settings", label: "Settings", keywords: ["account", "profile", "theme", "invite"] },
   ...TARGET_NAV,
 ];
 
@@ -26,4 +27,15 @@ export type ParentLink = { parent: string; file: string; link?: string };
  * reachability check fails a page in neither table and an entry whose page, file or link is gone.
  * Write `link` in double quotes; keep each entry a plain object literal.
  */
-export const PARENT_LINKED: Record<string, ParentLink> = {};
+export const PARENT_LINKED: Record<string, ParentLink> = {
+  // Signed-out pages link to each other; the proxy sends every signed-out visitor to sign-in.
+  "/sign-in": { parent: "/register", file: "src/app/(auth)/register/page.tsx" },
+  "/register": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
+  "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
+  // Invite links are made in settings and copied out by an admin.
+  "/invite": {
+    parent: "/settings",
+    file: "src/app/(dashboard)/settings/actions.ts",
+    link: "`/invite?token=",
+  },
+};

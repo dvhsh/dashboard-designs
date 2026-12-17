@@ -14,7 +14,11 @@ import { type BoundaryRule, HOUSE_BOUNDARIES } from "./rules/boundaries";
 export const BOUNDARIES: BoundaryRule[] = [...HOUSE_BOUNDARIES];
 
 /** Every error boundary in src/app. Adding an error.tsx means adding it here. */
-export const EXPECTED_BOUNDARIES = ["src/app/global-error.tsx", "src/app/not-found.tsx"];
+export const EXPECTED_BOUNDARIES = [
+  "src/app/error.tsx",
+  "src/app/global-error.tsx",
+  "src/app/not-found.tsx",
+];
 
 // Allowlists: path to the reason it may break the rule. They only shrink.
 

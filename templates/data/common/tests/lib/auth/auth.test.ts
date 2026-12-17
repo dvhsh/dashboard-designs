@@ -48,7 +48,7 @@ describe("getAuth", () => {
   test("sessions survive in the database: sign-up then sign-in works end to end", async () => {
     const auth = await getAuth();
     const body = { email: "s@x.dev", password: "correct horse battery", name: "S" };
-    await auth.api.signUpEmail({ body });
+    await auth.api.createUser({ body: { ...body, role: "user" } });
     const signedIn = await auth.api.signInEmail({ body });
     expect(signedIn.user.email).toBe("s@x.dev");
   });

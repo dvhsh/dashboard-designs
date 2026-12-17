@@ -45,6 +45,7 @@ import { checkNoDashes, checkReachability } from "./rules/governance";
 import { checkTestMirror } from "./rules/mirror";
 import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
+import { checkDefaultPages } from "./rules/pages";
 import {
   checkEffectFetch,
   checkFontLoading,
@@ -128,6 +129,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["reachability", () => checkReachability(root)],
   ["thin text", () => checkThinText(root)],
   ["preview image", () => checkPreviewImage(root)],
+  ["default pages", () => checkDefaultPages(root)],
   ["focus ring", () => checkFocusRing(root)],
 ];
 

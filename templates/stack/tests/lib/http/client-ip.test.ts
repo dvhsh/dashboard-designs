@@ -17,4 +17,10 @@ describe("clientIp", () => {
     ).toBe("2.2.2.2");
     expect(clientIp(new Headers())).toBe("unknown");
   });
+
+  test("on Workers, CF-Connecting-IP (set by Cloudflare's edge) comes first", () => {
+    const headers = new Headers({ "cf-connecting-ip": "3.3.3.3", "x-real-ip": "2.2.2.2" });
+    expect(clientIp(headers, true)).toBe("3.3.3.3");
+    expect(clientIp(headers, false)).toBe("2.2.2.2");
+  });
 });
