@@ -22,13 +22,14 @@ vi.mock("next/navigation", () => ({
 const { useUrlParams } = await import("@/components/shared/use-url-params");
 
 type Api = ReturnType<typeof useUrlParams>;
+let api: Api | undefined;
+const Probe = () => {
+  api = useUrlParams();
+  return null;
+};
 const mount = (qs: string): Api => {
   search = qs;
-  let api: Api | undefined;
-  const Probe = () => {
-    api = useUrlParams();
-    return null;
-  };
+  api = undefined;
   render(<Probe />);
   if (!api) throw new Error("not mounted");
   return api;

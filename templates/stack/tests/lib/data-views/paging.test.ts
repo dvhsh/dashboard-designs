@@ -13,7 +13,13 @@ const opts = { sorts: ["title", "amount"], defaultSort: "title" } as const;
 
 describe("parseListQuery", () => {
   test("defaults", () => {
-    expect(parseListQuery({}, opts)).toEqual({ q: "", sort: "title", dir: "asc", size: 25, page: 1 });
+    expect(parseListQuery({}, opts)).toEqual({
+      q: "",
+      sort: "title",
+      dir: "asc",
+      size: 25,
+      page: 1,
+    });
   });
   test("bad page falls back to 1", () => {
     expect(parseListQuery({ page: "-1" }, opts).page).toBe(1);

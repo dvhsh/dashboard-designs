@@ -15,7 +15,10 @@ describe("recordsSearch", () => {
     expect(recordsSearch(parseListQuery({}, RECORDS_LIST))).toBe("");
   });
   test("set values are kept", () => {
-    const q = parseListQuery({ q: "inv", sort: "amount", dir: "asc", page: "3", size: "50" }, RECORDS_LIST);
+    const q = parseListQuery(
+      { q: "inv", sort: "amount", dir: "asc", page: "3", size: "50" },
+      RECORDS_LIST,
+    );
     expect(new URLSearchParams(recordsSearch(q))).toEqual(
       new URLSearchParams("q=inv&sort=amount&dir=asc&size=50&page=3"),
     );
