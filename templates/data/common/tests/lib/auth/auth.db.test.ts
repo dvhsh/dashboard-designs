@@ -2,19 +2,23 @@
  * @file auth.db.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The passkey plugin behind SIGN_IN: off answers 404; without a session only a live
- * enrol token may start a registration.
+ * @description The passkey and two-factor plugins behind SIGN_IN: off answers 404; without a session
+ * only a live enrol token may start a registration; TOTP turns password sign-in into a challenge.
  * @whererun [SERVER]
  */
 
+import { base32 } from "@better-auth/utils/base32";
+import { createOTP } from "@better-auth/utils/otp";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import type { SignInMethods } from "@/constants/auth";
 import type { Auth } from "@/lib/auth/auth";
 import { issueEnrolment } from "@/lib/auth/passkeys";
+import { auditLog } from "@/lib/db/collections/audit-log";
 import type { Db } from "@/lib/db/types";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
-const on = { password: true, passkey: true };
+const on: SignInMethods = { password: true, passkey: true, magicLink: true, totp: "optional" };
 
 const options = (auth: Auth, context?: string): Promise<Response> =>
   auth.handler(
@@ -30,7 +34,7 @@ const withDb = async (signIn = on): Promise<{ auth: Auth; db: Db }> => {
 
 describe("passkey endpoints", () => {
   test("answer 404 when passkeys are off", async () => {
-    const { auth } = await withDb({ password: true, passkey: false });
+    const { auth } = await withDb({ ...on, passkey: false });
     expect((await options(auth)).status).toBe(404);
   });
 
@@ -108,7 +112,7 @@ describe("review fixes", () => {
   });
 
   test("with passwords off, better-auth's password endpoints refuse", async () => {
-    const { auth } = await withDb({ password: false, passkey: true });
+    const { auth } = await withDb({ ...on, password: false, totp: false });
     const signIn = await post(auth, "/sign-in/email", new Headers(), {
       email: "a@x.dev",
       password: "correct horse battery",
@@ -116,5 +120,95 @@ describe("review fixes", () => {
     expect(signIn.status).toBeGreaterThanOrEqual(400);
     const reset = await post(auth, "/request-password-reset", new Headers(), { email: "a@x.dev" });
     expect(reset.status).toBe(404);
+  });
+});
+
+const PASSWORD = "correct horse battery";
+
+const call = (auth: Auth, path: string, headers: Headers, body?: unknown): Promise<Response> =>
+  auth.handler(
+    new Request(`http://localhost:3000/api/auth${path}`, {
+      method: "POST",
+      headers: { ...Object.fromEntries(headers), "content-type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    }),
+  );
+
+/** The current code for an otpauth:// URI, as an authenticator app would show it. */
+const codeFor = (uri: string): Promise<string> => {
+  const secret = new TextDecoder().decode(
+    base32.decode(new URL(uri).searchParams.get("secret") ?? ""),
+  );
+  return createOTP(secret).totp();
+};
+
+/** Sign up, turn TOTP on and confirm it; returns the backup codes. */
+const withTotp = async (auth: Auth) => {
+  const { headers, userId } = await signUp(auth, "t@x.dev");
+  const enabled = (await (await call(auth, "/two-factor/enable", headers, { password: PASSWORD })).json()) as {
+    totpURI: string;
+    backupCodes: string[];
+  };
+  const verified = await call(auth, "/two-factor/verify-totp", headers, {
+    code: await codeFor(enabled.totpURI),
+  });
+  return { headers, userId, verified, ...enabled };
+};
+
+const signInPassword = (auth: Auth) =>
+  call(auth, "/sign-in/email", new Headers(), { email: "t@x.dev", password: PASSWORD });
+
+const cookieOf = (res: Response): Headers =>
+  new Headers({
+    cookie: res.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; "),
+  });
+
+describe("two-factor", () => {
+  test("answers 404 while totp is off", async () => {
+    const { auth } = await withDb({ ...on, totp: false });
+    const { headers } = await signUp(auth, "a@x.dev");
+    expect((await call(auth, "/two-factor/enable", headers, { password: PASSWORD })).status).toBe(404);
+  });
+
+  test("enable gives an otpauth URI and turns on only after a code is confirmed", async () => {
+    const { auth, db } = await withDb();
+    const { headers, userId } = await signUp(auth, "t@x.dev");
+    const res = await call(auth, "/two-factor/enable", headers, { password: PASSWORD });
+    const { totpURI, backupCodes } = (await res.json()) as { totpURI: string; backupCodes: string[] };
+    expect(totpURI).toMatch(/^otpauth:\/\/totp\//);
+    expect(backupCodes).toHaveLength(10);
+    const ctx = await auth.$context;
+    expect((await ctx.internalAdapter.findUserById(userId))?.twoFactorEnabled).toBeFalsy();
+    const ok = await call(auth, "/two-factor/verify-totp", headers, { code: await codeFor(totpURI) });
+    expect(ok.status).toBe(200);
+    expect((await ctx.internalAdapter.findUserById(userId))?.twoFactorEnabled).toBe(true);
+    const page = await db.repo(auditLog).findMany({});
+    expect(page.items.map((e) => e.action)).toContain("2fa.enable");
+  });
+
+  test("a password sign-in with TOTP on gets a challenge, not a session", async () => {
+    const { auth } = await withDb();
+    await withTotp(auth);
+    const res = await signInPassword(auth);
+    expect(await res.json()).toMatchObject({ twoFactorRedirect: true });
+    const cookies = res.headers.getSetCookie().join();
+    expect(cookies).not.toMatch(/session_token=[^;]/);
+    expect(cookies).toMatch(/two_factor=/);
+  });
+
+  test("a backup code works once", async () => {
+    const { auth } = await withDb();
+    const { backupCodes } = await withTotp(auth);
+    const first = await call(auth, "/two-factor/verify-backup-code", cookieOf(await signInPassword(auth)), {
+      code: backupCodes[0],
+    });
+    expect(first.status).toBe(200);
+    const again = await call(auth, "/two-factor/verify-backup-code", cookieOf(await signInPassword(auth)), {
+      code: backupCodes[0],
+    });
+    expect(again.status).toBeGreaterThanOrEqual(400);
   });
 });

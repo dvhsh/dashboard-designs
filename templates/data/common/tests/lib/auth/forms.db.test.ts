@@ -111,7 +111,7 @@ describe("registerForm", () => {
   test("with passwords off, registers with no password and hands back an enrol token", async () => {
     const passkeyOnly = {
       ...deps,
-      auth: testAuth({ signIn: { password: false, passkey: true }, mailDb: async () => db }),
+      auth: testAuth({ signIn: { password: false, passkey: true, magicLink: false, totp: false }, mailDb: async () => db }),
     };
     const done = await registerForm(form({ name: "A", email: "a@x.dev" }), passkeyOnly);
     expect(done.ok).toBe(true);
@@ -414,7 +414,7 @@ describe("review fixes", () => {
 describe("lostPasskeyForm", () => {
   const passkeyDeps = (): FormDeps => ({
     ...deps,
-    auth: testAuth({ mailer, signIn: { password: false, passkey: true }, mailDb: async () => db }),
+    auth: testAuth({ mailer, signIn: { password: false, passkey: true, magicLink: false, totp: false }, mailDb: async () => db }),
   });
 
   test("an account gets an add-a-passkey link that resolves to it; an unknown email gets nothing", async () => {
@@ -436,7 +436,7 @@ describe("lostPasskeyForm", () => {
       ...deps,
       auth: testAuth({
         mailer,
-        signIn: { password: true, passkey: false },
+        signIn: { password: true, passkey: false, magicLink: false, totp: false },
         mailDb: async () => db,
       }),
     };
