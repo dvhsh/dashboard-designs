@@ -63,6 +63,17 @@ describe("reachability rule", () => {
     expect(checkReachability(root)).toEqual([]);
   });
 
+  test("a link holding a whole template literal, braces included, is read", () => {
+    const root = project({
+      "src/constants/nav.ts": NAV_FILE(`
+  "/help/[slug]": { parent: "/overview", file: "src/app/(dashboard)/overview/page.tsx", link: "\`/help/\${page.slug}\`" },`),
+      "src/app/(dashboard)/overview/page.tsx":
+        "const P = () => <a href={`/help/${page.slug}`}>h</a>;",
+      "src/app/(dashboard)/help/[slug]/page.tsx": page,
+    });
+    expect(checkReachability(root)).toEqual([]);
+  });
+
   test("an orphan page and a dynamic page with no entry fail", () => {
     const root = project({
       "src/constants/nav.ts": NAV_FILE(),

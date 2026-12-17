@@ -1,0 +1,45 @@
+export const meta = {
+  title: "Getting started",
+  summary: "What this dashboard holds, how to sign in, and where your records live.",
+  order: 1,
+};
+
+This dashboard keeps your team's records in one place. Everyone signs in with their own account, and every change is logged.
+
+## Sign in
+
+<Steps>
+  <p>Open the dashboard and choose **Sign in**.</p>
+  <p>Use your email and password, or a passkey if you added one in [security settings](/settings/security).</p>
+  <p>You land on the [overview](/overview), which shows what changed since you were last here.</p>
+</Steps>
+
+<Callout title="No account yet?">
+  Accounts are invite only. Ask an admin to send you an invite from settings.
+</Callout>
+
+## Records
+
+[Records](/records) lists everything the team tracks. Filter, sort and page through it; the address bar keeps your view, so a link you share opens the same list.
+
+## For developers
+
+The app runs on Next.js. Start it locally with:
+
+```bash
+# install, then start on http://localhost:3000
+bun install
+bun run dev
+```
+
+The dev server prints its address when it is ready:
+
+```
+Local: http://localhost:3000
+```
+
+Help pages like this one are MDX files in `src/content/help/`:
+
+```tsx
+export const meta = { title: "Billing", summary: "How invoices work.", order: 3 };
+```

@@ -22,6 +22,8 @@ export const ALLOWED_SRC_ENTRIES = [
   "hooks",
   "types",
   "emails",
+  "content",
+  "mdx-components.tsx",
   "instrumentation.ts",
   "proxy.ts",
 ];
