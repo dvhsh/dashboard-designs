@@ -16,7 +16,7 @@ import {
   checkForbiddenFiles,
   checkNoColocatedTests,
   parseAllowedDeps,
-} from "./rules";
+} from "./rules/structure";
 
 const root = process.cwd();
 const allowed = parseAllowedDeps(
