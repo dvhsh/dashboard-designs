@@ -108,7 +108,7 @@ describe("action observability", () => {
 test("redirect() inside an action is rethrown for Next, not reported", async () => {
   const report = vi.fn();
   const act = action({ input, permission: null, actor: async () => plain, report }, async () =>
-    redirect("/done"),
+    redirect("/overview"),
   );
   await expect(act({ name: "ok" })).rejects.toThrow("NEXT_REDIRECT");
   expect(report).not.toHaveBeenCalled();
