@@ -102,6 +102,16 @@ export const getAuth = (): Promise<Auth> => {
 /** better-auth's API key writes: keys.ts does these, with an audit entry. */
 const KEY_WRITES = /\/api-key\/(?:create|update|delete)/;
 
+/** The path as a router would match it: decoded, lower case. Undecodable paths stay raw. */
+const decodedPath = (url: string): string => {
+  const path = new URL(url).pathname;
+  try {
+    return decodeURIComponent(path).toLowerCase();
+  } catch {
+    return path.toLowerCase();
+  }
+};
+
 /**
  * The /api/auth/[...all] handler. API keys are created, changed and revoked only through
  * keys.ts, which audits them, so better-auth's own HTTP endpoints for that answer 404.
@@ -110,6 +120,6 @@ const KEY_WRITES = /\/api-key\/(?:create|update|delete)/;
 export const authRoute =
   (auth: () => Promise<Pick<Auth, "handler">> = getAuth) =>
   async (request: Request): Promise<Response> =>
-    KEY_WRITES.test(new URL(request.url).pathname)
+    KEY_WRITES.test(decodedPath(request.url))
       ? errorResponse(new AppError("NOT_FOUND"))
       : (await auth()).handler(request);

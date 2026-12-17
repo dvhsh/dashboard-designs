@@ -26,10 +26,10 @@ const PARAM = new RegExp(
   "gi",
 );
 
-/** `name=value` mid-line (stack traces, logs): only the strict names, after a space or `,;(`. */
-const INLINE = new RegExp(`([\\s,;(])((?:${FIELDS})=)[^\\s&#,;)"']+`, "gi");
-/** An email address: browser text and error messages can carry them. */
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+/** `name=value` in a line (stack traces, logs): only the strict names, at the start or after a space, `,;([{` or a quote. */
+const INLINE = new RegExp(`(^|[\\s,;(\\[{"'])((?:${FIELDS})=)[^\\s&#,;)\\[\\]{}"']+`, "gi");
+/** An email address: browser text and error messages can carry them. Bounded parts keep it linear. */
+const EMAIL = /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g;
 
 /**
  * `text` with credentials, secret JSON values and secret parameters masked. Names are kept.

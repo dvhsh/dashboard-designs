@@ -40,6 +40,16 @@ describe("scrubSecrets in stack traces and browser text", () => {
     expect(scrubSecrets("opts(token=abc123,x=1);secret=s")).toBe(
       "opts(token=[Redacted],x=1);secret=[Redacted]",
     );
+    expect(scrubSecrets('password=a [token=b] "secret=c"')).toBe(
+      'password=[Redacted] [token=[Redacted]] "secret=[Redacted]"',
+    );
+  });
+
+  test("a long hostile run without an address stays fast", () => {
+    const started = performance.now();
+    scrubSecrets(`a@${"a.".repeat(50_000)}`);
+    scrubSecrets("a".repeat(100_000));
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
 
