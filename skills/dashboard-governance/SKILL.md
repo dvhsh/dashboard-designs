@@ -35,6 +35,7 @@ Stage 1. Every dashboard repo, private or public, gets full governance before an
 | `LICENSE` | MIT or proprietary |
 | `AGENTS.md`, `CLAUDE.md` | House rules; `CLAUDE.md` is only `@AGENTS.md` |
 | `README.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md` | |
+| `THREAT-MODEL.md` | Principals, assets, accepted risks and per-surface invariants; updated with every new route, role, secret or public path |
 | `.github/workflows/ci.yml` | install, lint, typecheck, test, build |
 | `.github/workflows/commitlint.yml`, `.commitlintrc.json` | Conventional Commits on PRs |
 | `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/` | |
