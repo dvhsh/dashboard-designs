@@ -1,9 +1,11 @@
 # @file Dockerfile
 # @author {{owner}} (@{{github}})
 # @created {{created}}
-# @description Bun builds the standalone bundle; Node runs it as a non-root user. Coolify builds this file.
+# @description Bun installs, Node builds the standalone bundle; Node runs it as a non-root user. Coolify builds this file.
 
-FROM oven/bun:1-alpine AS build
+# Node runs next build, as it does in local checks; Bun only installs.
+FROM node:24-alpine AS build
+COPY --from=oven/bun:1-alpine /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
