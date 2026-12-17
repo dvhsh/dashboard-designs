@@ -6,9 +6,6 @@
  * @whererun [SERVER]
  */
 
-/** Never cached: the probe must reflect the live process. */
-export const dynamic = "force-dynamic";
-
-/** The process is serving. */
+/** The process is serving. Route handlers are dynamic by default under cacheComponents. */
 export const GET = (): Response =>
   Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

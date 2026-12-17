@@ -15,14 +15,11 @@ import type { Instrumentation } from "next";
  */
 export const register = async (): Promise<void> => {
   await import("@/lib/env");
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { reportError } = await import("@/lib/observability/report-error");
-  process.on("uncaughtException", (err) => {
-    reportError("fatal", err, { kind: "uncaughtException" });
-  });
-  process.on("unhandledRejection", (reason) => {
-    reportError("error", reason, { kind: "unhandledRejection" });
-  });
+  // This exact block shape lets Next drop the Node-only import from the Edge bundle.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { installProcessGuards } = await import("@/lib/observability/process-guards");
+    installProcessGuards();
+  }
 };
 
 /**
