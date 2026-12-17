@@ -2,12 +2,13 @@
  * @file optimistic.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Optimistic list updates: change the cached list before the server answers, and
- *   put back just what failed if the server says no. Use from useMutation's onMutate and onError.
+ * @description Cache updates for writes: change the cached data in place instead of fetching it
+ *   again. Optimistic list removal with a targeted rollback, and row removal across cached pages.
  * @whererun [SHARED]
  */
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { OffsetPage } from "@/lib/data-views/paging";
 
 /** Rows one optimistic removal took out, with where each was, for `restore`. */
 export type Removal<T> = { removed: { row: T; index: number }[] };
@@ -54,4 +55,28 @@ export const restore = <T>(
       if (!next.includes(row)) next.splice(Math.min(index, next.length), 0, row);
     return next;
   });
+};
+
+/**
+ * Takes the rows a confirmed delete removed out of every cached page under `prefix`, in place,
+ * and lowers each page's total. No request runs: the page on screen updates at once. Pages are
+ * then marked stale without refetching, because rows from later pages should move up and only the
+ * server knows which: the next time a page is shown, it loads again.
+ * @param client The query client.
+ * @param prefix The key prefix every page shares (`queryKeys.recordsAll()`).
+ * @param match True for rows the write removed.
+ */
+export const removeFromPages = async <T>(
+  client: QueryClient,
+  prefix: QueryKey,
+  match: (row: T) => boolean,
+): Promise<void> => {
+  await client.cancelQueries({ queryKey: prefix });
+  client.setQueriesData<OffsetPage<T>>({ queryKey: prefix }, (page) => {
+    if (!page) return page;
+    const rows = page.rows.filter((row) => !match(row));
+    const gone = page.rows.length - rows.length;
+    return gone ? { ...page, rows, total: Math.max(0, page.total - gone) } : page;
+  });
+  await client.invalidateQueries({ queryKey: prefix, refetchType: "none" });
 };
