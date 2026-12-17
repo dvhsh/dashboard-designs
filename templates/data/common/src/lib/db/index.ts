@@ -9,7 +9,7 @@
 import { connectDb } from "@/lib/db/adapter";
 import { COLLECTIONS } from "@/lib/db/collections";
 import type { Db } from "@/lib/db/types";
-import { env } from "@/lib/env";
+import { databaseUrl } from "@/lib/db/url";
 import { reportError } from "@/lib/observability/report-error";
 
 const store = globalThis as typeof globalThis & { __db?: Promise<Db> };
@@ -27,7 +27,7 @@ export type GetDbOptions = {
  * @param options Overrides for tests.
  */
 export const getDb = ({
-  url = env.DATABASE_URL,
+  url = databaseUrl(),
   connect = connectDb,
   onError = (error) => reportError("warn", error, { kind: "dbIndex" }),
 }: GetDbOptions = {}): Promise<Db> => {

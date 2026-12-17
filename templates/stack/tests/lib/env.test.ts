@@ -37,8 +37,16 @@ describe("parseEnv", () => {
   });
 
   test("production servers need REDIS_URL", () => {
-    expect(() => parseEnv(prod)).toThrow(/REDIS_URL: required in production/);
-    expect(parseEnv({ ...prod, REDIS_URL: "redis://r:6379" }).REDIS_URL).toBe("redis://r:6379");
+    expect(() => parseEnv(prod, "coolify")).toThrow(/REDIS_URL: required in production/);
+    expect(parseEnv({ ...prod, REDIS_URL: "redis://r:6379" }, "coolify").REDIS_URL).toBe(
+      "redis://r:6379",
+    );
+  });
+
+  test("Cloudflare needs neither REDIS_URL nor DATABASE_URL", () => {
+    const { DATABASE_URL: _, ...rest } = base;
+    expect(() => parseEnv({ ...rest, NODE_ENV: "production" }, "cloudflare")).not.toThrow();
+    expect(() => parseEnv({ ...rest }, "coolify")).toThrow(/DATABASE_URL: required/);
   });
 
   test("next build does not need production-only keys", () => {

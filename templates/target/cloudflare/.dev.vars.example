@@ -1,0 +1,4 @@
+# Local secrets for `wrangler dev`. Copy to .dev.vars (git-ignored). Production: `wrangler secret put <KEY>`.
+BETTER_AUTH_SECRET=
+CF_ACCOUNT_ID=
+CF_ANALYTICS_TOKEN=

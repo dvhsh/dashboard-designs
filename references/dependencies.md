@@ -13,9 +13,11 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `mongodb`                   | runtime | DB driver when the project uses MongoDB    |
 | `pg`                        | runtime | DB driver when the project uses Postgres   |
 | `@types/pg` | dev | Types for `pg` |
-| `redis`                     | runtime | Cache store                                |
-| `pino`                      | runtime | Structured logs                            |
-| `pino-pretty` | dev | Readable logs in development |
+| `redis`                     | runtime | Cache store (Coolify target)               |
+| `pino`                      | runtime | Structured logs (Coolify target)           |
+| `pino-pretty` | dev | Readable logs in development (Coolify target) |
+| `@opennextjs/cloudflare` | runtime | Next.js on Cloudflare Workers (Cloudflare target) |
+| `wrangler` | dev | Cloudflare CLI: dev server, types, D1 migrations, deploy (Cloudflare target) |
 | `cmdk`                      | runtime | Command palette                            |
 | `@modelcontextprotocol/sdk` | runtime | The dashboard's MCP server                 |
 | `radix-ui`                  | runtime | Pulled in by shadcn primitives             |
