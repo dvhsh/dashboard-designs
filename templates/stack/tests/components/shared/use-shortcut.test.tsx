@@ -19,7 +19,7 @@ vi.mock("@/constants/shortcuts", () => ({
   ],
 }));
 
-const Probe = ({ id, on }: { id: string; on: () => void }) => {
+const Probe = ({ id, on }: { id?: string; on: () => void }) => {
   useShortcut(id, on);
   return null;
 };
@@ -148,5 +148,14 @@ describe("useShortcut", () => {
     press("k", { ctrlKey: true });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useShortcut without an id", () => {
+  test("binds nothing", () => {
+    const on = vi.fn();
+    render(<Probe id={undefined} on={on} />);
+    press("k", { ctrlKey: true });
+    expect(on).not.toHaveBeenCalled();
   });
 });
