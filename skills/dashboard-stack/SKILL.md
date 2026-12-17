@@ -95,7 +95,7 @@ Run the steps in this order. Each one names its check.
      --owner "<owner>" --github <handle>
    ```
 
-   - Coolify: `Dockerfile` with `.dockerignore` (Bun builds, Node runs the standalone server as `node`, HEALTHCHECK on `/api/health`), the pino logger, the Prometheus registry and `GET /api/metrics` (API keys with `metrics:read`), Redis-backed `getKv()` in `src/lib/kv-store.ts`, `databaseUrl()` from `DATABASE_URL`, and disk `storage` under `STORAGE_DIR`. Install `bun add pino@latest redis@latest && bun add -d pino-pretty@latest`.
+   - Coolify: `Dockerfile` with `.dockerignore` (Bun builds, Node runs the standalone server as `node`, HEALTHCHECK on `/api/health`), the pino logger, the Prometheus registry and `GET /api/metrics` (API keys with `metrics:read`), Redis-backed `getKv()` in `src/lib/kv-store.ts`, `databaseUrl()` from `DATABASE_URL`, and disk `storage` under `STORAGE_DIR` (bodies in `data/`, content types in `meta/`, symlinks never followed). Install `bun add pino@latest redis@latest && bun add -d pino-pretty@latest`.
    - Cloudflare: see step 6c.
 
 6c. **Cloudflare target.** The layer adds `wrangler.jsonc` (bindings `KV`, `BUCKET`, `METRICS`, `AI`), `open-next.config.ts`, `.dev.vars.example`, `src/lib/cloudflare/env.ts` (the only file that imports `@opennextjs/cloudflare`), a console JSON `logger` with the same redaction (Workers Logs collects it), Analytics Engine `metrics`, Workers KV `getKv()`, R2 `storage`, `src/lib/ai.ts` with `POST /api/ai/summarize` (permission `ai:use`), `src/lib/analytics/query.ts` and the `/admin/metrics` page (requests, error rate and p95 latency for the last day; `metrics:read`).

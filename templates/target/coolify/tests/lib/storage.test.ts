@@ -2,7 +2,7 @@
  * @file storage.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Disk storage: round trip, content type, listing pages, missing keys.
+ * @description Disk storage: round trip, content type, listing pages, missing keys, key clashes and symlinks.
  * @whererun [SERVER]
  */
 
@@ -13,11 +13,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import { diskStorage } from "@/lib/storage";
 
 const dirs: string[] = [];
-const fresh = () => {
+const tmp = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "storage-"));
   dirs.push(dir);
-  return diskStorage(dir);
+  return dir;
 };
+const fresh = () => diskStorage(tmp());
 afterEach(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -56,5 +57,45 @@ describe("diskStorage", () => {
   test("a bad key never touches the disk", async () => {
     const s = fresh();
     await expect(s.put("../escape", "x")).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+
+  test("a key named like a content-type file stays its own file", async () => {
+    const s = fresh();
+    await s.put("a.txt", "hello", { contentType: "text/plain" });
+    await s.put("a.txt.content-type", "evil");
+    expect((await s.get("a.txt"))?.contentType).toBe("text/plain");
+    expect(await text((await s.get("a.txt.content-type"))?.body as ReadableStream)).toBe("evil");
+    expect((await s.list("")).keys).toEqual(["a.txt", "a.txt.content-type"]);
+  });
+
+  test("a key that is both a file and a folder is CONFLICT, never a raw error", async () => {
+    const s = fresh();
+    await s.put("a", "x");
+    await expect(s.put("a/b", "y")).rejects.toMatchObject({ code: "CONFLICT" });
+    await s.put("x/y", "z");
+    await expect(s.put("x", "w")).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(await s.get("a/b")).toBeNull();
+    expect(await s.get("x")).toBeNull();
+    await expect(s.remove("a/b")).resolves.toBeUndefined();
+    await expect(s.remove("x")).resolves.toBeUndefined();
+    expect(await text((await s.get("x/y"))?.body as ReadableStream)).toBe("z");
+  });
+
+  test("symlinks inside the store are never followed", async () => {
+    const root = tmp();
+    const outside = tmp();
+    fs.writeFileSync(path.join(outside, "secret"), "secret");
+    const s = diskStorage(root);
+    await s.put("keep", "k");
+    fs.symlinkSync(path.join(outside, "secret"), path.join(root, "data", "link"));
+    fs.symlinkSync(outside, path.join(root, "data", "dir"));
+    expect(await s.get("link")).toBeNull();
+    expect(await s.get("dir/secret")).toBeNull();
+    await expect(s.put("link", "x")).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(s.put("dir/new", "x")).rejects.toMatchObject({ code: "CONFLICT" });
+    await s.remove("dir/secret");
+    expect(fs.readFileSync(path.join(outside, "secret"), "utf8")).toBe("secret");
+    expect(fs.readdirSync(outside)).toEqual(["secret"]);
+    expect((await s.list("")).keys).toEqual(["keep"]);
   });
 });
