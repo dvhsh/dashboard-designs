@@ -124,3 +124,9 @@ export const CHECK_DRAW = DURATION.base;
 
 /** Spring each odometer digit column rolls with. */
 export const ODOMETER_SPRING = SPRING_LAYOUT;
+
+/** Milliseconds a progress button shows its done state before going back to idle. */
+export const PROGRESS_DONE_MS = 1500;
+
+/** Widest a switch thumb stretches while it travels. */
+export const SQUASH_STRETCH = 1.15;

@@ -12,6 +12,7 @@ import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { type ReactNode, useEffect, useId } from "react";
 import { DURATION, RISE_OFFSET } from "@/constants/motion";
 import { announce } from "@/lib/feedback/announce";
+import { CheckDraw } from "./check-draw";
 import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
 /** Shake offsets in px: small, then smaller, back to rest. */
@@ -60,12 +61,13 @@ export const FieldFeedback = ({
           ) : saved ? (
             <motion.span
               key="saved"
-              className="text-success"
+              className="text-success inline-flex items-center gap-1"
               initial={{ opacity: 0, y: -RISE_OFFSET }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              ✓ Saved
+              <CheckDraw drawn className="size-3" />
+              Saved
             </motion.span>
           ) : null}
         </AnimatePresence>
