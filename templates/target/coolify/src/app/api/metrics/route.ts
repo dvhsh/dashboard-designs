@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { metricsRoute } from "@/lib/observability/routes";
+import { metricsRoute } from "@/lib/observability/metrics-route";
 
 /** See metricsRoute. */
 export const GET = metricsRoute();
