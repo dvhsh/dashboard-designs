@@ -9,8 +9,8 @@
 "use client";
 
 import { Reorder } from "motion/react";
-import type { KeyboardEvent, ReactNode } from "react";
-import { SPRING_LAYOUT } from "@/constants/motion";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { DRAG_LIFT_SCALE, SPRING_LAYOUT } from "@/constants/motion";
 import { announce } from "@/lib/feedback/announce";
 
 /**
@@ -48,6 +48,7 @@ export const SortableList = <T,>({
   onReorder: (items: T[]) => void;
   render: (item: T) => ReactNode;
 }) => {
+  const [lifted, setLifted] = useState<string | null>(null);
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
     if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
     const to = index + (event.key === "ArrowUp" ? -1 : 1);
@@ -66,7 +67,10 @@ export const SortableList = <T,>({
           tabIndex={0}
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
           onKeyDown={(event: KeyboardEvent<HTMLLIElement>) => onKeyDown(event, index)}
-          className="cursor-grab active:cursor-grabbing"
+          whileDrag={{ scale: DRAG_LIFT_SCALE, zIndex: 1 }}
+          onDragStart={() => setLifted(getId(item))}
+          onDragEnd={() => setLifted(null)}
+          className={`cursor-grab active:cursor-grabbing ${lifted === getId(item) ? "surface-3 rounded-3" : ""}`}
         >
           {render(item)}
         </Reorder.Item>
