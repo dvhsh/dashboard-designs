@@ -1,5 +1,5 @@
 /**
- * @file auth.passkey.db.test.ts
+ * @file auth.db.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description The passkey plugin behind SIGN_IN: off answers 404; without a session only a live
