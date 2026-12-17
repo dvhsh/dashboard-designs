@@ -50,18 +50,22 @@ export const userScope = async (userId: string, secret: string): Promise<CacheSc
 export type ScopeCaller = { kind: string; id: string | null; role?: string };
 
 /**
- * Scope for the caller: public with no caller, else by role or by user.
+ * Scope for the caller: by role or by user. Signed out, a per-role read is public and a per-user read
+ * throws, so it never shares the public entry.
  * @param caller The actor, or null when signed out.
  * @param secret The server secret, for user scope.
  * @param per Whether the read differs per role or per user.
- * @throws When the caller has no id (user scope) or no role (role scope).
+ * @throws When signed out or with no id (user scope), or with no role (role scope).
  */
 export const scopeOf = async (
   caller: ScopeCaller | null,
   secret: string,
   per: "role" | "user",
 ): Promise<CacheScope> => {
-  if (!caller) return PUBLIC_SCOPE;
+  if (!caller) {
+    if (per === "user") throw new Error("no cache scope: a per-user read while signed out");
+    return PUBLIC_SCOPE;
+  }
   if (per === "user") {
     if (!caller.id) throw new Error("no cache scope: caller has no user id");
     return userScope(caller.id, secret);
