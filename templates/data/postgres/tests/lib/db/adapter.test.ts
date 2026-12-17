@@ -6,12 +6,15 @@
  * @whererun [SERVER]
  */
 
+import { PGlite } from "@electric-sql/pglite";
 import type { Pool } from "pg";
 import { describe, expect, test, vi } from "vitest";
-import { ensureSchema, isRetryable, poolClient } from "@/lib/db/adapter";
+import { createAuth } from "@/lib/auth/auth";
+import { authDatabase, ensureSchema, isRetryable, migrateAuth, poolClient } from "@/lib/db/adapter";
 import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
+import { memoryKv } from "@/lib/kv";
 import { dbContract, things } from "../../_helpers/db-contract";
-import { openTestDb } from "../../_helpers/test-db";
+import { openTestDb, pglitePool } from "../../_helpers/test-db";
 
 dbContract(() => openTestDb([things as unknown as Collection<Doc>]));
 
@@ -107,5 +110,25 @@ describe("postgres adapter", () => {
       ensureSchema(client, [fresh], onError),
     ]);
     expect(onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("auth database", () => {
+  test("authDatabase is a pool better-auth can drive", () => {
+    expect(authDatabase("postgres://u@localhost/app")).toHaveProperty("connect");
+  });
+
+  test("migrateAuth creates better-auth's tables, and running it again is harmless", async () => {
+    const auth = createAuth({
+      database: pglitePool(new PGlite()) as never,
+      secret: "test-secret-test-secret-test-secret-00",
+      baseURL: "http://localhost:3000",
+      kv: memoryKv(),
+    });
+    await migrateAuth(auth.options);
+    await migrateAuth(auth.options);
+    const body = { email: "pg@x.dev", password: "correct horse battery", name: "P" };
+    await auth.api.signUpEmail({ body });
+    expect((await auth.api.signInEmail({ body })).user.email).toBe("pg@x.dev");
   });
 });

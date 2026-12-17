@@ -6,6 +6,8 @@
  * @whererun [SERVER]
  */
 
+import type { BetterAuthOptions } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import {
   type ClientSession,
   type Filter,
@@ -190,6 +192,9 @@ const ensureIndexes = async (
   );
 };
 
+/** The database name from the URL path; "app" when there is none. */
+const dbNameOf = (url: string): string => new URL(url).pathname.slice(1) || "app";
+
 /**
  * Connect, build indexes and return the handle. The database name comes from the URL path.
  * Index builds are awaited so unique constraints hold from the first request; builds that
@@ -204,7 +209,7 @@ export const connectDb = async (
   collections: Collection<Doc>[],
   onError: (error: unknown) => void,
 ): Promise<Db> => {
-  const dbName = new URL(url).pathname.slice(1) || "app";
+  const dbName = dbNameOf(url);
   const client = new MongoClient(url, { maxPoolSize: 10, serverSelectionTimeoutMS: 5000 });
   try {
     await client.connect();
@@ -215,3 +220,19 @@ export const connectDb = async (
   await ensureIndexes(client, dbName, collections, onError);
   return handle(client, dbName);
 };
+
+/**
+ * better-auth's database: its own small client on the same database. The driver connects on
+ * first use. Passing the client lets better-auth use transactions (replica set required).
+ * @param url MongoDB connection string.
+ */
+export const authDatabase = (url: string): BetterAuthOptions["database"] => {
+  const client = new MongoClient(url, { maxPoolSize: 5, serverSelectionTimeoutMS: 5000 });
+  return mongodbAdapter(client.db(dbNameOf(url)), { client });
+};
+
+/**
+ * MongoDB collections need no schema, so there is nothing to migrate.
+ * @param _options The auth instance's options; unused here, kept so both adapters match.
+ */
+export const migrateAuth = async (_options: BetterAuthOptions): Promise<void> => {};

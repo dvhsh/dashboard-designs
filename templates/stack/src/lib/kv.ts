@@ -14,6 +14,8 @@ export type Kv = {
   get: (key: string) => Promise<string | null>;
   set: (key: string, value: string, ttlSeconds?: number) => Promise<void>;
   del: (key: string) => Promise<void>;
+  /** Read and delete in one step, so a one-time token is used once. */
+  take: (key: string) => Promise<string | null>;
   /** Add `by` to a counter and return the new value. The TTL is set only when the key is new. */
   incrBy: (key: string, by: number, ttlSeconds: number) => Promise<number>;
   ping: () => Promise<void>;
@@ -46,6 +48,11 @@ export const memoryKv = (now: () => number = Date.now, maxEntries = 10_000): Kv 
     set: async (key, value, ttlSeconds) => put(key, value, ttlSeconds),
     del: async (key) => {
       map.delete(key);
+    },
+    take: async (key) => {
+      const value = live(key)?.value ?? null;
+      map.delete(key);
+      return value;
     },
     incrBy: async (key, by, ttlSeconds) => {
       const entry = live(key);
@@ -90,6 +97,8 @@ export const redisKv = (client: RedisClient): Kv => {
     del: async (key) => {
       await (await conn()).del(key);
     },
+    // GETDEL needs Redis 6.2+.
+    take: async (key) => (await conn()).getDel(key),
     incrBy: async (key, by, ttlSeconds) => {
       const [count] = await (await conn())
         .multi()
