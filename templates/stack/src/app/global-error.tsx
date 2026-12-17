@@ -8,10 +8,7 @@
 "use client";
 
 /** Replaces the root layout, so it renders its own html and body. */
-export default function GlobalError({
-  error,
-}: Readonly<{ error: Error & { digest?: string } }>) {
-  return (
+const GlobalError = ({ error }: Readonly<{ error: Error & { digest?: string } }>) => (
     <html lang="en">
       <body>
         <h1>Something went wrong</h1>
@@ -19,5 +16,6 @@ export default function GlobalError({
         <a href="/">Reload</a>
       </body>
     </html>
-  );
-}
+);
+
+export default GlobalError;
