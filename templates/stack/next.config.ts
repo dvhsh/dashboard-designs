@@ -51,6 +51,8 @@ const withMDX = createMDX({
           defaultColor: false,
           addLanguageClass: true,
           fallbackLanguage: "text",
+          // github-dark comments are 3.05:1 on its background; this gray is 5.3:1 (WCAG 1.4.3).
+          colorReplacements: { "github-dark": { "#6a737d": "#959da5" } },
           langs: ["ts", "tsx", "js", "json", "bash", "css", "sql", "diff", "md"],
         },
       ],
