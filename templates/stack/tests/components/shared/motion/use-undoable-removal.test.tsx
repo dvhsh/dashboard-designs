@@ -89,4 +89,36 @@ describe("useUndoableRemoval", () => {
     expect(api.isPending("a")).toBe(false);
     view.unmount();
   });
+
+  test("pause holds the commit and resume keeps the time left", () => {
+    const onCommit = vi.fn();
+    const view = render(<Probe onCommit={onCommit} />);
+    act(() => api.remove("a"));
+    act(() => vi.advanceTimersByTime(3000));
+    act(() => api.pause("a"));
+    act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS * 2));
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(api.isPending("a")).toBe(true);
+    act(() => api.resume("a"));
+    act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS - 3000 - 1));
+    expect(onCommit).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(onCommit).toHaveBeenCalledOnce();
+    view.unmount();
+  });
+
+  test("undo while paused restores; unknown items ignore pause and resume", () => {
+    const onCommit = vi.fn();
+    const view = render(<Probe onCommit={onCommit} />);
+    act(() => api.pause("x"));
+    act(() => api.resume("x"));
+    act(() => api.remove("a"));
+    act(() => api.pause("a"));
+    act(() => api.undo("a"));
+    act(() => api.resume("a"));
+    act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS * 2));
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(api.isPending("a")).toBe(false);
+    view.unmount();
+  });
 });
