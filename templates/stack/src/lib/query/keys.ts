@@ -11,4 +11,5 @@
 export const queryKeys = {
   activity: () => ["activity"] as const,
   search: (q: string) => ["search", q.trim().toLowerCase()] as const,
+  commandSearch: (q: string) => ["command-search", q.trim().toLowerCase()] as const,
 };
