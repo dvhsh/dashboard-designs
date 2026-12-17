@@ -7,7 +7,9 @@
  */
 
 import { createElement } from "react";
+import { RECOVER_TTL_MS } from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
+import { ADD_PASSKEY_SUBJECT, AddPasskeyEmail } from "@/emails/add-passkey";
 import { INVITE_SUBJECT, InviteEmail } from "@/emails/invite";
 import { PASSWORD_CHANGED_SUBJECT, PasswordChangedEmail } from "@/emails/password-changed";
 import { RESET_SUBJECT, ResetPasswordEmail } from "@/emails/reset-password";
@@ -21,6 +23,26 @@ import type { Mail } from "@/lib/mail/send";
  */
 export const resetLink = (appUrl: string, token: string): string =>
   new URL(`/reset-password?token=${encodeURIComponent(token)}`, appUrl).toString();
+
+/**
+ * The page an add-a-passkey link opens.
+ * @param appUrl The app's base URL.
+ * @param token The enrol token.
+ */
+export const addPasskeyLink = (appUrl: string, token: string): string =>
+  new URL(`/add-passkey?token=${encodeURIComponent(token)}`, appUrl).toString();
+
+/**
+ * The lost-passkey email.
+ * @param to Recipient.
+ * @param url The add-a-passkey link.
+ */
+export const addPasskeyMail = (to: string, url: string): Mail => ({
+  template: "add-passkey",
+  to,
+  subject: ADD_PASSKEY_SUBJECT,
+  react: createElement(AddPasskeyEmail, { url, minutes: RECOVER_TTL_MS / 60_000 }),
+});
 
 /**
  * The password reset email.
@@ -95,4 +117,5 @@ export const sampleMails = (appUrl: string): Mail[] => [
     expiresAt: "2026-12-24T00:00:00.000Z",
   }),
   passwordChangedMail("ada@example.com", appUrl),
+  addPasskeyMail("ada@example.com", addPasskeyLink(appUrl, "sample-token")),
 ];

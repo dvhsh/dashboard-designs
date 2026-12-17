@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { inviteMail, resetLink, sampleMails } from "@/lib/mail/messages";
+import { addPasskeyLink, inviteMail, resetLink, sampleMails } from "@/lib/mail/messages";
 import { renderMail } from "@/lib/mail/send";
 
 const app = "http://localhost:3000";
@@ -15,11 +15,13 @@ const app = "http://localhost:3000";
 describe("mail messages", () => {
   test("the reset link opens the app's reset page and escapes the token", () => {
     expect(resetLink(app, "a b/c")).toBe(`${app}/reset-password?token=a%20b%2Fc`);
+    expect(addPasskeyLink(app, "a b")).toBe(`${app}/add-passkey?token=a%20b`);
   });
 
   test("every template renders, with its link in the plain text", async () => {
     const mails = sampleMails(app);
     expect(mails.map((m) => m.template).sort()).toEqual([
+      "add-passkey",
       "invite",
       "password-changed",
       "reset-password",

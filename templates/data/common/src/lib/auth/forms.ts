@@ -12,12 +12,14 @@ import { PASSWORD_MIN } from "@/constants/auth";
 import { FORGOT_MIN_MS } from "@/constants/mail";
 import type { Auth } from "@/lib/auth/auth";
 import { hashToken, registerAccount } from "@/lib/auth/invites";
+import { issueEnrolment } from "@/lib/auth/passkeys";
+import { recordAudit } from "@/lib/db/collections/audit-log";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
 import { clientIp } from "@/lib/http/client-ip";
 import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
-import { passwordChangedMail } from "@/lib/mail/messages";
+import { addPasskeyLink, addPasskeyMail, passwordChangedMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
 import type { Mailer } from "@/lib/mail/types";
 
@@ -186,6 +188,40 @@ export const forgotPasswordForm = async (form: FormData, deps: FormDeps): Promis
   // Past the per-address cap the answer is the same; only the email is skipped.
   if (await mayMail(deps, parsed.data.email))
     await deps.auth.api.requestPasswordReset({ body: { email: parsed.data.email } });
+  await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
+  return { ok: true };
+};
+
+/**
+ * Ask for a link to add a passkey (lost passkey). Always the same answer, never faster than
+ * FORGOT_MIN_MS, and at most MAIL_TO_LIMIT links an hour to one address.
+ * @param form `email`.
+ * @param deps Auth, database, mailer, headers and the limiter.
+ */
+export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const started = Date.now();
+  const raw = read(form);
+  const values = { email: raw.email ?? "" };
+  if (await limited(deps)) return { error: SLOW_DOWN, values };
+  const parsed = forgotSchema.safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const ctx = await deps.auth.$context;
+  const found = await ctx.internalAdapter.findUserByEmail(parsed.data.email);
+  if (found && (await mayMail(deps, parsed.data.email))) {
+    const { user } = found;
+    const token = await issueEnrolment(user.id, "recover", deps);
+    await recordAudit(deps.db, {
+      actorKind: "user",
+      actorId: user.id,
+      action: "passkey.recover",
+      targetType: "user",
+      targetId: user.id,
+    });
+    const mail = addPasskeyMail(user.email, addPasskeyLink(ctx.baseURL, token));
+    const send = sendMail(mail, { mailer: deps.mailer, db: deps.db });
+    if (deps.defer) deps.defer(send);
+    else await send;
+  }
   await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
   return { ok: true };
 };
