@@ -7,6 +7,7 @@
  */
 
 import type { Route } from "next";
+import { TARGET_NAV } from "@/constants/target-nav";
 
 /** One page the palette can open. `keywords` match searches that the label does not contain. */
 export type NavItem = { href: Route; label: string; keywords?: string[] };
@@ -14,6 +15,7 @@ export type NavItem = { href: Route; label: string; keywords?: string[] };
 export const NAV: NavItem[] = [
   { href: "/overview", label: "Overview" },
   { href: "/records", label: "Records", keywords: ["table", "list"] },
+  ...TARGET_NAV,
 ];
 
 /** Where a page outside NAV is linked from. `link` is the exact text `file` must hold (default `href="<route>"`); dynamic routes need it. */
