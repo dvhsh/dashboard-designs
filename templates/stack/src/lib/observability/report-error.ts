@@ -8,6 +8,7 @@
 
 import type pino from "pino";
 import { logger } from "@/lib/observability/logger";
+import { metrics } from "@/lib/observability/metrics";
 
 /** How bad it is. `fatal` is for the process guards. */
 export type ReportLevel = "warn" | "error" | "fatal";
@@ -38,6 +39,7 @@ export const reportError = (
   log: pino.Logger = logger,
 ): void => {
   try {
+    metrics.recordError(level);
     log[level]({ err, ...context }, describe(err));
   } catch {
     // Reporting must never break the request or process it reports on.
