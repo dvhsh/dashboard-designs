@@ -43,6 +43,7 @@ import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
 import type { Violation } from "./rules/files";
 import { checkNoDashes, checkReachability } from "./rules/governance";
 import { checkMailImports } from "./rules/mail";
+import { checkSignInMethods } from "./rules/sign-in";
 import { checkTestMirror } from "./rules/mirror";
 import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
@@ -132,6 +133,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["preview image", () => checkPreviewImage(root)],
   ["default pages", () => checkDefaultPages(root)],
   ["mail imports", () => checkMailImports(root)],
+  ["sign-in methods", () => checkSignInMethods(root)],
   ["focus ring", () => checkFocusRing(root)],
 ];
 
