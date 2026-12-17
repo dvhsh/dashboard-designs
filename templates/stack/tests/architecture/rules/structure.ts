@@ -35,7 +35,7 @@ const FORBIDDEN_ROOT =
  * @param root Project root.
  * @returns One violation per unexpected entry.
  */
-export function checkFolderMap(root: string): Violation[] {
+export const checkFolderMap = (root: string): Violation[] => {
   const src = path.join(root, "src");
   if (!fs.existsSync(src)) return [{ rule: "folder-map", path: "src", message: "src/ is missing" }];
   return fs
@@ -47,14 +47,14 @@ export function checkFolderMap(root: string): Violation[] {
       path: `src/${name}`,
       message: `src/${name} is not on the folder map (references/folder-map.md)`,
     }));
-}
+};
 
 /**
  * Tests live in `tests/`, never next to source files.
  * @param root Project root.
  * @returns One violation per test file found under `src/`.
  */
-export function checkNoColocatedTests(root: string): Violation[] {
+export const checkNoColocatedTests = (root: string): Violation[] => {
   return walk(path.join(root, "src"))
     .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file))
     .map((file) => ({
@@ -62,7 +62,7 @@ export function checkNoColocatedTests(root: string): Violation[] {
       path: rel(root, file),
       message: `${rel(root, file)} must move to tests/, mirroring src/`,
     }));
-}
+};
 
 /**
  * Every source file opens with the house header block.
@@ -70,7 +70,7 @@ export function checkNoColocatedTests(root: string): Violation[] {
  * @param dirs Folders to check, relative to root.
  * @returns One violation per file with a missing tag or a bad `@whererun`.
  */
-export function checkFileHeaders(root: string, dirs: string[] = ["src", "tests"]): Violation[] {
+export const checkFileHeaders = (root: string, dirs: string[] = ["src", "tests"]): Violation[] => {
   const files = dirs.flatMap((d) => walk(path.join(root, d)));
   return files
     .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
@@ -96,14 +96,14 @@ export function checkFileHeaders(root: string, dirs: string[] = ["src", "tests"]
         return fail(`@whererun must be [SERVER], [CLIENT] or [SHARED], got ${where || "nothing"}`);
       return [];
     });
-}
+};
 
 /**
  * Biome is the only linter and formatter: no ESLint or Prettier config at the root.
  * @param root Project root.
  * @returns One violation per leftover config file.
  */
-export function checkForbiddenFiles(root: string): Violation[] {
+export const checkForbiddenFiles = (root: string): Violation[] => {
   return fs
     .readdirSync(root)
     .filter((name) => FORBIDDEN_ROOT.test(name))
@@ -113,7 +113,7 @@ export function checkForbiddenFiles(root: string): Violation[] {
       path: name,
       message: `${name}: remove it, Biome is the only linter and formatter`,
     }));
-}
+};
 
 /**
  * Every dependency in package.json must be on the approved list.
@@ -121,7 +121,7 @@ export function checkForbiddenFiles(root: string): Violation[] {
  * @param allowed Approved package names.
  * @returns One violation per unapproved package.
  */
-export function checkDependencies(root: string, allowed: string[]): Violation[] {
+export const checkDependencies = (root: string, allowed: string[]): Violation[] => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   const names = Object.keys({
     ...pkg.dependencies,
@@ -134,12 +134,12 @@ export function checkDependencies(root: string, allowed: string[]): Violation[] 
       path: name,
       message: `${name} is not in docs/dependencies.md: build it in-house or get approval`,
     }));
-}
+};
 
 /**
  * Read package names from the first backticked column of a Markdown table.
  * @param markdown Contents of dependencies.md.
  */
-export function parseAllowedDeps(markdown: string): string[] {
+export const parseAllowedDeps = (markdown: string): string[] => {
   return [...markdown.matchAll(/^\|\s*`([^`]+)`\s*\|/gm)].map((m) => m[1] as string);
-}
+};

@@ -14,19 +14,19 @@ const RUNTIME_KEYS = new Set(["NODE_ENV"]);
 const SECRET_KEY = /SECRET|TOKEN|PASSWORD|PRIVATE|(?:^|_)KEY$/;
 
 /** Keys declared in the zod object of src/lib/env.ts. */
-function schemaKeys(root: string): string[] {
+const schemaKeys = (root: string): string[] => {
   const file = path.join(root, "src/lib/env.ts");
   if (!fs.existsSync(file)) return [];
   const code = stripComments(fs.readFileSync(file, "utf8"));
   const body = /z\.object\(\{([\s\S]*?)\}\s*\)/.exec(code)?.[1] ?? "";
   return [...body.matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*:/gm)].map((m) => m[1] as string);
-}
+};
 
 /**
  * Compare the env schema and `NEXT_PUBLIC_*` reads against .env.example.
  * @param root Project root.
  */
-export function checkEnvExample(root: string): Violation[] {
+export const checkEnvExample = (root: string): Violation[] => {
   const wanted = new Set([
     ...schemaKeys(root),
     ...sourceFiles(root).flatMap((f) =>
@@ -76,4 +76,4 @@ export function checkEnvExample(root: string): Violation[] {
       return [v(`${key} looks like a real secret: leave it empty or use a change-me placeholder`)];
     return [];
   });
-}
+};

@@ -2,12 +2,13 @@
  * @file errors.test.ts
  * @author David Heffler (@dvhsh)
  * @created 2026-12-16
- * @description Tests the swallowed-error and console rules.
+ * @description Tests the swallowed-error, console and arrow-function rules.
  * @whererun [SERVER]
  */
 
 import { describe, expect, test } from "vitest";
 import {
+  checkArrowFunctions,
   checkNoConsole,
   checkSwallowedErrors,
 } from "../../templates/stack/tests/architecture/rules/errors";
@@ -62,6 +63,38 @@ describe("checkNoConsole", () => {
       checkNoConsole(
         project({
           "src/lib/x.ts": `// console.log(1)\nconst s = "console.log";`,
+        }),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("checkArrowFunctions", () => {
+  test("flags function declarations and expressions in src and tests", () => {
+    const found = checkArrowFunctions(
+      project({
+        "src/lib/a.ts": "export function a() {}",
+        "src/lib/b.ts": "const b = async function () {};",
+        "tests/c.test.ts": "function helper<T>(x: T) { return x; }",
+      }),
+    );
+    expect(found.map((v) => v.path)).toEqual([
+      "src/lib/a.ts",
+      "src/lib/b.ts",
+      "tests/c.test.ts",
+    ]);
+  });
+
+  test("allows arrows, generators, comments and the word in strings", () => {
+    expect(
+      checkArrowFunctions(
+        project({
+          "src/lib/a.ts": [
+            "// function old() {}",
+            "export const a = () => 1;",
+            'const msg = "put it inside each function and go";',
+            "function* gen() { yield 1; }",
+          ].join("\n"),
         }),
       ),
     ).toEqual([]);
