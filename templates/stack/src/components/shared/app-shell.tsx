@@ -1,0 +1,35 @@
+/**
+ * @file app-shell.tsx
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description The dashboard frame: a skip link, a sidebar with the pages on wide screens, and a header with the Menu drawer below lg.
+ * @whererun [SERVER]
+ */
+
+import type { ReactNode } from "react";
+import { NavDrawer } from "./nav-drawer";
+import { NavList } from "./nav-list";
+
+/**
+ * Frame for every dashboard page. Pages render their own `<main id="main">`.
+ * @param props.children The page.
+ */
+export const AppShell = ({ children }: { children: ReactNode }) => (
+  <div className="min-h-dvh lg:flex">
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-3"
+    >
+      Skip to content
+    </a>
+    <header className="border-border flex items-center gap-3 border-b px-4 py-1 lg:hidden">
+      <NavDrawer />
+    </header>
+    <aside className="border-border hidden w-3xs shrink-0 border-r p-4 lg:block">
+      <nav aria-label="Main">
+        <NavList />
+      </nav>
+    </aside>
+    <div className="min-w-0 flex-1">{children}</div>
+  </div>
+);

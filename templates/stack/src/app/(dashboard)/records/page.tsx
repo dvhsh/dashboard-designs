@@ -19,7 +19,7 @@ type Search = Record<string, string | string[] | undefined>;
 
 /** The records list. */
 const RecordsPage = ({ searchParams }: { searchParams: Promise<Search> }) => (
-  <main className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
+  <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
     <h1 className="text-xl font-semibold">Records</h1>
     <Card>
       <Suspense fallback={<TableSkeleton rows={PAGE_SIZE} columns={4} />}>
