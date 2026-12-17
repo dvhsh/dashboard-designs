@@ -2,7 +2,7 @@
  * @file scrub-secrets.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Masks credentials in free text: auth scheme values, secret JSON fields, secret parameters and email addresses.
+ * @description Masks credentials in free text: auth scheme values, secret JSON fields, secret parameters and email addresses (except `git@` remotes).
  * @whererun [SHARED]
  */
 
@@ -28,8 +28,14 @@ const PARAM = new RegExp(
 
 /** `name=value` in a line (stack traces, logs): only the strict names, at the start or after a space, `,;([{` or a quote. */
 const INLINE = new RegExp(`(^|[\\s,;(\\[{"'])((?:${FIELDS})=)[^\\s&#,;)\\[\\]{}"']+`, "gi");
-/** An email address: browser text and error messages can carry them. Bounded parts keep it linear. */
+/**
+ * An email address: browser text and error messages can carry them. Bounded parts keep it linear.
+ * `git@host` (SSH remotes in stack traces) names no person and is kept; see {@link maskEmail}.
+ */
 const EMAIL = /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g;
+
+/** Mask an address unless its local part is exactly `git`. */
+const maskEmail = (match: string): string => (match.startsWith("git@") ? match : REDACT_CENSOR);
 
 /**
  * `text` with credentials, secret JSON values and secret parameters masked. Names are kept.
@@ -41,7 +47,7 @@ export const scrubSecrets = (text: string): string =>
     .replace(JSON_FIELD, `$1"${REDACT_CENSOR}"`)
     .replace(PARAM, `$1$2${REDACT_CENSOR}`)
     .replace(INLINE, `$1$2${REDACT_CENSOR}`)
-    .replace(EMAIL, REDACT_CENSOR);
+    .replace(EMAIL, maskEmail);
 
 /**
  * A path or URL without its query string and fragment.
