@@ -9,7 +9,9 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { AnnouncerRegion } from "@/components/shared/announcer-region";
 import { SearchBox } from "@/components/shared/search-box";
+import { ANNOUNCER_REGION_ID } from "@/lib/feedback/announce";
 import { act, render } from "../../_helpers/render";
 
 type Pending = { q: string; signal: AbortSignal; resolve: (titles: string[]) => void };
@@ -45,6 +47,7 @@ const mount = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const r = render(
     <QueryClientProvider client={client}>
+      <AnnouncerRegion />
       <SearchBox />
     </QueryClientProvider>,
   );
@@ -113,15 +116,17 @@ describe("SearchBox", () => {
     await type(r.input, "x");
     await wait(300);
     await wait(50);
-    expect(r.container.querySelector('[role="alert"]')?.textContent).toContain("Search failed");
+    expect(
+      r.container.querySelector('[role="alert"]:not(#announcer-alert)')?.textContent,
+    ).toContain("Search failed");
     r.unmount();
     stubFetch();
     const r2 = mount();
     await type(r2.input, "y");
     await wait(300);
     await act(async () => pending[0]?.resolve(["y1", "y2"]));
-    await wait(0);
-    expect(r2.container.querySelector('[aria-live="polite"]')?.textContent).toBe("2 results");
+    await wait(150);
+    expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
     r2.unmount();
   });
 });

@@ -13,6 +13,8 @@ import type { ListQuery } from "@/lib/data-views/paging";
 export const queryKeys = {
   activity: () => ["activity"] as const,
   search: (q: string) => ["search", q.trim().toLowerCase()] as const,
+  /** Prefix of every records page, for invalidating them all. */
+  recordsAll: () => ["records"] as const,
   records: (q: ListQuery) =>
     [
       "records",

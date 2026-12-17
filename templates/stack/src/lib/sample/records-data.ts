@@ -23,13 +23,34 @@ const START = Date.UTC(2026, 0, 1);
 const HOUR = 3_600_000;
 
 /** 2,000 rows. Amounts repeat every 50 rows, so sorting by amount has ties. */
-const ROWS: SampleRecord[] = Array.from({ length: 2000 }, (_, i) => ({
-  id: `rec-${String(i).padStart(4, "0")}`,
-  title: `${KINDS[i % KINDS.length]} record ${i}`,
-  kind: KINDS[i % KINDS.length],
-  amount: ((i * 37) % 50) * 10,
-  createdAt: new Date(START + i * HOUR).toISOString(),
-}));
+const seed = (): SampleRecord[] =>
+  Array.from({ length: 2000 }, (_, i) => ({
+    id: `rec-${String(i).padStart(4, "0")}`,
+    title: `${KINDS[i % KINDS.length]} record ${i}`,
+    kind: KINDS[i % KINDS.length],
+    amount: ((i * 37) % 50) * 10,
+    createdAt: new Date(START + i * HOUR).toISOString(),
+  }));
+
+// Held in memory per server process. On Workers each isolate has its own copy, so a deleted row
+// can come back on another request: fine for a sample, never for real data (a data tier deletes
+// in its database; dashboard-feedback's SKILL.md has the queries).
+let ROWS = seed();
+
+/**
+ * Delete one sample record.
+ * @returns False when no record has that id.
+ */
+export const deleteRecord = (id: string): boolean => {
+  const before = ROWS.length;
+  ROWS = ROWS.filter((r) => r.id !== id);
+  return ROWS.length < before;
+};
+
+/** Restore all 2,000 sample records. */
+export const resetRecords = (): void => {
+  ROWS = seed();
+};
 
 const sortValue = (row: SampleRecord, sort: string): string | number =>
   sort === "amount" ? row.amount : sort === "title" ? row.title : row.createdAt;
