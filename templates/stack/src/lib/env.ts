@@ -8,26 +8,66 @@
 
 import { z } from "zod";
 
-const schema = z.object({
+const NEXT_BUILD = "phase-production-build";
+
+const fields = {
   NODE_ENV: z.enum(["development", "test", "production"]),
   APP_URL: z.url(),
-});
+  /** Cache, rate limits and other short-lived keys. Required in production; memory store otherwise. */
+  REDIS_URL: z.url().optional(),
+  /** Bearer secret for cron and service routes. Unset means those routes answer 503. */
+  CRON_SECRET: z.string().min(32).optional(),
+};
+
+const schema = z.object(fields);
+
+/** Keys a production server must have. `next build` does not need them. */
+const PRODUCTION_ONLY = ["REDIS_URL"] as const;
 
 /** Validated environment. Add a key here and to .env.example together. */
 export type Env = z.infer<typeof schema>;
 
+/** Values used only while `next build` runs with SKIP_ENV_VALIDATION=true. Never secrets. */
+const PLACEHOLDERS: Env = {
+  NODE_ENV: "production",
+  APP_URL: "http://localhost:3000",
+};
+
+/** Drop unset and blank values so `KEY=` in a .env file counts as missing. */
+const present = (source: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(
+    Object.keys(fields).flatMap((key) => {
+      const value = source[key]?.trim();
+      return value ? [[key, value]] : [];
+    }),
+  );
+
 /**
  * Validate an env source.
+ * Production-only keys are not required while `next build` runs.
+ * `SKIP_ENV_VALIDATION=true` is honoured only during `next build` and outside production,
+ * so a production server can never boot on placeholders.
  * @param source Usually process.env.
  * @returns The typed env.
  * @throws Error listing every missing or invalid key, so one deploy shows all problems.
  */
 export const parseEnv = (source: Record<string, string | undefined>): Env => {
-  const result = schema.safeParse(source);
-  if (result.success) return result.data;
-  const problems = result.error.issues.map(
+  const values = present(source);
+  if (source.SKIP_ENV_VALIDATION === "true") {
+    if (source.NEXT_PHASE !== NEXT_BUILD && source.NODE_ENV === "production")
+      throw new Error(
+        "Invalid environment:\nSKIP_ENV_VALIDATION is set on a production server: set the real values and unset it",
+      );
+    return { ...PLACEHOLDERS, ...values } as Env;
+  }
+  const result = schema.safeParse(values);
+  const problems = (result.error?.issues ?? []).map(
     (issue) => `${issue.path.join(".")}: ${issue.message}`,
   );
+  if (values.NODE_ENV === "production" && source.NEXT_PHASE !== NEXT_BUILD)
+    for (const key of PRODUCTION_ONLY)
+      if (!values[key]) problems.push(`${key}: required in production`);
+  if (result.success && problems.length === 0) return result.data;
   throw new Error(`Invalid environment:\n${problems.join("\n")}`);
 };
 
