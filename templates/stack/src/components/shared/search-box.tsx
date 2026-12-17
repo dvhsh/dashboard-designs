@@ -3,7 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Search as you type: waits for a pause, cancels the request a newer query
- *   replaces, and keeps the last results on screen while the next ones load.
+ *   replaces, keeps the last results on screen while the next ones load, and windows long results.
  * @whererun [CLIENT]
  */
 
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { queryKeys } from "@/lib/query/keys";
 import { fetchSearch } from "@/lib/query/search";
 import { useDebouncedValue } from "./use-debounced-value";
+import { VirtualList } from "./virtual-list";
 
 /** A labelled search field with its results below. */
 export const SearchBox = () => {
@@ -34,13 +35,12 @@ export const SearchBox = () => {
       <Input id={id} type="search" value={text} onChange={(e) => setText(e.target.value)} />
       {q && data?.length === 0 && <p className="text-muted-fg text-sm">No results</p>}
       {data && data.length > 0 && (
-        <ul aria-label="Search results" className="flex flex-col">
-          {data.map((item) => (
-            <li key={item.id} className="py-2 text-sm">
-              {item.title}
-            </li>
-          ))}
-        </ul>
+        <VirtualList
+          items={data}
+          getKey={(item) => item.id}
+          renderItem={(item) => <p className="py-2 text-sm">{item.title}</p>}
+          label="Search results"
+        />
       )}
     </div>
   );
