@@ -68,3 +68,15 @@ export const ROUTE_PROGRESS_TIMEOUT_MS = 8000;
 
 /** Milliseconds a removed item can be undone before the removal commits. */
 export const UNDO_TIMEOUT_MS = 5000;
+
+/** Fraction of the pointer's distance from centre a magnetic element follows. */
+export const MAGNET_STRENGTH = 0.2;
+
+/** Dots in one particle burst. */
+export const PARTICLE_COUNT = 8;
+
+/** Fraction of an overscroll pull the content follows. */
+export const OVERSCROLL_RESISTANCE = 0.3;
+
+/** Furthest overscroll travel in px (spacing-6). */
+export const OVERSCROLL_MAX = 44;

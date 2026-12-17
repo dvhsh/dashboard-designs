@@ -221,6 +221,15 @@
   animation: var(--animate-shimmer);
 }
 
+/* Mouse spotlight: a soft accent glow at --spot-x/--spot-y, set by <Spotlight>. */
+@utility spotlight {
+  background-image: radial-gradient(
+    circle calc(var(--spacing-8) * 2) at var(--spot-x, -100%) var(--spot-y, -100%),
+    color-mix(in oklch, var(--color-accent) 12%, transparent),
+    transparent
+  );
+}
+
 /* Token durations: duration-fast, duration-base, duration-slow. */
 @utility duration-fast {
   transition-duration: var(--duration-1);
