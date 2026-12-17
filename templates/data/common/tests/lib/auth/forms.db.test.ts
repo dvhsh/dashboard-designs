@@ -17,6 +17,7 @@ import {
   listKeys,
   listSessions,
   lostPasskeyForm,
+  magicLinkForm,
   registerForm,
   renameForm,
   resetPasswordForm,
@@ -453,6 +454,49 @@ describe("lostPasskeyForm", () => {
     expect(mailer.sent).toHaveLength(3);
     const started = Date.now();
     await lostPasskeyForm(form({ email: "nobody@x.dev" }), { ...d, minResponseMs: 60 });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(55);
+  });
+});
+
+describe("magicLinkForm", () => {
+  const sent = { ok: true };
+
+  test("an account gets a sign-in link; an unknown email gets nothing and no account", async () => {
+    const d = { ...deps, auth: testAuth({ mailer, mailDb: async () => db }) };
+    await signUp(d.auth, "a@x.dev");
+    expect(await magicLinkForm(form({ email: "A@x.dev" }), d)).toEqual(sent);
+    expect(await magicLinkForm(form({ email: "nobody@x.dev" }), d)).toEqual(sent);
+    expect(mailer.sent.map((m) => m.to)).toEqual(["a@x.dev"]);
+    expect(mailer.sent[0]?.text).toMatch(/\/api\/auth\/magic-link\/verify\?token=/);
+    const ctx = await d.auth.$context;
+    expect(await ctx.internalAdapter.findUserByEmail("nobody@x.dev")).toBeNull();
+  });
+
+  test("with magic links off it answers the same and sends nothing", async () => {
+    const off = {
+      ...deps,
+      auth: testAuth({
+        mailer,
+        signIn: { password: true, passkey: false, magicLink: false, totp: false },
+        mailDb: async () => db,
+      }),
+    };
+    await signUp(off.auth, "a@x.dev");
+    expect(await magicLinkForm(form({ email: "a@x.dev" }), off)).toEqual(sent);
+    expect(mailer.sent).toEqual([]);
+  });
+
+  test("mails one address at most 3 times an hour, and never answers early", async () => {
+    const d = {
+      ...deps,
+      auth: testAuth({ mailer, mailDb: async () => db }),
+      limiter: createRateLimiter({ kv: memoryKv() }),
+    };
+    await signUp(d.auth, "a@x.dev");
+    for (let i = 0; i < 5; i++) expect(await magicLinkForm(form({ email: "a@x.dev" }), d)).toEqual(sent);
+    expect(mailer.sent).toHaveLength(3);
+    const started = Date.now();
+    await magicLinkForm(form({ email: "nobody@x.dev" }), { ...d, minResponseMs: 60 });
     expect(Date.now() - started).toBeGreaterThanOrEqual(55);
   });
 });

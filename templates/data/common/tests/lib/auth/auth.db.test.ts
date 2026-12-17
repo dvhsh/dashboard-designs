@@ -17,6 +17,7 @@ import { auditLog } from "@/lib/db/collections/audit-log";
 import type { Db } from "@/lib/db/types";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
+import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
 
 const on: SignInMethods = { password: true, passkey: true, magicLink: true, totp: "optional" };
 
@@ -210,5 +211,61 @@ describe("two-factor", () => {
       code: backupCodes[0],
     });
     expect(again.status).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe("magic links", () => {
+  /** Ask for a link server-side (as magicLinkForm does) and return its verify URL. */
+  const linkFor = async (auth: Auth, mailer: MemoryMailer, email: string): Promise<string> => {
+    await auth.api.signInMagicLink({ body: { email, callbackURL: "/overview" }, headers: new Headers() });
+    const url = /http:\/\/localhost:3000\/api\/auth\/magic-link\/verify\?\S+/.exec(
+      mailer.sent.at(-1)?.text ?? "",
+    )?.[0];
+    if (!url) throw new Error("no magic link mailed");
+    return url;
+  };
+
+  const magic = async (signIn = on) => {
+    const db = await openTestDb();
+    const mailer = memoryMailer();
+    return { mailer, auth: testAuth({ signIn, mailer, mailDb: async () => db }) };
+  };
+
+  test("answer 404 while magic links are off", async () => {
+    const { auth } = await magic({ ...on, magicLink: false });
+    expect((await call(auth, "/sign-in/magic-link", new Headers(), { email: "a@x.dev" })).status).toBe(404);
+    const verify = await auth.handler(
+      new Request("http://localhost:3000/api/auth/magic-link/verify?token=x"),
+    );
+    expect(verify.status).toBe(404);
+  });
+
+  test("the HTTP endpoint is closed: links are asked for through magicLinkForm only", async () => {
+    const { auth, mailer } = await magic();
+    await signUp(auth, "a@x.dev");
+    const res = await call(auth, "/sign-in/magic-link", new Headers(), { email: "a@x.dev" });
+    expect(res.status).toBe(404);
+    expect(mailer.sent).toEqual([]);
+  });
+
+  test("a link signs in once; the second use fails", async () => {
+    const { auth, mailer } = await magic();
+    await signUp(auth, "a@x.dev");
+    const url = await linkFor(auth, mailer, "a@x.dev");
+    const first = await auth.handler(new Request(url));
+    expect(first.headers.getSetCookie().join()).toMatch(/session_token=[^;]/);
+    const again = await auth.handler(new Request(url));
+    expect(again.headers.getSetCookie().join()).not.toMatch(/session_token=[^;]/);
+  });
+
+  test("a link for an account with TOTP on ends at the challenge, with no session", async () => {
+    const { auth, mailer } = await magic();
+    await withTotp(auth);
+    const url = await linkFor(auth, mailer, "t@x.dev");
+    const res = await auth.handler(new Request(url));
+    const cookies = res.headers.getSetCookie().join();
+    expect(cookies).not.toMatch(/session_token=[^;]/);
+    expect(cookies).toMatch(/two_factor=/);
+    expect(res.headers.get("location")).toMatch(/\/verify-2fa/);
   });
 });

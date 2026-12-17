@@ -17,7 +17,12 @@ import { logger } from "@/lib/observability/logger";
 
 /** The templates that ship. Add a name here with each new template. */
 export type MailTemplate =
-  "reset-password" | "verify-email" | "invite" | "password-changed" | "add-passkey";
+  | "reset-password"
+  | "verify-email"
+  | "invite"
+  | "password-changed"
+  | "add-passkey"
+  | "magic-link";
 
 /** One email to send. */
 export type Mail = { template: MailTemplate; to: string; subject: string; react: ReactElement };

@@ -230,6 +230,42 @@ export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<F
 };
 
 /**
+ * Ask for a sign-in link. Always the same answer (the page shows MAGIC_LINK_SENT), never faster
+ * than FORGOT_MIN_MS, at most MAIL_TO_LIMIT links an hour to one address, and never for an email
+ * without an account: a link does not make one.
+ * @param form `email`.
+ * @param deps Auth, database, headers and the limiter.
+ */
+export const magicLinkForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const started = Date.now();
+  const raw = read(form);
+  const values = { email: raw.email ?? "" };
+  if (await limited(deps)) return { error: SLOW_DOWN, values };
+  const parsed = forgotSchema.safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const ctx = await deps.auth.$context;
+  // Magic links off: the button is gone, but the action can still be posted to. Same answer.
+  const found = signInMethods(deps.auth).magicLink
+    ? await ctx.internalAdapter.findUserByEmail(parsed.data.email)
+    : null;
+  if (found && (await mayMail(deps, parsed.data.email))) {
+    await deps.auth.api.signInMagicLink({
+      body: { email: found.user.email, callbackURL: "/overview" },
+      headers: new Headers(),
+    });
+    await recordAudit(deps.db, {
+      actorKind: "user",
+      actorId: found.user.id,
+      action: "magic-link.send",
+      targetType: "user",
+      targetId: found.user.id,
+    });
+  }
+  await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
+  return { ok: true };
+};
+
+/**
  * Set a new password from a reset link. Every session of the account is signed out.
  * @param form `token` (from the link) and `newPassword`.
  * @param deps Auth.
