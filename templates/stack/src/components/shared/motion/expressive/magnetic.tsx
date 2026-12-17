@@ -11,7 +11,7 @@
 import { motion, useSpring } from "motion/react";
 import type { PointerEvent, ReactNode } from "react";
 import { MAGNET_STRENGTH, SPRING_SNAPPY } from "@/constants/motion";
-import { useFinePointer, usePrefersReducedMotion } from "./use-prefers-reduced-motion";
+import { useFinePointer, usePrefersReducedMotion } from "../use-prefers-reduced-motion";
 
 /**
  * Makes its child magnetic.

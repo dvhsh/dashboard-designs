@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { Spotlight } from "@/components/shared/motion/spotlight";
-import { act, render, stubMedia } from "../../../_helpers/render";
+import { Spotlight } from "@/components/shared/motion/expressive/spotlight";
+import { act, render, stubMedia } from "../../../../_helpers/render";
 
 describe("Spotlight", () => {
   test("tracks the pointer", () => {
