@@ -9,9 +9,10 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `react-dom`                 | runtime | Framework                                  |
 | `zod`                       | runtime | Env, input and command schemas             |
 | `better-auth`               | runtime | Auth standard                              |
+| `@better-auth/api-key` | runtime | Service keys with permissions (split from better-auth in 1.7). Other first-party `@better-auth/*` plugins and adapters are pre-approved |
 | `mongodb`                   | runtime | DB driver when the project uses MongoDB    |
-| `drizzle-orm`               | runtime | Query layer when the project uses Postgres |
 | `pg`                        | runtime | DB driver when the project uses Postgres   |
+| `@types/pg` | dev | Types for `pg` |
 | `redis`                     | runtime | Cache store                                |
 | `pino`                      | runtime | Structured logs                            |
 | `cmdk`                      | runtime | Command palette                            |

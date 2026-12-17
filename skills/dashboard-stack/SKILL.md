@@ -15,7 +15,7 @@ Never write a version number from memory. Resolve latest with `bun info <pkg> ve
 
 Run the steps in this order. Each one names its check.
 
-1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. If it is older than `bun info bun version`, tell the user to run `bun upgrade` and stop: old Bun fails later inside `create-next-app` with errors that do not name the cause. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask.
+1. **Preflight.** `bun --version`. If Bun is missing, tell the user to run `curl -fsSL https://bun.sh/install | bash` and stop. If it is older than `bun info bun version`, tell the user to run `bun upgrade` and stop: old Bun fails later inside `create-next-app` with errors that do not name the cause. Print the latest versions of `next`, `react`, `tailwindcss`, `@biomejs/biome`, `vitest`, `typescript` from `bun info <pkg> version`. The folder may hold only stage 1 governance files and `.git`; anything else, stop and ask. Ask the user one question: **MongoDB or Postgres?** Nothing else in the app depends on the answer; only the adapter does.
 
 2. **Scaffold in a side folder.** `create-next-app` refuses a non-empty folder, so scaffold next to it and merge:
 
@@ -61,11 +61,28 @@ Run the steps in this order. Each one names its check.
 
    Allowlists live in `tests/architecture/config.ts`. Never add an entry to get a check green: fix the code. An entry needs a reason a reviewer would accept.
 
-6. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone.
+6. **Database layer.** Render the shared data layer, then the adapter for the chosen database (`mongo` or `postgres`):
+
+   ```bash
+   for dir in common <mongo|postgres>; do
+     bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/data/$dir" . \
+       --name "<name>" --description "<description>" --visibility <public|private> \
+       --owner "<owner>" --github <handle>
+   done
+   ```
+
+   Then install the driver and its in-memory test database:
+
+   - MongoDB: `bun add mongodb@latest && bun add -d mongodb-memory-server@latest`
+   - Postgres: `bun add pg@latest && bun add -d @types/pg@latest @electric-sql/pglite@latest`
+
+   This adds `src/lib/db/` (`types.ts` with the `Db` and `Repo` interface, `index.ts` with `getDb()`, `retry.ts`, `adapter.ts`, `collections/` with the audit log), `src/utils/id.ts` (UUIDv7), and tests: a shared repository contract every adapter must pass (`tests/_helpers/db-contract.ts`) and `tests/_helpers/test-db.ts` for an in-memory database. Feature code only ever uses `getDb()` and `Repo`; the `db-driver-isolation` rule fails any other file that imports a driver. Postgres stores each collection as a `jsonb` document table, so the two adapters behave the same and swapping is one file. MongoDB transactions need a replica set (Atlas, or `mongod --replSet` locally).
+
+7. **Headers on generated files.** Add the house header block to `src/app/layout.tsx` and `src/app/page.tsx` (`@whererun [SERVER]`, today's date). Set `metadata.title` and `description` in the layout to the project name and description. Give the page its own `export const metadata: Metadata = { title: "Home" }` (every page needs metadata). House style is arrow functions: rewrite each `export default function X(...) {...}` as `const X = (...) => ...;` followed by `export default X;`. Add JSDoc above each component. Leave the page markup alone.
 
    Replace `LayoutProps<"/">` in the layout with `Readonly<{ children: React.ReactNode }>`. Under TypeScript 7, Next's generated global `LayoutProps` and `PageProps` types do not resolve, so house code declares route props locally.
 
-7. **Scripts.** Set in `package.json`:
+8. **Scripts.** Set in `package.json`:
 
    ```json
    "lint": "biome check .",
@@ -76,11 +93,11 @@ Run the steps in this order. Each one names its check.
    "check": "bun run lint && bun run typecheck && bun run test && bun run build"
    ```
 
-8. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored).
+9. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored).
 
-9. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
+10. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
 
-10. **Commit.** `git add -A && git commit -m "chore: scaffold dashboard stack"`. If stage 1 created a GitHub repo, push only after the user confirms.
+11. **Commit.** `git add -A && git commit -m "chore: scaffold dashboard stack"`. If stage 1 created a GitHub repo, push only after the user confirms.
 
 ## Mode: audit
 
@@ -99,7 +116,7 @@ For an existing app. Change nothing without approval.
 
    If the app's Vitest config does not include `tests/**`, report that as a finding (tests must live in `tests/`) and run `bunx vitest run --dir tests/.audit` instead.
 3. Report: version gaps, folder-map violations with the move each needs, colocated tests with their `tests/` destination, missing headers, unapproved dependencies, missing scripts, ESLint or Prettier still present.
-4. Propose the fixes as one plan. Apply only what the user approves, then run the gate from step 9.
+4. Propose the fixes as one plan. Apply only what the user approves, then run the gate from step 10.
 
 ## Final report
 

@@ -19,6 +19,12 @@ export type BoundaryRule = {
 
 const TIERS = new Set(["ui", "shared"]);
 
+/** Database drivers and query builders. */
+const DB_DRIVERS = /^(?:mongodb|pg|@electric-sql\/pglite|drizzle-orm|postgres|mysql2)(?:\/|$)/;
+
+/** The files allowed to import them. */
+const DB_ADAPTERS = new Set(["src/lib/db/adapter.ts"]);
+
 /** The component folder a path sits in (`ui`, `shared` or an area), if any. */
 const componentFolder = (p: string): string | undefined =>
   /^src\/components\/([^/]+)\//.exec(p)?.[1];
@@ -81,6 +87,12 @@ export const HOUSE_BOUNDARIES: BoundaryRule[] = [
     from: /^src\/(utils|constants)\//,
     forbid: (target) => target.startsWith("src/lib/"),
     fix: "utils and constants are pure: move the shared logic into utils/ or the call into lib/",
+  },
+  {
+    name: "db-driver-isolation",
+    from: /^src\//,
+    forbid: (target, fromPath) => DB_DRIVERS.test(target) && !DB_ADAPTERS.has(fromPath),
+    fix: "only src/lib/db/adapter.ts imports a database driver: use getDb() and the Repo interface",
   },
 ];
 
