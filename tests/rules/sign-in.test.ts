@@ -31,6 +31,36 @@ describe("sign-in-methods rule", () => {
     expect(found.map((v) => v.rule)).toEqual(["sign-in-methods"]);
   });
 
+  test("a magic link alone is a way in", () => {
+    expect(
+      checkSignInMethods(
+        with_('{ password: false, passkey: false, magicLink: true, totp: false }'),
+      ),
+    ).toEqual([]);
+  });
+
+  test("totp is not a way in", () => {
+    const found = checkSignInMethods(
+      with_('{ password: false, passkey: false, magicLink: false, totp: "required" }'),
+    );
+    expect(found.map((v) => v.rule)).toContain("sign-in-methods");
+  });
+
+  test("totp with passwords off fails", () => {
+    const found = checkSignInMethods(
+      with_('{ password: false, passkey: true, magicLink: false, totp: "optional" }'),
+    );
+    expect(found.map((v) => v.message).join()).toMatch(/password/);
+  });
+
+  test("totp with passwords on passes", () => {
+    expect(
+      checkSignInMethods(
+        with_('{ password: true, passkey: false, magicLink: false, totp: "admins" }'),
+      ),
+    ).toEqual([]);
+  });
+
   test("a missing SIGN_IN fails", () => {
     expect(
       checkSignInMethods(project({ [FILE]: "export const X = 1;\n" })),

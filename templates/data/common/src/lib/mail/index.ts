@@ -37,13 +37,20 @@ export const assertMailReady = ({
   mailer,
   production,
   password = true,
+  magicLink = false,
 }: {
   requireVerification: boolean;
   mailer: string;
   production: boolean;
   /** SIGN_IN.password. Off: recovery is an emailed link, so mail must work. */
   password?: boolean;
+  /** SIGN_IN.magicLink. On: sign-in itself is an email. */
+  magicLink?: boolean;
 }): void => {
+  if (magicLink && production && mailer !== "resend")
+    throw new Error(
+      "SIGN_IN.magicLink is on but mail is not sent: set RESEND_API_KEY and MAIL_FROM, or turn magic links off",
+    );
   if (!password && production && mailer !== "resend")
     throw new Error(
       "SIGN_IN.password is off but mail is not sent: set RESEND_API_KEY and MAIL_FROM, or a lost passkey locks the account",
@@ -63,6 +70,7 @@ export const getMailer = (): Mailer => {
     assertMailReady({
       requireVerification: REQUIRE_EMAIL_VERIFICATION,
       password: SIGN_IN.password,
+      magicLink: SIGN_IN.magicLink,
       mailer: mailer.name,
       production: env.NODE_ENV === "production",
     });
