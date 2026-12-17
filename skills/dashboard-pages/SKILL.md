@@ -1,6 +1,6 @@
 ---
 name: dashboard-pages
-description: Use when adding, changing or reviewing the pages every dashboard-designs app ships - sign-in, register, invite links, the 404 page, the error pages, settings, security (password, devices, API keys) - or when sign-up should open or close, the first admin cannot get in, an invite link fails, a user is sent to a /sign-in that 404s, or default-pages fails. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance and dashboard-polish. Triggers on "sign in", "login page", "register", "sign up", "invite", "invite link", "first user", "admin account", "404", "not found page", "500", "error page", "settings page", "security page", "change password", "sessions", "devices", "API keys page".
+description: Use when adding, changing or reviewing the pages every dashboard-designs app ships - sign-in, register, invite links, the 404 page, the error pages, settings, security (password, devices, API keys) - or when sign-up should open or close, the first admin cannot get in, an invite link fails, a user is sent to a /sign-in that 404s, or default-pages fails. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish and dashboard-email. Triggers on "sign in", "login page", "register", "sign up", "invite", "invite link", "first user", "admin account", "404", "not found page", "500", "error page", "settings page", "security page", "change password", "sessions", "devices", "API keys page".
 ---
 
 # Dashboard default pages
@@ -12,6 +12,8 @@ Every app ships the same pages before anyone can use it. The template has them a
 | `/sign-in` | Email and password; returns to `?next=` (same-site only) | `src/app/(auth)/sign-in/`, `sign-in-form.tsx` |
 | `/register` | First account (becomes admin), or open sign-up; otherwise "ask for an invite" | `src/app/(auth)/register/`, `register-form.tsx` |
 | `/invite?token=` | Makes an account from an invite link | `src/app/(auth)/invite/` |
+| `/forgot-password` | Email in, reset link out; the same answer for every email | `src/app/(auth)/forgot-password/` |
+| `/reset-password?token=` | New password from a mailed link; signs out every session | `src/app/(auth)/reset-password/` |
 | `/settings` | Name, theme, link to Security; admins also get Invites | `src/app/(dashboard)/settings/` |
 | `/settings/security` | Change password, sign out other devices, API keys | `settings/security/` |
 | `not-found.tsx` | 404, inside no layout | `src/app/not-found.tsx` |
@@ -22,9 +24,9 @@ The logic sits in `src/lib/auth/`, tested without a browser:
 
 | File | Use |
 |---|---|
-| `src/constants/auth.ts` | `OPEN_SIGNUP` (false), `INVITE_TTL_MS` (7 days), `PASSWORD_MIN` (8) |
+| `src/constants/auth.ts` | `OPEN_SIGNUP` (false), `REQUIRE_EMAIL_VERIFICATION` (false), `INVITE_TTL_MS` (7 days), `PASSWORD_MIN` (8) |
 | `src/lib/auth/invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `checkInvite`, `signupMode`, `registerAccount` |
-| `src/lib/auth/forms.ts` | `signInForm`, `registerForm`, `changePasswordForm`, `renameForm`, `listSessions`, `revokeSession`, `listKeys` |
+| `src/lib/auth/forms.ts` | `signInForm`, `registerForm`, `forgotPasswordForm`, `resetPasswordForm`, `changePasswordForm`, `renameForm`, `listSessions`, `revokeSession`, `listKeys` |
 | `src/lib/auth/request-deps.ts` | `formDeps()` (real auth, db, headers, limiter), `signedIn()` |
 | `src/lib/db/collections/invites.ts` | `invites` (token hash, role, expiry, used, revoked) and `invite_claims` (one row per thing used once) |
 
@@ -51,27 +53,27 @@ An admin opens Settings, picks a role and, optionally, the one email that may us
 - It works once, for 7 days (`INVITE_TTL_MS`), until revoked.
 - Create, redeem and revoke are audited (`invite.create`, `invite.redeem`, `invite.revoke`), never with the token.
 - Permissions: `invite:create`, `invite:read`, `invite:revoke`, admin only.
-- No mailer ships. To email invites, send the link `createInviteAction` returns; do not store it.
+- **Email the link** sends the invite email when the invite names an address (`dashboard-email`). The link is still shown once; never store it.
 - The token rides in the query string (`/invite?token=`), not a `[token]` segment: a static page prerenders its shell under Cache Components, while a `[param]` page would need every root-layout `usePathname` reader inside Suspense. The page sets `referrer: "no-referrer"`, so the token never leaks to a linked site.
 
 ## 3. Sign-in
 
 - One message for an unknown email and a wrong password ("Wrong email or password."), so the form never says which accounts exist.
-- 10 tries a minute per IP for sign-in and register together (`AUTH_FORM_LIMIT`). The IP comes from `clientIp`: `CF-Connecting-IP` on Workers, else `X-Real-IP`, else the last `X-Forwarded-For` hop. With none, every caller shares one `unknown` bucket, so make sure the proxy sends one.
+- 10 tries a minute per IP for sign-in, register and forgot-password together (`AUTH_FORM_LIMIT`). The IP comes from `clientIp`: `CF-Connecting-IP` on Workers, else `X-Real-IP`, else the last `X-Forwarded-For` hop. With none, every caller shares one `unknown` bucket, so make sure the proxy sends one.
 - `next` goes through `safeNext`: an outside URL falls back to `/`.
 - A signed-in visitor to `/sign-in` or `/register` goes to `/overview`.
 - When the account is made but signing in fails, register sends the user to `/sign-in` instead of an error page (a resubmit would say the email exists).
 - Register says when an email already has an account. That is only reachable with an invite, on first run or with `OPEN_SIGNUP`; with open sign-up it tells anyone which emails exist, as every open sign-up form does.
 - The forms are server actions with `useActionState`: they work before JavaScript loads. Errors sit under their field (`aria-describedby`, `aria-invalid`); a form-level error is an alert.
-- No password reset and no email verification: both need a mailer. Until one ships, an admin resets a password with better-auth's admin `setUserPassword`.
+- Forgot and reset password, the password-changed notice and email verification (off by default) send mail: see `dashboard-email`. With `MAIL_DISABLED`, an admin resets a password with better-auth's admin `setUserPassword`.
 
 ## 4. Settings and security
 
 - Settings and Security call `requirePageUser`, so a stale cookie lands on sign-in, not on a broken page.
-- Changing the password needs the current one and signs out every other session. A session that ended while the page was open gets "Your session ended. Sign in again." rather than an error page.
+- Changing the password needs the current one, signs out every other session and mails a notice. A session that ended while the page was open gets "Your session ended. Sign in again." rather than an error page.
 - The device list never sends session tokens to the browser: Sign out sends the session id, and the server finds the token.
 - A new API key can hold only permissions its owner holds (`heldPermissions`, then `createServiceKey`). The secret is shown once in `<code>` with Copy; the list shows the first characters only.
-- Settings is in `NAV`. Security, sign-in, register and the invite page are in `PARENT_LINKED` (`dashboard-governance`).
+- Settings is in `NAV`. Security, sign-in, register, forgot and reset password, the invite page and `/dev/emails` are in `PARENT_LINKED` (`dashboard-governance`).
 
 ## 5. Error pages
 
