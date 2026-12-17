@@ -48,10 +48,14 @@ describe("prepareContext", () => {
     expect(calls).toEqual(["cookies:better-auth.session_token"]);
     expect(pattern).toBe(STREAM_ROUTE);
     expect(
-      ["/api/activity/stream", "/api/activity/stream?after=4", "/api/activity", "/streams/x"].map(
-        (u) => STREAM_ROUTE.test(`http://localhost:1${u}`),
-      ),
-    ).toEqual([true, true, false, false]);
+      [
+        "/api/activity/stream",
+        "/api/activity/stream?after=4",
+        "/api/activity",
+        "/streams/x",
+        "/docs/stream",
+      ].map((u) => STREAM_ROUTE.test(`http://localhost:1${u}`)),
+    ).toEqual([true, true, false, false, false]);
     let aborted = false;
     await handler({
       abort: async () => {

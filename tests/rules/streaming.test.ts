@@ -33,6 +33,8 @@ describe("stream-home rule", () => {
     const root = project({
       "src/components/shared/feed.tsx":
         "useEffect(() => { const es = new EventSource('/s'); }, []);",
+      "src/app/win.tsx": "const es = new window.EventSource('/s');",
+      "src/app/glob.tsx": "const es = new globalThis.EventSource('/s');",
       "src/app/chat.tsx":
         '"use client";\nconst reader = res.body?.getReader();',
       "src/lib/http/body.ts": "const reader = req.body.getReader();",
@@ -43,6 +45,8 @@ describe("stream-home rule", () => {
     expect(paths(found)).toEqual([
       "src/app/api/s/route.ts",
       "src/app/chat.tsx",
+      "src/app/glob.tsx",
+      "src/app/win.tsx",
       "src/components/shared/feed.tsx",
     ]);
     expect(found.every((v) => v.rule === "stream-home")).toBe(true);

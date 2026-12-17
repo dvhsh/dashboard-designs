@@ -61,6 +61,28 @@ const Probe = () => {
   return createElement("p", null, status);
 };
 
+const Bare = () => {
+  const { status } = useEventStream<Item[]>({
+    url: "/s",
+    queryKey: key,
+    cursor: (d) => lastSeq(d ?? []),
+    events: {},
+  });
+  return createElement("p", null, status);
+};
+
+const Names = ({ names }: { names: string[] }) => {
+  useEventStream<Item[]>({
+    url: "/s",
+    queryKey: key,
+    cursor: (d) => lastSeq(d ?? []),
+    events: Object.fromEntries(
+      names.map((n) => [n, (prev: Item[] | undefined, p: unknown) => merge(prev, [p as Item])]),
+    ),
+  });
+  return null;
+};
+
 const mount = () => render(createElement(QueryClientProvider, { client }, createElement(Probe)));
 const seqs = () => (client.getQueryData<Item[]>(key) ?? []).map((i) => i.seq);
 
@@ -92,7 +114,7 @@ describe("useEventStream", () => {
     r.unmount();
   });
 
-  test("an error polls, reconnects past the latest seq with growing delays, and dedupes", async () => {
+  test("an error polls, reconnects past the latest seq after a delay, and dedupes", async () => {
     vi.spyOn(Math, "random").mockReturnValue(1);
     const fetch = vi.fn(async () => Response.json({ items: [{ seq: 3 }, { seq: 4 }] }));
     vi.stubGlobal("fetch", fetch);
@@ -109,9 +131,10 @@ describe("useEventStream", () => {
     expect(latest().url).toBe("/api/items/stream?after=2");
     latest().emit("item", JSON.stringify({ seq: 4 }));
     expect(seqs()).toEqual([1, 2, 3, 4]);
+    // a real event reset the delay, so the next reconnect waits the base again
     latest().emit("error");
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1999);
+      await vi.advanceTimersByTimeAsync(999);
     });
     expect(FakeEventSource.all).toHaveLength(2);
     await act(async () => {
@@ -153,5 +176,69 @@ describe("useEventStream", () => {
     r.unmount();
     expect(latest().closed).toBe(true);
     expect(vi.getTimerCount()).toBe(before);
+  });
+});
+
+describe("useEventStream after review", () => {
+  test("open then drop at once still backs off: attempts reset only on a real event", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(1);
+    const r = mount();
+    const waits: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      latest().emit("open");
+      latest().emit("error");
+      const count = FakeEventSource.all.length;
+      let waited = 0;
+      while (FakeEventSource.all.length === count) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(100);
+        });
+        waited += 100;
+      }
+      waits.push(waited);
+    }
+    expect(waits).toEqual([1000, 2000, 4000]);
+    latest().emit("item", JSON.stringify({ seq: 9 }));
+    latest().emit("error");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(FakeEventSource.all).toHaveLength(5);
+    r.unmount();
+  });
+
+  test("a removal from the cache never lowers the cursor", () => {
+    const r = mount();
+    latest().emit("item", JSON.stringify({ seq: 3 }));
+    act(() => {
+      client.setQueryData<Item[]>(key, [{ seq: 1 }, { seq: 2 }]);
+    });
+    hidden = true;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    hidden = false;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(latest().url).toBe("/api/items/stream?after=3");
+    r.unmount();
+  });
+
+  test("without a poll fallback a dropped stream says offline", () => {
+    const r = render(createElement(QueryClientProvider, { client }, createElement(Bare)));
+    latest().emit("error");
+    expect(r.container.textContent).toBe("offline");
+    r.unmount();
+  });
+
+  test("an event name added on a later render is heard", () => {
+    const tree = (names: string[]) =>
+      createElement(QueryClientProvider, { client }, createElement(Names, { names }));
+    const r = render(tree(["a"]));
+    r.rerender(tree(["a", "b"]));
+    latest().emit("b", JSON.stringify({ seq: 7 }));
+    expect(seqs()).toContain(7);
+    r.unmount();
   });
 });

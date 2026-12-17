@@ -28,7 +28,7 @@ export const checkStreamHome = (root: string): Violation[] =>
       const text = stripComments(read(root, file), true);
       const browser = /^\s*["']use client["']/m.test(text);
       return (
-        /\bnew\s+EventSource\s*\(/.test(calls(text)) ||
+        /\bnew\s+(?:(?:window|globalThis|self)\s*\.\s*)?EventSource\s*\(/.test(calls(text)) ||
         (browser && /\.getReader\s*\(/.test(calls(text))) ||
         /text\/event-stream/.test(text)
       );

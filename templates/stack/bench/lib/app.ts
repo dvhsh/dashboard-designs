@@ -86,8 +86,8 @@ export const benchCookies = (url: string) => [
   { name: "better-auth.session_token", value: "bench", url },
 ];
 
-/** Stream routes (`/api/…/stream`, with or without a query string). */
-export const STREAM_ROUTE = /\/stream(?:\?|$)/;
+/** Stream routes (`/api/…/stream`, with or without a query string); pages are never matched. */
+export const STREAM_ROUTE = /\/api\/[^?]*\/stream(?:\?|$)/;
 
 /** The parts of a Playwright browser context the bench sets up. */
 export type BenchContext = {
@@ -101,7 +101,8 @@ export type BenchContext = {
 /**
  * Readies a fresh context: the bench cookies, and every stream request blocked. An open stream
  * keeps the network busy forever (so `networkidle` never comes) and adds rows mid-audit; blocked,
- * pages take their poll fallback and hold still.
+ * pages take their poll fallback and hold still. The speed bench therefore times pages in their
+ * polling state, which loads the same first data as the live one.
  * @param context A new browser context.
  * @param url The app's base URL.
  */

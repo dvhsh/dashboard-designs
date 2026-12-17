@@ -3,8 +3,9 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Sample activity store for the overview, held in memory. Events carry a rising `seq`
- *   so a stream and its poll fallback can ask for what is newer. While someone listens, a ticker adds
- *   a sample event every few seconds. Memory is per instance (per isolate on Workers): real fan-out
+ *   so a stream and its poll fallback can ask for what is newer. Each stream gets its own ticker that
+ *   adds a sample event every few seconds and tells only that stream: on Workers one request cannot
+ *   write to another's response, so nothing here fans out across requests. Memory is per instance (per isolate on Workers): real fan-out
  *   across instances needs Redis pub/sub or a Durable Object. A data tier replaces it with a
  *   repository on getDb().
  * @whererun [SERVER]
@@ -40,15 +41,12 @@ const SAMPLES: Pick<ActivityEvent, "title" | "kind">[] = [
 
 let events = [...SEED];
 let nextSeq = 5;
-const listeners = new Set<(event: ActivityEvent) => void>();
-let ticker: ReturnType<typeof setInterval> | undefined;
-
-const addSample = () => {
+const addSample = (): ActivityEvent => {
   const seq = nextSeq++;
   const sample = SAMPLES[seq % SAMPLES.length] as (typeof SAMPLES)[number];
   const event: ActivityEvent = { id: `e${seq}`, seq, time: "just now", ...sample };
   events = [event, ...events].slice(0, STREAM_ITEMS_MAX);
-  for (const listener of listeners) listener(event);
+  return event;
 };
 
 /** Current events, newest first. */
@@ -62,20 +60,15 @@ export const listActivityAfter = async (after: number): Promise<ActivityEvent[]>
   events.filter((e) => e.seq > after);
 
 /**
- * Calls `listener` with each new event. The first listener starts the ticker; the last one to
- * leave stops it, so nothing runs while no one watches.
- * @param listener Gets each new event.
- * @returns Unsubscribe.
+ * Starts a ticker for one stream: every `ACTIVITY_TICK_MS` it adds a sample event to the store and
+ * hands it to `listener`. Other streams see it on their next poll or reconnect. Call inside the
+ * stream's request, so the timer lives and dies with it.
+ * @param listener Gets each event this ticker adds.
+ * @returns Stop.
  */
 export const subscribeActivity = (listener: (event: ActivityEvent) => void): (() => void) => {
-  listeners.add(listener);
-  ticker ??= setInterval(addSample, ACTIVITY_TICK_MS);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size > 0) return;
-    clearInterval(ticker);
-    ticker = undefined;
-  };
+  const ticker = setInterval(() => listener(addSample()), ACTIVITY_TICK_MS);
+  return () => clearInterval(ticker);
 };
 
 /**

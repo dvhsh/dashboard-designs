@@ -19,11 +19,11 @@ describe("backoffDelay", () => {
     ]);
   });
 
-  test("jitter stays between 0 and the ceiling", () => {
-    expect(backoffDelay(3, STREAM_BACKOFF, () => 0)).toBe(0);
+  test("jitter stays between half the ceiling and the ceiling", () => {
+    expect(backoffDelay(3, STREAM_BACKOFF, () => 0)).toBe(4000);
     for (let i = 0; i < 50; i++) {
       const d = backoffDelay(2, STREAM_BACKOFF);
-      expect(d).toBeGreaterThanOrEqual(0);
+      expect(d).toBeGreaterThanOrEqual(2000);
       expect(d).toBeLessThanOrEqual(4000);
     }
   });

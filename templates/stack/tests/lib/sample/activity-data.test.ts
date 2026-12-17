@@ -35,19 +35,27 @@ describe("sample activity", () => {
     expect(await listActivityAfter(99)).toEqual([]);
   });
 
-  test("the ticker adds events while someone listens and stops after", async () => {
+  test("each subscriber gets its own ticker and only its own events", async () => {
     vi.useFakeTimers();
-    const got: ActivityEvent[] = [];
-    const a = subscribeActivity((e) => got.push(e));
-    const b = subscribeActivity(() => {});
-    vi.advanceTimersByTime(ACTIVITY_TICK_MS * 2);
-    expect(got.map((e) => e.seq)).toEqual([5, 6]);
-    expect((await listActivity())[0]?.seq).toBe(6);
-    a();
+    const a: ActivityEvent[] = [];
+    const b: ActivityEvent[] = [];
+    const stopA = subscribeActivity((e) => a.push(e));
+    const stopB = subscribeActivity((e) => b.push(e));
+    vi.advanceTimersByTime(ACTIVITY_TICK_MS);
+    expect(a).toHaveLength(1);
+    expect(b).toHaveLength(1);
+    expect(a[0]?.seq).not.toBe(b[0]?.seq);
+    expect(
+      (await listActivity())
+        .slice(0, 2)
+        .map((e) => e.seq)
+        .sort(),
+    ).toEqual([a[0]?.seq, b[0]?.seq].sort());
+    stopA();
     expect(vi.getTimerCount()).toBe(1);
-    b();
+    stopB();
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(ACTIVITY_TICK_MS);
-    expect(got).toHaveLength(2);
+    expect(a).toHaveLength(1);
   });
 });
