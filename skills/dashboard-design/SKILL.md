@@ -80,7 +80,7 @@ Only `shadow-1`, `shadow-2`, `shadow-3`, `shadow-none` set depth; `shadow`, `sha
 | Secondary | `bg-secondary`, `text-secondary-fg`, `text-muted-fg`, `border` | ~30% |
 | Accent | `bg-accent`, `text-accent`, `text-accent-fg`, focus rings | ~10% |
 
-Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger`, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` fail (`raw-colors`), except in `theme.css`, `src/constants/pwa.ts` (the manifest and offline page need literals: keep them equal to the light theme's page background and text) and `src/app/manifest.ts`. In-page anchors (`href="#add"`) are not colours.
+Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger` with `danger-fg` for text on it, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles: each colour is `light-dark(light, dark)`, following the system or the theme `ThemeSwitch` pins. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` fail (`raw-colors`), except in `theme.css`, `src/constants/pwa.ts` (the manifest and offline page need literals: keep them equal to the light theme's page background and text) and `src/app/manifest.ts`. In-page anchors (`href="#add"`) are not colours.
 
 ## 7. Skeleton loaders
 
@@ -90,7 +90,7 @@ Accent marks the one thing to act on or notice: the primary button, the focused 
 - Build them from `<Skeleton className="h-lh w-1/3 text-sm" />` blocks inside the real container (`CardSkeleton` is a `Card`). `h-lh` at the text size of the line it replaces makes the heights match exactly.
 - No spinners for content. `animate-spin` is allowed only in button components (a file named `*button*`) and `src/components/ui/`, for pending actions; `*spinner*` files only in `ui/`.
 - The busy region (`RouteSkeleton`) has `aria-busy` and a visually hidden "Loading…"; skeleton blocks are `aria-hidden`.
-- The shimmer stops under `prefers-reduced-motion`.
+- The shimmer stops under `prefers-reduced-motion` (the one global rule in `theme.css`). Content replacing a skeleton fades in with `FadeIn` or `Reveal` (`dashboard-motion`).
 
 ```tsx
 <Suspense fallback={<CardSkeleton />}>
