@@ -9,7 +9,7 @@
 import { connectDb } from "@/lib/db/adapter";
 import { COLLECTIONS } from "@/lib/db/collections";
 import type { Db } from "@/lib/db/types";
-import { databaseUrl } from "@/lib/db/url";
+import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { reportError } from "@/lib/observability/report-error";
 
 const store = globalThis as typeof globalThis & { __db?: Promise<Db> };
@@ -20,6 +20,8 @@ export type GetDbOptions = {
   connect?: typeof connectDb;
   /** Index build failures. They never stop start-up. Reported at warn by default. */
   onError?: (error: unknown) => void;
+  /** Keep one handle per process. False builds one per call (Postgres through Hyperdrive). */
+  share?: boolean;
 };
 
 /**
@@ -30,7 +32,9 @@ export const getDb = ({
   url = databaseUrl(),
   connect = connectDb,
   onError = (error) => reportError("warn", error, { kind: "dbIndex" }),
+  share = shareConnections(),
 }: GetDbOptions = {}): Promise<Db> => {
+  if (!share) return connect(url, COLLECTIONS, onError);
   store.__db ??= connect(url, COLLECTIONS, onError).catch((error: unknown) => {
     store.__db = undefined;
     throw error;

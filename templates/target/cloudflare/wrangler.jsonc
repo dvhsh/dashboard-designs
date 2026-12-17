@@ -11,7 +11,7 @@
   "observability": { "enabled": true },
   "kv_namespaces": [{ "binding": "KV", "id": "<kv-namespace-id>" }],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "{{name}}-files" }],
-  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "{{name}}_metrics" }],
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "{{name_snake}}_metrics" }],
   "ai": { "binding": "AI" },
   "vars": { "APP_URL": "https://{{name}}.example.com", "LOG_LEVEL": "info" }
   // D1: "d1_databases": [{ "binding": "DB", "database_name": "{{name}}", "database_id": "<id>", "migrations_dir": "migrations" }]

@@ -20,6 +20,7 @@ const { authRoute, getAuth } = await import("@/lib/auth/auth");
 
 beforeEach(() => {
   (globalThis as { __auth?: unknown }).__auth = undefined;
+  (globalThis as { __authMigrated?: unknown }).__authMigrated = undefined;
   migrateAuth.mockReset().mockResolvedValue(undefined);
 });
 
@@ -27,6 +28,13 @@ describe("getAuth", () => {
   test("is one instance per process, migrated once", async () => {
     const [a, b] = await Promise.all([getAuth(), getAuth()]);
     expect(a).toBe(b);
+    expect(migrateAuth).toHaveBeenCalledTimes(1);
+  });
+
+  test("unshared: a fresh instance per call, migrated once", async () => {
+    const a = await getAuth(false);
+    const b = await getAuth(false);
+    expect(a).not.toBe(b);
     expect(migrateAuth).toHaveBeenCalledTimes(1);
   });
 

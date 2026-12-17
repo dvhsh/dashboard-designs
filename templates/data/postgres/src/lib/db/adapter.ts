@@ -258,8 +258,12 @@ export const poolClient = (pool: Pool): SqlClient => ({
   close: () => pool.end(),
 });
 
+/** URLs whose schema is in place, so a per-request connect (Hyperdrive) skips the DDL. */
+const schemaReady = new Set<string>();
+
 /**
- * Connect, create tables and indexes, and return the handle. The pool is closed if set-up fails.
+ * Connect, create tables and indexes once per URL, and return the handle. The pool is closed if
+ * set-up fails.
  * @param url Postgres connection string.
  * @param collections Collections to create.
  * @param onError Index build failures.
@@ -271,7 +275,10 @@ export const connectDb = async (
 ): Promise<Db> => {
   const client = poolClient(new Pool({ connectionString: url, max: 10 }));
   try {
-    await ensureSchema(client, collections, onError);
+    if (!schemaReady.has(url)) {
+      await ensureSchema(client, collections, onError);
+      schemaReady.add(url);
+    }
   } catch (error) {
     await client.close();
     throw error;

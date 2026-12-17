@@ -6,5 +6,5 @@
  * @whererun [SERVER]
  */
 
-/** Dataset names allow letters, digits and underscores only. */
-export const METRICS_DATASET = "{{name}}_metrics".replace(/[^A-Za-z0-9_]/g, "_");
+/** Dataset names allow letters, digits and underscores only: `name_snake` is rendered that way. */
+export const METRICS_DATASET = "{{name_snake}}_metrics";

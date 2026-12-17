@@ -52,6 +52,13 @@ describe("renderTemplates", () => {
       expect(fs.readFileSync(file, "utf8")).not.toMatch(/\{\{\w+\}\}/);
   });
 
+  test("name_snake is the name with anything but letters, digits and _ as _", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tpl-"));
+    fs.writeFileSync(path.join(dir, "x.txt"), "{{name_snake}}_metrics");
+    renderTemplates(dir, out, { ...vars, visibility: "public" });
+    expect(read("x.txt")).toBe("acme_dash_metrics");
+  });
+
   test("copies dotfiles and .github", () => {
     renderTemplates(src, out, { ...vars, visibility: "public" });
     expect(fs.existsSync(path.join(out, ".github/workflows/ci.yml"))).toBe(

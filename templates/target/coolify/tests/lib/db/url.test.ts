@@ -7,9 +7,13 @@
  */
 
 import { expect, test } from "vitest";
-import { databaseUrl } from "@/lib/db/url";
+import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
 
 test("is DATABASE_URL", () => {
   expect(databaseUrl()).toBe(env.DATABASE_URL);
+});
+
+test("connections are always shared", () => {
+  expect(shareConnections()).toBe(true);
 });
