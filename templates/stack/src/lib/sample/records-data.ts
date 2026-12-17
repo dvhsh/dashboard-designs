@@ -73,8 +73,11 @@ export const listRecordsByCursor = (
   signal: AbortSignal,
 ): CursorPage<SampleRecord> => {
   const rows = matching(query, signal);
-  const after = decodeCursor(query.cursor);
-  const before = after ? null : decodeCursor(query.before);
+  // A cursor whose value is the wrong type for this sort is crafted or stale: read the first page.
+  const fits = (c: Cursor | null) =>
+    c && typeof c.v === (query.sort === "amount" ? "number" : "string") ? c : null;
+  const after = fits(decodeCursor(query.cursor));
+  const before = after ? null : fits(decodeCursor(query.before));
   let start = 0;
   if (after) start = rows.findIndex((r) => compareKey(keyOf(r, query.sort), after, query.dir) > 0);
   else if (before) {

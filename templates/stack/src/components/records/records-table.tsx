@@ -9,7 +9,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Column, DataTable } from "@/components/shared/data-table";
 import { Press } from "@/components/shared/motion/press";
 import { OffsetPager } from "@/components/shared/offset-pager";
@@ -55,16 +55,45 @@ export const RecordsTable = () => {
   const query = parseListQuery(params, RECORDS_LIST);
   const [text, setText] = useState(query.q);
   const debounced = useDebouncedValue(text);
-
+  // The last q this box wrote or adopted, and whether this search already has a history entry.
+  const written = useRef(query.q);
+  const searching = useRef(false);
+  const setRef = useRef(set);
   useEffect(() => {
-    if (debounced.trim() !== query.q)
-      set("q", debounced.trim(), { mode: "replace", reset: PAGE_PARAMS, scroll: false });
-  }, [debounced, query.q, set]);
+    setRef.current = set;
+  }, [set]);
+
+  // Back, forward and Clear filters change q from outside: the box follows, and writes nothing.
+  useEffect(() => {
+    if (query.q === written.current) return;
+    written.current = query.q;
+    searching.current = false;
+    setText(query.q);
+  }, [query.q]);
+
+  // A new search pushes one history entry; refining it replaces that entry.
+  useEffect(() => {
+    const q = debounced.trim();
+    if (q === written.current) return;
+    written.current = q;
+    setRef.current("q", q, {
+      mode: searching.current ? "replace" : "push",
+      reset: PAGE_PARAMS,
+      scroll: false,
+    });
+    searching.current = true;
+  }, [debounced]);
 
   const { data, isPlaceholderData, isError } = useQuery({
     ...recordsQuery(query),
     placeholderData: keepPreviousData,
   });
+
+  // A page past the end: the server clamped it, so the URL (and cache key) follow.
+  useEffect(() => {
+    if (!data || isPlaceholderData || data.page === query.page) return;
+    set("page", data.page === 1 ? null : String(data.page), { mode: "replace", scroll: false });
+  }, [data, isPlaceholderData, query.page, set]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -99,6 +128,8 @@ export const RecordsTable = () => {
       {data && (
         <>
           <DataTable
+            sort={query.sort}
+            dir={query.dir}
             columns={COLUMNS}
             rows={data.rows}
             getRowKey={(r) => r.id}
