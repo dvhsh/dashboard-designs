@@ -69,6 +69,11 @@ describe("defineRoute", () => {
     expect((await route(req("GET"))).status).toBe(401);
   });
 
+  test("an account that must set up TOTP is 403, even on a user route", async () => {
+    const route = defineRoute({ auth: "user" }, async () => ({ hi: 1 }), deps({ ...admin, needsTotp: true }));
+    expect((await route(req("GET"))).status).toBe(403);
+  });
+
   test("a missing permission is 403", async () => {
     const plain: Actor = { kind: "user", id: "u2", role: "user" };
     const route = defineRoute(

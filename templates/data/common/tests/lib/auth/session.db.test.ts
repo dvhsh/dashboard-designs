@@ -2,13 +2,16 @@
  * @file session.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description actorFrom (cookie, key, bad key), requireUser and requirePageUser.
+ * @description actorFrom (cookie, key, bad key), requireUser, requirePageUser and the TOTP policy.
  * @whererun [SERVER]
  */
 
 import { beforeEach, describe, expect, test } from "vitest";
 import type { Auth } from "@/lib/auth/auth";
-import { actorFrom, requirePageUser, requireUser } from "@/lib/auth/session";
+import { base32 } from "@better-auth/utils/base32";
+import { createOTP } from "@better-auth/utils/otp";
+import { type SignInMethods, TOTP_REQUIRED } from "@/constants/auth";
+import { actorFrom, requirePageUser, requireSetupUser, requireUser } from "@/lib/auth/session";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 
 let auth: Auth;
@@ -113,5 +116,82 @@ describe("requirePageUser", () => {
       auth: async () => Promise.reject(new Error("db down")),
     };
     await expect(requirePageUser("/x", broken)).rejects.toThrow("db down");
+  });
+});
+
+describe("TOTP policy", () => {
+  const policy = (totp: SignInMethods["totp"]) =>
+    testAuth({ signIn: { password: true, passkey: true, magicLink: true, totp } });
+  const as = (a: Auth, headers: Headers) => ({ headers: async () => headers, auth: async () => a });
+
+  const post = (a: Auth, path: string, headers: Headers, body: unknown) =>
+    a.handler(
+      new Request(`http://localhost:3000/api/auth${path}`, {
+        method: "POST",
+        headers: { ...Object.fromEntries(headers), "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  /** Turn TOTP on for the signed-in account; confirming starts a new session, returned here. */
+  const enable = async (a: Auth, headers: Headers): Promise<Headers> => {
+    const res = await post(a, "/two-factor/enable", headers, { password: "correct horse battery" });
+    const { totpURI } = (await res.json()) as { totpURI: string };
+    const secret = new TextDecoder().decode(
+      base32.decode(new URL(totpURI).searchParams.get("secret") ?? ""),
+    );
+    const done = await post(a, "/two-factor/verify-totp", headers, {
+      code: await createOTP(secret).totp(),
+    });
+    return new Headers({
+      cookie: done.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; "),
+    });
+  };
+
+  test("admins: an admin without TOTP is refused, a plain user is not", async () => {
+    const a = policy("admins");
+    const admin = await signUp(a, "admin@x.dev", "admin");
+    await expect(requireUser(as(a, admin.headers))).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: TOTP_REQUIRED,
+    });
+    const user = await signUp(a, "user@x.dev");
+    expect((await requireUser(as(a, user.headers))).id).toBe(user.userId);
+  });
+
+  test("required: pages go to /setup-2fa, which itself lets the account in", async () => {
+    const a = policy("required");
+    const { headers, userId } = await signUp(a, "a@x.dev");
+    await expect(requirePageUser("/overview", as(a, headers))).rejects.toMatchObject({
+      digest: expect.stringContaining("/setup-2fa"),
+    });
+    expect((await requireSetupUser(as(a, headers))).id).toBe(userId);
+  });
+
+  test("required: an API key of an account without TOTP is nobody", async () => {
+    const a = policy("required");
+    const { userId } = await signUp(a, "k@x.dev");
+    const { key } = await a.api.createApiKey({ body: { userId } });
+    expect(await actorFrom(new Headers({ "x-api-key": key }), a)).toBeNull();
+  });
+
+  test("required: TOTP cannot be turned off; once on, the account is let in", async () => {
+    const a = policy("required");
+    const signedUp = await signUp(a, "a@x.dev");
+    const userId = signedUp.userId;
+    const headers = await enable(a, signedUp.headers);
+    expect((await requireUser(as(a, headers))).id).toBe(userId);
+    const off = await post(a, "/two-factor/disable", headers, { password: "correct horse battery" });
+    expect(off.status).toBe(403);
+  });
+
+  test("optional: TOTP can be turned off", async () => {
+    const a = policy("optional");
+    const headers = await enable(a, (await signUp(a, "a@x.dev")).headers);
+    const off = await post(a, "/two-factor/disable", headers, { password: "correct horse battery" });
+    expect(off.status).toBe(200);
   });
 });
