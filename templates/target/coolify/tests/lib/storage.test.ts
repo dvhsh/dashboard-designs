@@ -98,4 +98,22 @@ describe("diskStorage", () => {
     expect(fs.readdirSync(outside)).toEqual(["secret"]);
     expect((await s.list("")).keys).toEqual(["keep"]);
   });
+
+  test("a key used as a folder can be a file again once its files are removed", async () => {
+    const s = fresh();
+    await s.put("a/b/c", "x", { contentType: "text/plain" });
+    await s.remove("a/b/c");
+    await s.put("a", "now a file");
+    expect(await text((await s.get("a"))?.body as ReadableStream)).toBe("now a file");
+    expect((await s.list("")).keys).toEqual(["a"]);
+  });
+
+  test("removing one file keeps its folder while siblings remain", async () => {
+    const s = fresh();
+    await s.put("d/1", "x");
+    await s.put("d/2", "y");
+    await s.remove("d/1");
+    expect((await s.list("")).keys).toEqual(["d/2"]);
+    await expect(s.put("d", "z")).rejects.toMatchObject({ code: "CONFLICT" });
+  });
 });

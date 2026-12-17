@@ -76,11 +76,15 @@ const table = (collection: Collection<Doc>): string => `"${assertName(collection
 
 /**
  * Index names are global to the schema and capped at 63 bytes, so they carry a hash of
- * the collection and fields: `a_b` on (c) and `a` on (b, c) never share a name.
+ * the collection and fields: `a_b` on (c) and `a` on (b, c) never share a name. Unique indexes
+ * that key on the JSON type too (`typed`) get a new name, so older untyped ones can be dropped.
+ * @param collection Collection name.
+ * @param fields Indexed fields.
+ * @param typed The index keys on each field's JSON type as well.
  */
-const indexName = (collection: string, fields: string[]): string => {
+export const indexName = (collection: string, fields: string[], typed = false): string => {
   const hash = createHash("sha256")
-    .update(`${collection}:${fields.join(",")}`)
+    .update(`${collection}:${fields.join(",")}${typed ? ":typed" : ""}`)
     .digest("hex");
   return `${`${collection}_${fields.join("_")}`.slice(0, 40)}_${hash.slice(0, 12)}`;
 };
@@ -209,16 +213,17 @@ export const ensureSchema = (
       );
       const statements = [
         `create index if not exists "${indexName(name, ["(doc)"])}" on ${t} using gin (doc jsonb_path_ops)`,
-        ...(collection.indexes ?? []).map(
-          (index) =>
-            `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, index.fields)}" on ${t} (${index.fields
-              .map((f) =>
-                index.unique
-                  ? `(doc->>'${assertName(f)}'), jsonb_typeof(doc->'${assertName(f)}')`
-                  : `(doc->>'${assertName(f)}')`,
-              )
-              .join(", ")})`,
-        ),
+        ...(collection.indexes ?? []).flatMap((index) => [
+          // Older versions built an untyped unique index under the plain name; it made 1 and "1" equal.
+          ...(index.unique ? [`drop index if exists "${indexName(name, index.fields)}"`] : []),
+          `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, index.fields, index.unique)}" on ${t} (${index.fields
+            .map((f) =>
+              index.unique
+                ? `(doc->>'${assertName(f)}'), jsonb_typeof(doc->'${assertName(f)}')`
+                : `(doc->>'${assertName(f)}')`,
+            )
+            .join(", ")})`,
+        ]),
       ];
       for (const statement of statements) {
         await q.query("savepoint schema_index");

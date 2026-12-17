@@ -8,7 +8,14 @@
 
 import { describe, expect, test, vi } from "vitest";
 import { createAuth } from "@/lib/auth/auth";
-import { authDatabase, ensureSchema, isUniqueViolation, migrateAuth } from "@/lib/db/adapter";
+import {
+  authDatabase,
+  d1Db,
+  ensureSchema,
+  indexName,
+  isUniqueViolation,
+  migrateAuth,
+} from "@/lib/db/adapter";
 import { type Collection, type Doc, defineCollection } from "@/lib/db/types";
 import { memoryKv } from "@/lib/kv";
 import { dbContract, things } from "../../_helpers/db-contract";
@@ -57,6 +64,26 @@ describe("d1 adapter", () => {
     await db.repo(things).insert({ id: "m2", name: "m2", org: "o", tags: ["a"] });
     const updated = await db.repo(things).update("m2", { org: null } as never);
     expect(updated).toEqual({ id: "m2", name: "m2", org: null, tags: ["a"] });
+  });
+
+  test("an untyped unique index from an older version is replaced by the typed one", async () => {
+    const legacy = defineCollection("legacy_typed", [
+      { fields: ["k"], unique: true },
+    ]) as unknown as Collection<Doc>;
+    const d1 = await testD1();
+    await d1.prepare('create table "legacy_typed" (id text primary key, doc text not null)').run();
+    await d1
+      .prepare(
+        `create unique index "${indexName("legacy_typed", ["k"])}" on "legacy_typed" (json_extract(doc, '$.k'))`,
+      )
+      .run();
+    await ensureSchema(d1, [legacy], (error) => {
+      throw error;
+    });
+    const repo = d1Db(d1).repo(legacy);
+    await repo.insert({ k: true });
+    await repo.insert({ k: 1 });
+    await expect(repo.insert({ k: 1 })).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   test("booleans, numbers and strings never match each other", async () => {

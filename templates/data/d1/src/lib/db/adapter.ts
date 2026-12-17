@@ -82,9 +82,16 @@ const hash = (text: string): string => {
   return h.toString(36);
 };
 
-const indexName = (collection: string, fields: string[]): string =>
+/**
+ * An index name unique to the collection and fields. Unique indexes that key on the JSON type too
+ * (`typed`) get a new name, so older untyped ones can be dropped.
+ * @param collection Collection name.
+ * @param fields Indexed fields.
+ * @param typed The index keys on each field's JSON type as well.
+ */
+export const indexName = (collection: string, fields: string[], typed = false): string =>
   `${collection}_${fields.join("_")}`.slice(0, 40) +
-  `_${hash(`${collection}:${fields.join(",")}`)}`;
+  `_${hash(`${collection}:${fields.join(",")}${typed ? ":typed" : ""}`)}`;
 
 /**
  * SQL for a cleaned filter. Field names are checked by cleanWhere, values are parameters.
@@ -250,9 +257,15 @@ export const ensureSchema = async (
             .map((f) => `json_type(doc, ${pathOf(f)}) in ('text','integer','real','true','false')`)
             .join(" and ")}`
         : "";
+      // Older versions built an untyped unique index under the plain name; it made true and 1 equal.
+      if (index.unique)
+        await d1
+          .prepare(`drop index if exists "${indexName(name, fields)}"`)
+          .run()
+          .catch(onError);
       await d1
         .prepare(
-          `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, fields)}" on ${table(name)} (${columns})${partial}`,
+          `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, fields, index.unique)}" on ${table(name)} (${columns})${partial}`,
         )
         .run()
         .catch(onError);

@@ -37,6 +37,9 @@ describe("scrubSecrets in stack traces and browser text", () => {
     expect(scrubSecrets("from xgit@mail.example.com")).not.toContain("xgit@");
     expect(scrubSecrets("from jane.git@mail.example.com")).not.toContain("jane.git@");
     expect(scrubSecrets("from Git@mail.example.com")).not.toContain("Git@");
+    expect(scrubSecrets("from joségit@mail.example.com")).not.toContain("git@mail");
+    expect(scrubSecrets("from ana~git@corp.com")).not.toContain("git@corp");
+    expect(scrubSecrets("from ünigit@corp.com")).not.toContain("git@corp");
   });
 
   test("masks email addresses", () => {

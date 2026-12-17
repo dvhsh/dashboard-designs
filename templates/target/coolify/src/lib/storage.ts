@@ -28,7 +28,9 @@ const conflict = (): AppError =>
 
 /**
  * Whether `key` can hold a file under `base`: every folder on the way is a real folder (not a
- * file, not a symlink) and the key itself is a file or absent.
+ * file, not a symlink) and the key itself is a file or absent. `base` itself may be a symlink (an
+ * operator's mount). Check, then open: a folder swapped for a symlink between the two is still
+ * followed, which needs write access to STORAGE_DIR; `O_NOFOLLOW` covers the last part only.
  */
 const usable = async (base: string, key: string): Promise<boolean> => {
   const parts = key.split("/");
@@ -93,10 +95,35 @@ const openFile = async (base: string, key: string) => {
   });
 };
 
+/** Remove now-empty folders from the key's parent up to `base`, so the name is free again. */
+const prune = async (base: string, key: string): Promise<void> => {
+  const parts = key.split("/").slice(0, -1);
+  for (let i = parts.length; i > 0; i--) {
+    const removed = await fs.rmdir(path.join(base, ...parts.slice(0, i))).then(
+      () => true,
+      (error: unknown) => {
+        // Not empty (siblings remain) or already gone: stop climbing.
+        if (["ENOTEMPTY", "EEXIST", "ENOENT", "ENOTDIR"].includes(String(codeOf(error))))
+          return false;
+        throw error;
+      },
+    );
+    if (!removed) return;
+  }
+};
+
+/** Remove a stored file and the folders it leaves empty; a path that is not a file is left alone. */
+const removeFile = async (base: string, key: string): Promise<void> => {
+  if (!(await usable(base, key))) return;
+  await fs.rm(path.join(base, key), { force: true });
+  await prune(base, key);
+};
+
 /**
  * Storage in a directory. File bodies live under `<dir>/data/<key>`, content types under
  * `<dir>/meta/<key>`, so no key can collide with another key's metadata. assertKey keeps keys
  * inside; symlinks found inside are never followed (an operator placed them, not the app).
+ * A `get` body holds an open file until it is read to the end or cancelled: read or cancel it.
  * @param dir Root directory; STORAGE_DIR by default.
  */
 export const diskStorage = (dir: string = env.STORAGE_DIR): Storage => {
@@ -109,9 +136,11 @@ export const diskStorage = (dir: string = env.STORAGE_DIR): Storage => {
         typeof body === "string" || body instanceof ArrayBuffer
           ? new Uint8Array(typeof body === "string" ? new TextEncoder().encode(body) : body)
           : new Uint8Array(await new Response(body).arrayBuffer());
+      // Check both trees first, so a clash never leaves a body with a stale content type.
+      if (!(await usable(data, key)) || !(await usable(meta, key))) throw conflict();
       await writeFile(data, key, bytes);
       if (opts.contentType) await writeFile(meta, key, opts.contentType);
-      else if (await usable(meta, key)) await fs.rm(path.join(meta, key), { force: true });
+      else await removeFile(meta, key);
     },
     get: async (key) => {
       assertKey(key);
@@ -126,8 +155,8 @@ export const diskStorage = (dir: string = env.STORAGE_DIR): Storage => {
     },
     remove: async (key) => {
       assertKey(key);
-      if (await usable(data, key)) await fs.rm(path.join(data, key), { force: true });
-      if (await usable(meta, key)) await fs.rm(path.join(meta, key), { force: true });
+      await removeFile(data, key);
+      await removeFile(meta, key);
     },
     list: async (prefix, after) => {
       const keys = (await walk(data))

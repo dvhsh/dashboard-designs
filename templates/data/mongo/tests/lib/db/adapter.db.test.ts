@@ -55,6 +55,7 @@ describe("test databases", () => {
     expect(testDbName("tests/a.db.test.ts")).toBe(testDbName("tests/a.db.test.ts"));
     expect(testDbName()).toBe(testDbName(expect.getState().testPath));
     expect(testDbName().length).toBeLessThanOrEqual(38);
+    expect(() => testDbName("")).toThrow(/test file/);
   });
 });
 

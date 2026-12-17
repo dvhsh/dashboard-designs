@@ -36,3 +36,11 @@ Close every minor the last two reviews deferred, each with a test that fails fir
 ## Verification
 
 Plugin check; the four generated apps (postgres+coolify, mongo+coolify, postgres+cloudflare, d1+cloudflare): typecheck, lint, tests with coverage. One review at the end.
+
+## Review (2026-12-17)
+
+Built as planned, except M5: Cloudflare `getKv()` looks up the store on every call, so no seam was needed.
+
+Fixed after review, each with a test that failed first: typed unique indexes get a new name and the old untyped index is dropped, so existing databases pick up M1; removing a file prunes the folders it leaves empty, so a former folder name can become a file; `git@` is kept only when no local-part character (any letter, `~`, `!`, ...) comes before it (`joségit@` is masked); `testDbName` refuses to run outside a test file. Also: `put` checks both trees before writing, so a clash never leaves a stale content type; storage JSDoc says a `get` body must be read or cancelled and names the check-then-open window (needs write access to STORAGE_DIR).
+
+No deferred minors.
