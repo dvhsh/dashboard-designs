@@ -59,9 +59,9 @@ export const createAuth = ({ database, secret, baseURL, kv }: AuthConfig) =>
     secondaryStorage: storage(kv),
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
     session: { storeSessionInDatabase: true },
-    // Anyone may sign up and gets the `user` role. Invite-only: add `disableSignUp: true` and
-    // create users with the admin plugin's createUser.
-    emailAndPassword: { enabled: true },
+    // better-auth's public sign-up endpoint is off: every account is made server-side by
+    // registerAccount (src/lib/auth/invites.ts), which applies OPEN_SIGNUP, invites and bootstrap.
+    emailAndPassword: { enabled: true, disableSignUp: true },
     plugins: [
       admin({ ac, roles: ROLES, defaultRole: "user", adminRoles: ["admin"] }),
       // The plugin's own per-key limit defaults to 10 uses a day; defineRoute limits instead.

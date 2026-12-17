@@ -30,11 +30,10 @@ export const signUp = async (
   email: string,
   role?: string,
 ): Promise<{ headers: Headers; userId: string }> => {
-  const { headers, response } = await auth.api.signUpEmail({
-    body: { email, password: "correct horse battery", name: "Test" },
-    returnHeaders: true,
-  });
-  if (role) await (await auth.$context).internalAdapter.updateUser(response.user.id, { role });
+  // Public sign-up is off (registerAccount makes accounts): create, then sign in for a cookie.
+  const body = { email, password: "correct horse battery" };
+  await auth.api.createUser({ body: { ...body, name: "Test", role: (role ?? "user") as "user" } });
+  const { headers, response } = await auth.api.signInEmail({ body, returnHeaders: true });
   const cookie = headers
     .getSetCookie()
     .map((c) => c.split(";")[0])

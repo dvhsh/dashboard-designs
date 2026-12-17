@@ -1,6 +1,6 @@
 ---
 name: dashboard-mobile
-description: Use when adding or reviewing how a dashboard-designs app works on a phone - navigation, a sheet or drawer, swipe actions, tap targets, viewport heights - or when running, reading or re-baselining its bench (mobile layout, accessibility, speed). Also when a page scrolls sideways on a phone, a button is too small to tap, a control appears only on hover, a layout jumps when the browser bar hides, axe reports a violation, or a change made pages slower. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback and dashboard-polish. Triggers on "mobile", "phone", "responsive", "drawer", "sheet", "side panel", "bottom sheet", "hamburger", "nav menu", "sidebar", "swipe", "tap target", "touch", "100vh", "dvh", "bench", "axe", "accessibility audit", "Lighthouse", "LCP", "TTFB", "baseline", "regression".
+description: Use when adding or reviewing how a dashboard-designs app works on a phone - navigation, a sheet or drawer, swipe actions, tap targets, viewport heights - or when running, reading or re-baselining its bench (mobile layout, accessibility, speed). Also when a page scrolls sideways on a phone, a button is too small to tap, a control appears only on hover, a layout jumps when the browser bar hides, axe reports a violation, or a change made pages slower. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-polish and dashboard-pages. Triggers on "mobile", "phone", "responsive", "drawer", "sheet", "side panel", "bottom sheet", "hamburger", "nav menu", "sidebar", "swipe", "tap target", "touch", "100vh", "dvh", "bench", "axe", "accessibility audit", "Lighthouse", "LCP", "TTFB", "baseline", "regression".
 ---
 
 # Dashboard mobile
@@ -22,7 +22,7 @@ Every page works at 393 px wide as well as at 1440. The shell gives phones a Men
 
 Pages in `src/app/(dashboard)/` sit in `AppShell`. Each page renders its own `<main id="main" …>` with one `<h1>`: the skip link jumps there, and the bench times it.
 
-- A page is in the menu when it is in `NAV` (`src/constants/nav.ts`); the palette reads the same list. The bench visits every `NAV` route.
+- A page is in the menu when it is in `NAV` (`src/constants/nav.ts`); the palette reads the same list. The bench visits every `NAV` route except those in `BENCH_SKIP` (`bench/lib/routes.ts`), which need a signed-in user and a database.
 - The current page, and pages below it (`/records/12`), are marked `aria-current="page"`.
 - The drawer closes on any page change: a link, Back, the palette.
 

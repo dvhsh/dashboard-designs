@@ -1,0 +1,44 @@
+/**
+ * @file sign-in-form.tsx
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Email and password sign-in. Works before JavaScript loads.
+ * @whererun [CLIENT]
+ */
+"use client";
+
+import { useActionState } from "react";
+import { signInAction } from "@/app/(auth)/actions";
+import { Field } from "@/components/shared/field";
+import { FormError } from "@/components/shared/form-error";
+import { SubmitButton } from "@/components/shared/submit-button";
+import { Input } from "@/components/ui/input";
+
+/** The sign-in form. `next` is where to go after; the server checks it is same-site. */
+export const SignInForm = ({ next }: { next: string }) => {
+  const [state, submit] = useActionState(signInAction, {});
+  return (
+    <form action={submit} className="flex flex-col gap-4" noValidate>
+      <Input type="hidden" name="next" value={next} />
+      <Field
+        name="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        required
+        defaultValue={state.values?.email}
+        error={state.fields?.email}
+      />
+      <Field
+        name="password"
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        required
+        error={state.fields?.password}
+      />
+      <FormError message={state.error} />
+      <SubmitButton pendingLabel="Signing in">Sign in</SubmitButton>
+    </form>
+  );
+};

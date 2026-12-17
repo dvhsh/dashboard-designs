@@ -6,7 +6,6 @@
  * @whererun [SERVER]
  */
 
-import type { Route } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Actor } from "@/lib/auth/actor";
@@ -83,8 +82,7 @@ export const requirePageUser = async (
     return await requireUser(deps);
   } catch (error) {
     if (error instanceof AppError && error.code === "UNAUTHORIZED")
-      // The app owns its sign-in page; typed routes cannot see it until the app adds it.
-      redirect(`/sign-in?next=${encodeURIComponent(safeNext(next))}` as Route);
+      redirect(`/sign-in?next=${encodeURIComponent(safeNext(next))}`);
     throw error;
   }
 };

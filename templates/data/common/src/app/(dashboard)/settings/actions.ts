@@ -1,0 +1,86 @@
+/**
+ * @file actions.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Server actions behind the settings and security pages.
+ * @whererun [SERVER]
+ */
+"use server";
+
+import { z } from "zod";
+import { action } from "@/lib/action";
+import { getAuth } from "@/lib/auth/auth";
+import { changePasswordForm, type FormState, renameForm, revokeSession } from "@/lib/auth/forms";
+import { createInvite, revokeInvite } from "@/lib/auth/invites";
+import { createServiceKey, revokeServiceKey } from "@/lib/auth/keys";
+import { ALL_PERMISSIONS, type Permission } from "@/lib/auth/permissions";
+import { formDeps } from "@/lib/auth/request-deps";
+import { getDb } from "@/lib/db";
+import { env } from "@/lib/env";
+
+/** Rename the signed-in user. */
+export const renameAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  renameForm(form, await formDeps());
+
+/** Change the password; other sessions are signed out. */
+export const changePasswordAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  changePasswordForm(form, await formDeps());
+
+const id = z.object({ id: z.string().min(1) });
+
+const revokeSessionActionRun = action({ input: id, permission: null }, async ({ id: sessionId }) =>
+  revokeSession(sessionId, await formDeps()),
+);
+
+const newKey = z.object({
+  name: z.string().trim().min(1, "Name the key.").max(64),
+  permissions: z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])),
+});
+
+const createKeyActionRun = action(
+  { input: newKey, permission: "apiKey:create" },
+  async (data, actor) =>
+    createServiceKey(actor, data, { auth: await getAuth(), db: await getDb() }),
+);
+
+const revokeKeyActionRun = action(
+  { input: id, permission: "apiKey:revoke" },
+  async ({ id: keyId }, actor) =>
+    revokeServiceKey(actor, keyId, { auth: await getAuth(), db: await getDb() }),
+);
+
+const newInvite = z.object({
+  role: z.string().min(1),
+  email: z.union([z.literal(""), z.string().trim().email("Enter an email address.")]).optional(),
+});
+
+const createInviteActionRun = action(
+  { input: newInvite, permission: "invite:create" },
+  async ({ role, email }, actor) => {
+    const invite = await createInvite(actor, { role, email: email || null }, { db: await getDb() });
+    return {
+      link: new URL(`/invite?token=${invite.token}`, env.APP_URL).toString(),
+      expiresAt: invite.expiresAt,
+    };
+  },
+);
+
+const revokeInviteActionRun = action(
+  { input: id, permission: "invite:revoke" },
+  async ({ id: inviteId }, actor) => revokeInvite(actor, inviteId, { db: await getDb() }),
+);
+
+/** Sign out one of the user's other sessions. */
+export const revokeSessionAction = async (raw: unknown) => revokeSessionActionRun(raw);
+
+/** Make an API key. The secret is returned once, here, and never again. */
+export const createKeyAction = async (raw: unknown) => createKeyActionRun(raw);
+
+/** Turn an API key off. */
+export const revokeKeyAction = async (raw: unknown) => revokeKeyActionRun(raw);
+
+/** Make an invite; returns the one-time link to copy. */
+export const createInviteAction = async (raw: unknown) => createInviteActionRun(raw);
+
+/** Stop an invite from working. */
+export const revokeInviteAction = async (raw: unknown) => revokeInviteActionRun(raw);

@@ -26,6 +26,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-streaming` | Live data in the query cache: server-sent events routes with heartbeat and cleanup, `useEventStream` with reconnect, poll fallback and hidden-tab pause, fetch-body stream reader |
 | `dashboard-governance` | Every page reachable from the nav or a named parent link, `CacheScope` on every cached read, typed routes, no dashes in UI copy, and the Workers Cache Components verdict |
 | `dashboard-polish` | The finishing pass: one hue for every grey, tinted shadows, eased gradients, slashed zeros, hanging quotes, `svh` page frames, a link preview image, no thin text, focus rings kept |
+| `dashboard-pages` | The pages every app ships: sign-in, register (first account is admin), one-time invite links, settings, security (password, devices, API keys), 404 and error pages |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with

@@ -8,5 +8,14 @@
 
 import { NAV } from "@/constants/nav";
 
-/** NAV hrefs, once each, sorted. */
-export const benchRoutes = (): string[] => [...new Set(NAV.map((item) => item.href))].sort();
+/**
+ * NAV pages the bench cannot load, with why. The bench runs on placeholder env with no database,
+ * so a page that needs a real signed-in user would hang. Check these by hand (dashboard-pages).
+ */
+export const BENCH_SKIP: Record<string, string> = {
+  "/settings": "needs a signed-in user and the database",
+};
+
+/** NAV hrefs, once each, sorted, minus BENCH_SKIP. */
+export const benchRoutes = (): string[] =>
+  [...new Set<string>(NAV.map((item) => item.href))].filter((href) => !(href in BENCH_SKIP)).sort();

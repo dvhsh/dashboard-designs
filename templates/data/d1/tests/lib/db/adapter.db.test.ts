@@ -129,10 +129,14 @@ describe("d1 adapter", () => {
     });
     await migrateAuth(auth.options);
     await migrateAuth(auth.options);
-    const { response } = await auth.api.signUpEmail({
-      body: { email: "d1@example.com", password: "correct horse battery", name: "D1" },
-      returnHeaders: true,
+    const made = await auth.api.createUser({
+      body: {
+        email: "d1@example.com",
+        password: "correct horse battery",
+        name: "D1",
+        role: "user",
+      },
     });
-    expect(response.user.email).toBe("d1@example.com");
+    expect(made.user.email).toBe("d1@example.com");
   });
 });
