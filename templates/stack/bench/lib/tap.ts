@@ -1,7 +1,7 @@
 /**
  * @file tap.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Tap target rule for the mobile bench, matching the touch rule in theme.css: controls 44 px, checkboxes and radios 24 px (WCAG 2.5.8), links inside text exempt.
  * @whererun [SERVER]
  */

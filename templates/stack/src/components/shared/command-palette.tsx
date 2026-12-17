@@ -97,7 +97,7 @@ export const CommandPalette = () => {
         value={text}
         onValueChange={setText}
         placeholder="Search or jump to…"
-        className="focus-visible:ring-accent w-full border-b bg-transparent px-4 py-3 text-base outline-none focus-visible:ring-2 forced-colors:outline focus-visible:ring-inset"
+        className="focus-visible:ring-accent w-full border-b bg-transparent px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-inset forced-colors:outline"
       />
       {q && isError && (
         <p role="alert" className="text-danger px-4 py-2 text-sm">

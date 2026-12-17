@@ -1,7 +1,7 @@
 /**
  * @file probes.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Playwright probes that measure a page for the pure checks in bench/lib: the Tab walk, reflow, clipping under text resize and spacing, and desktop target sizes.
  * @whererun [SERVER]
  */

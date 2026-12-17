@@ -8,6 +8,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Press } from "@/components/shared/motion/press";
@@ -38,6 +39,11 @@ export const NavDrawer = () => {
         <nav aria-label="Main">
           <NavList onNavigate={() => setOpen(false)} />
         </nav>
+        <footer className="mt-6 text-sm">
+          <Link href="/accessibility" className="text-muted-fg" onClick={() => setOpen(false)}>
+            Accessibility
+          </Link>
+        </footer>
       </Sheet>
     </>
   );

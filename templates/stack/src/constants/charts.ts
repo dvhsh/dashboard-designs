@@ -1,7 +1,7 @@
 /**
  * @file charts.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description Chart limits: how many series one chart may carry and the default heights.
  * @whererun [SHARED]
  */

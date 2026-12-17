@@ -1,7 +1,7 @@
 /**
  * @file routes.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description The routes every bench visits: the app's pages from NAV, so a new page is benched as soon as it is in the menu.
  * @whererun [SERVER]
  */

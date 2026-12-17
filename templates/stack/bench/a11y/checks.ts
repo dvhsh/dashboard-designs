@@ -1,7 +1,7 @@
 /**
  * @file checks.ts
- * @author David Heffler (@dvhsh)
- * @created 2026-12-17
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
  * @description The ids of every bench:a11y check. Findings are prefixed with one, and docs/a11y/acr.md names them as proof (`bench:<id>`).
  * @whererun [SERVER]
  */
