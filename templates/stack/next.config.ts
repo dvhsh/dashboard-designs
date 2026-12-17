@@ -2,7 +2,7 @@
  * @file next.config.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Next.js config: standalone output for the Docker image, Cache Components, and the security headers on every path.
+ * @description Next.js config: standalone output for the Docker image, Cache Components, AVIF/WebP images, and the security headers on every path.
  * @whererun [SERVER]
  */
 
@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: { BUILD_VERSION: buildVersion },
   cacheComponents: true,
+  // AVIF first, WebP next; next/image serves each at the width `sizes` asks for.
+  images: { formats: ["image/avif", "image/webp"] },
   partialPrefetching: true,
   turbopack: {
     rules: {
