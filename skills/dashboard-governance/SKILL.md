@@ -1,6 +1,6 @@
 ---
 name: dashboard-governance
-description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming and dashboard-polish. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
+description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-polish and dashboard-pages. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
 ---
 
 # Dashboard governance
@@ -74,7 +74,6 @@ const rows = await listTeamReports(await scopeOf(actor, env.BETTER_AUTH_SECRET, 
 - Write links as literals or template literals of real routes: `href={`/records/${id}`}`.
 - A string from data (search results, recents) is cast once where it enters navigation, with a comment saying why it is a route: `router.push(href as Route)`.
 - Tests use real routes (`/overview`), not invented ones.
-- The sign-in redirect is cast: the app adds its own `/sign-in` page.
 
 ## 4. Cache Components on Cloudflare
 

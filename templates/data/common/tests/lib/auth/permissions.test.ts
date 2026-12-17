@@ -8,7 +8,13 @@
 
 import { describe, expect, test } from "vitest";
 import type { Actor } from "@/lib/auth/actor";
-import { can, grantable, type Permission, toStatements } from "@/lib/auth/permissions";
+import {
+  can,
+  grantable,
+  heldPermissions,
+  type Permission,
+  toStatements,
+} from "@/lib/auth/permissions";
 
 const user = (role: string): Actor => ({ kind: "user", id: "u1", role });
 const key = (permissions: Record<string, string[]>, role = "admin"): Actor => ({
@@ -83,5 +89,20 @@ describe("metrics:read", () => {
     expect(can(user("user"), "metrics:read")).toBe(false);
     expect(can(key({ metrics: ["read"] }), "metrics:read")).toBe(true);
     expect(can(key({ metrics: ["read"] }, "user"), "metrics:read")).toBe(false);
+  });
+});
+
+describe("heldPermissions", () => {
+  test("a user holds key and AI permissions but not invites or the audit log", () => {
+    const held = heldPermissions(user("user"));
+    expect(held).toContain("apiKey:create");
+    expect(held).not.toContain("invite:create");
+    expect(held).not.toContain("audit:read");
+  });
+
+  test("an admin holds invites", () => {
+    expect(heldPermissions(user("admin"))).toEqual(
+      expect.arrayContaining(["invite:create", "invite:read", "invite:revoke"]),
+    );
   });
 });

@@ -1,0 +1,32 @@
+/**
+ * @file request-deps.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Real collaborators for the default pages' form handlers.
+ * @whererun [SERVER]
+ */
+
+import { headers } from "next/headers";
+import { getAuth } from "@/lib/auth/auth";
+import type { FormDeps } from "@/lib/auth/forms";
+import { getDb } from "@/lib/db";
+import { createRateLimiter } from "@/lib/http/rate-limit";
+import { getKv } from "@/lib/kv-store";
+
+/** Auth, database, this request's headers and the shared rate limiter. */
+export const formDeps = async (): Promise<FormDeps> => {
+  const requestHeaders = await headers();
+  return {
+    auth: await getAuth(),
+    db: await getDb(),
+    headers: requestHeaders,
+    limiter: createRateLimiter({ kv: getKv() }),
+  };
+};
+
+/** True when the request carries a live session. */
+export const signedIn = async (): Promise<boolean> => {
+  // Headers first: reading them marks the page dynamic before anything touches the database.
+  const requestHeaders = await headers();
+  return Boolean(await (await getAuth()).api.getSession({ headers: requestHeaders }));
+};

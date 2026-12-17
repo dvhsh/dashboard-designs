@@ -18,6 +18,7 @@ export const statement = {
   ...defaultStatements,
   apiKey: ["create", "read", "revoke"],
   audit: ["read"],
+  invite: ["create", "read", "revoke"],
   metrics: ["read"],
   /** Workers AI routes (Cloudflare target). */
   ai: ["use"],
@@ -44,6 +45,7 @@ export const ROLES = {
     ...adminAc.statements,
     apiKey: ["create", "read", "revoke"],
     audit: ["read"],
+    invite: ["create", "read", "revoke"],
     metrics: ["read"],
     ai: ["use"],
   }),
@@ -92,3 +94,15 @@ export const toStatements = (permissions: Permission[]): Record<string, string[]
   }
   return out;
 };
+
+/** Every permission the statement defines, `resource:action`. */
+export const ALL_PERMISSIONS: Permission[] = Object.entries(statement).flatMap(
+  ([resource, actions]) => actions.map((action) => `${resource}:${action}` as Permission),
+);
+
+/**
+ * The permissions this actor holds: what the security page offers for a new key.
+ * @param actor The signed-in user.
+ */
+export const heldPermissions = (actor: Actor): Permission[] =>
+  ALL_PERMISSIONS.filter((permission) => can(actor, permission));

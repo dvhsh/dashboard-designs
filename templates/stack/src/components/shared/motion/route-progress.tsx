@@ -10,7 +10,7 @@
 
 import { animate, motion, useMotionValue } from "motion/react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   DURATION,
   ROUTE_PROGRESS_CAP,
@@ -34,7 +34,7 @@ export const isNavigation = (event: MouseEvent, anchor: HTMLAnchorElement, here:
 };
 
 /** The route progress bar. */
-export const RouteProgress = () => {
+const RouteProgressInner = () => {
   const width = useMotionValue(0);
   const opacity = useMotionValue(0);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,3 +89,13 @@ export const RouteProgress = () => {
     />
   );
 };
+
+/**
+ * RouteProgress in its own Suspense boundary: it reads the pathname, which a page with a `[param]`
+ * segment only knows at request time, and must not block that page's prerender.
+ */
+export const RouteProgress = () => (
+  <Suspense fallback={null}>
+    <RouteProgressInner />
+  </Suspense>
+);

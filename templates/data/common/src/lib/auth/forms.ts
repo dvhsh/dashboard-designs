@@ -1,0 +1,244 @@
+/**
+ * @file forms.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description What the default pages' forms do: sign in, register, change password, rename,
+ * list and revoke sessions, list keys. Server actions in src/app call these with real deps.
+ * @whererun [SERVER]
+ */
+
+import { z } from "zod";
+import { PASSWORD_MIN } from "@/constants/auth";
+import type { Auth } from "@/lib/auth/auth";
+import { registerAccount } from "@/lib/auth/invites";
+import type { Db } from "@/lib/db/types";
+import { AppError } from "@/lib/errors";
+import { fieldErrors } from "@/lib/http/body";
+import { clientIp } from "@/lib/http/client-ip";
+import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
+
+/** What a form shows after a submit. `values` refills the fields that are safe to echo. */
+export type FormState = {
+  ok?: boolean;
+  error?: string;
+  fields?: Record<string, string>;
+  values?: Record<string, string>;
+};
+
+/** Real or test collaborators for one request. */
+export type FormDeps = {
+  auth: Auth;
+  db: Db;
+  headers: Headers;
+  limiter?: RateLimiter;
+};
+
+/** Sign-in and register attempts per IP per minute. */
+export const AUTH_FORM_LIMIT: RateLimitRule = { scope: "auth-form", limit: 10, windowSeconds: 60 };
+
+const WRONG = "Wrong email or password.";
+const SLOW_DOWN = "Too many tries. Wait a minute and try again.";
+
+const email = z.string().trim().toLowerCase().email("Enter an email address.").max(254);
+const password = z
+  .string()
+  .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`)
+  .max(128, "Use at most 128 characters.");
+const name = z.string().trim().min(1, "Enter your name.").max(100, "Use at most 100 characters.");
+
+const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
+const registerSchema = z.object({ name, email, password, token: z.string().optional() });
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your password."),
+  newPassword: password,
+});
+const nameSchema = z.object({ name });
+
+const read = (form: FormData): Record<string, string> =>
+  Object.fromEntries(
+    [...form.entries()].filter((e): e is [string, string] => typeof e[1] === "string"),
+  );
+
+const limited = async ({ limiter, headers }: FormDeps): Promise<boolean> =>
+  limiter ? !(await limiter.hit(AUTH_FORM_LIMIT, clientIp(headers))).allowed : false;
+
+const status = (error: unknown): number | undefined =>
+  (error as { statusCode?: number }).statusCode;
+
+/**
+ * Sign in with email and password. The same message for an unknown email and a wrong password.
+ * @param form The submitted form.
+ * @param deps Auth, headers and the limiter.
+ */
+export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const raw = read(form);
+  const values = { email: raw.email ?? "" };
+  if (await limited(deps)) return { error: SLOW_DOWN, values };
+  const parsed = signInSchema.safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  try {
+    await deps.auth.api.signInEmail({ body: parsed.data, headers: deps.headers });
+    return { ok: true };
+  } catch (error) {
+    const code = status(error);
+    if (code === 401 || code === 400) return { error: WRONG, values };
+    if (code === 403) return { error: "This account is blocked.", values };
+    throw error;
+  }
+};
+
+/**
+ * Make an account (first user, invite or open sign-up), then sign in.
+ * @param form The submitted form, with `token` when it came from an invite link.
+ * @param deps Auth, database, headers and the limiter.
+ */
+export const registerForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const raw = read(form);
+  const values = { name: raw.name ?? "", email: raw.email ?? "" };
+  if (await limited(deps)) return { error: SLOW_DOWN, values };
+  const parsed = registerSchema.safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  try {
+    await registerAccount({ ...parsed.data, token: parsed.data.token || undefined }, deps);
+  } catch (error) {
+    if (error instanceof AppError && (error.code === "FORBIDDEN" || error.code === "CONFLICT"))
+      return { error: error.message, values };
+    throw error;
+  }
+  const { email: address, password: secret } = parsed.data;
+  await deps.auth.api.signInEmail({
+    body: { email: address, password: secret },
+    headers: deps.headers,
+  });
+  return { ok: true };
+};
+
+/**
+ * Change the signed-in user's password and sign out every other session.
+ * @param form `currentPassword` and `newPassword`.
+ * @param deps Auth and the request headers (the session cookie).
+ */
+export const changePasswordForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const parsed = passwordSchema.safeParse(read(form));
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  try {
+    await deps.auth.api.changePassword({
+      body: { ...parsed.data, revokeOtherSessions: true },
+      headers: deps.headers,
+    });
+    return { ok: true };
+  } catch (error) {
+    if (status(error) === 400) return { fields: { currentPassword: "That is not your password." } };
+    throw error;
+  }
+};
+
+/**
+ * Rename the signed-in user.
+ * @param form `name`.
+ * @param deps Auth and the request headers.
+ */
+export const renameForm = async (form: FormData, deps: FormDeps): Promise<FormState> => {
+  const parsed = nameSchema.safeParse(read(form));
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  await deps.auth.api.updateUser({ body: parsed.data, headers: deps.headers });
+  return { ok: true, values: parsed.data };
+};
+
+/** A session as the security page shows it. Never carries the session token. */
+export type SessionRow = {
+  id: string;
+  current: boolean;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+};
+
+type RawSession = {
+  id: string;
+  token: string;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  createdAt: Date | string;
+};
+
+const sessionsOf = async ({ auth, headers }: Pick<FormDeps, "auth" | "headers">) => {
+  const current = await auth.api.getSession({ headers });
+  if (!current) throw new AppError("UNAUTHORIZED");
+  const all = (await auth.api.listSessions({ headers })) as RawSession[];
+  return { current: current.session.id, all };
+};
+
+/**
+ * The signed-in user's sessions, current first, without tokens.
+ * @param deps Auth and the request headers.
+ */
+export const listSessions = async (
+  deps: Pick<FormDeps, "auth" | "headers">,
+): Promise<SessionRow[]> => {
+  const { current, all } = await sessionsOf(deps);
+  return all
+    .map((s) => ({
+      id: s.id,
+      current: s.id === current,
+      userAgent: s.userAgent ?? null,
+      ip: s.ipAddress ?? null,
+      createdAt: new Date(s.createdAt).toISOString(),
+    }))
+    .sort(
+      (a, b) => Number(b.current) - Number(a.current) || b.createdAt.localeCompare(a.createdAt),
+    );
+};
+
+/**
+ * Sign out one of the user's other sessions, by id. The token never reaches the browser.
+ * @param id The session id from listSessions.
+ * @param deps Auth and the request headers.
+ * @throws AppError NOT_FOUND for an id that is not the user's, or is the current session.
+ */
+export const revokeSession = async (
+  id: string,
+  deps: Pick<FormDeps, "auth" | "headers">,
+): Promise<void> => {
+  const { current, all } = await sessionsOf(deps);
+  const target = all.find((s) => s.id === id);
+  if (!target || target.id === current) throw new AppError("NOT_FOUND");
+  await deps.auth.api.revokeSession({ body: { token: target.token }, headers: deps.headers });
+};
+
+/** An API key as the security page shows it: the first characters only. */
+export type KeyRow = {
+  id: string;
+  name: string | null;
+  start: string | null;
+  enabled: boolean;
+  createdAt: string;
+};
+
+type RawKey = {
+  id: string;
+  name?: string | null;
+  start?: string | null;
+  enabled?: boolean;
+  createdAt: Date | string;
+};
+
+/**
+ * The signed-in user's API keys, newest first.
+ * @param deps Auth and the request headers.
+ */
+export const listKeys = async (deps: Pick<FormDeps, "auth" | "headers">): Promise<KeyRow[]> => {
+  const result = (await deps.auth.api.listApiKeys({ headers: deps.headers })) as
+    | RawKey[]
+    | { apiKeys: RawKey[] };
+  const keys = Array.isArray(result) ? result : result.apiKeys;
+  return keys
+    .map((k) => ({
+      id: k.id,
+      name: k.name ?? null,
+      start: k.start ?? null,
+      enabled: k.enabled !== false,
+      createdAt: new Date(k.createdAt).toISOString(),
+    }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+};
