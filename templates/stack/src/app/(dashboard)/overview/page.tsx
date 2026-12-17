@@ -12,6 +12,7 @@ import { Card } from "@/components/shared/card";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { CommandButton } from "@/components/shared/command-button";
 import { OverviewStats } from "@/components/shared/overview-stats";
+import { OverviewTraffic } from "@/components/shared/overview-traffic";
 import { Prefetched } from "@/components/shared/prefetched";
 import { SearchBox } from "@/components/shared/search-box";
 import { queryKeys } from "@/lib/query/keys";
@@ -44,6 +45,9 @@ const OverviewPage = () => (
       }
     >
       <OverviewStats />
+    </Suspense>
+    <Suspense fallback={<CardSkeleton />}>
+      <OverviewTraffic />
     </Suspense>
     <Suspense fallback={<CardSkeleton />}>
       <Prefetched queries={[{ queryKey: queryKeys.activity(), queryFn: listActivity }]}>

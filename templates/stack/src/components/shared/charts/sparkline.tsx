@@ -27,7 +27,7 @@ export const Sparkline = ({
   data: number[];
   height?: number;
 }) => (
-  <div aria-hidden="true" style={{ height }}>
+  <div aria-hidden="true" className="w-full" style={{ height }}>
     {data.length > 1 && <Drawing data={data} height={height} />}
   </div>
 );
