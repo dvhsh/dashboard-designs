@@ -16,3 +16,10 @@ next-env.d.ts
 coverage/
 *.tsbuildinfo
 .vercel
+
+# Cloudflare (wrangler, OpenNext)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.open-next/

@@ -12,6 +12,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
+import { databaseUrl } from "@/lib/db/url";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http/respond";
@@ -86,7 +87,7 @@ const store = globalThis as typeof globalThis & { __auth?: Promise<Auth> };
 export const getAuth = (): Promise<Auth> => {
   store.__auth ??= (async () => {
     const auth = createAuth({
-      database: authDatabase(env.DATABASE_URL),
+      database: authDatabase(databaseUrl()),
       secret: env.BETTER_AUTH_SECRET,
       baseURL: env.APP_URL,
       kv: getKv(),

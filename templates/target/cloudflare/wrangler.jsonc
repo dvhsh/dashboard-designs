@@ -1,0 +1,19 @@
+// Cloudflare Worker config for {{name}}. Secrets never go here: use `wrangler secret put`.
+// Ids below are filled in by `wrangler kv namespace create`, `wrangler d1 create` and
+// `wrangler hyperdrive create` (see the stack skill). Run `bun run cf-typegen` after any change.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "{{name}}",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "kv_namespaces": [{ "binding": "KV", "id": "<kv-namespace-id>" }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "{{name}}-files" }],
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "{{name}}_metrics" }],
+  "ai": { "binding": "AI" },
+  "vars": { "APP_URL": "https://{{name}}.example.com", "LOG_LEVEL": "info" }
+  // D1: "d1_databases": [{ "binding": "DB", "database_name": "{{name}}", "database_id": "<id>", "migrations_dir": "migrations" }]
+  // Postgres: "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>", "localConnectionString": "postgres://..." }]
+}

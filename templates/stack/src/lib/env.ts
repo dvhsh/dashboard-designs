@@ -7,14 +7,18 @@
  */
 
 import { z } from "zod";
+import { TARGET } from "@/constants/target";
 
 const NEXT_BUILD = "phase-production-build";
 
 const fields = {
   NODE_ENV: z.enum(["development", "test", "production"]),
   APP_URL: z.url(),
-  /** mongodb://host/dbname or postgres://user:pass@host/dbname. Tests use an in-memory database. */
-  DATABASE_URL: z.url(),
+  /**
+   * mongodb://host/dbname or postgres://user:pass@host/dbname. Required on Coolify; on Cloudflare
+   * the database comes from a binding (D1 or Hyperdrive). Tests use an in-memory database.
+   */
+  DATABASE_URL: z.url().optional(),
   /** Signs session cookies and tokens. 32+ random characters: `openssl rand -base64 32`. */
   BETTER_AUTH_SECRET: z.string().min(32),
   /** Cache, rate limits and other short-lived keys. Required in production; memory store otherwise. */
@@ -29,8 +33,13 @@ const fields = {
 
 const schema = z.object(fields);
 
+type Target = "coolify" | "cloudflare";
+
+/** Keys a target always needs, build included. */
+const REQUIRED: Record<Target, (keyof Env)[]> = { coolify: ["DATABASE_URL"], cloudflare: [] };
+
 /** Keys a production server must have. `next build` does not need them. */
-const PRODUCTION_ONLY = ["REDIS_URL"] as const;
+const PRODUCTION_ONLY: Record<Target, (keyof Env)[]> = { coolify: ["REDIS_URL"], cloudflare: [] };
 
 /** Validated environment. Add a key here and to .env.example together. */
 export type Env = z.infer<typeof schema>;
@@ -60,10 +69,14 @@ const present = (source: Record<string, string | undefined>): Record<string, str
  * `SKIP_ENV_VALIDATION=true` is honoured only during `next build` and outside production,
  * so a production server can never boot on placeholders.
  * @param source Usually process.env.
+ * @param target Deploy target; decides which optional keys are required.
  * @returns The typed env.
  * @throws Error listing every missing or invalid key, so one deploy shows all problems.
  */
-export const parseEnv = (source: Record<string, string | undefined>): Env => {
+export const parseEnv = (
+  source: Record<string, string | undefined>,
+  target: Target = TARGET,
+): Env => {
   const values = present(source);
   if (source.SKIP_ENV_VALIDATION === "true") {
     if (source.NEXT_PHASE !== NEXT_BUILD && source.NODE_ENV === "production")
@@ -76,8 +89,9 @@ export const parseEnv = (source: Record<string, string | undefined>): Env => {
   const problems = (result.error?.issues ?? []).map(
     (issue) => `${issue.path.join(".")}: ${issue.message}`,
   );
+  for (const key of REQUIRED[target]) if (!values[key]) problems.push(`${key}: required`);
   if (values.NODE_ENV === "production" && source.NEXT_PHASE !== NEXT_BUILD)
-    for (const key of PRODUCTION_ONLY)
+    for (const key of PRODUCTION_ONLY[target])
       if (!values[key]) problems.push(`${key}: required in production`);
   if (result.success && problems.length === 0) return result.data;
   throw new Error(`Invalid environment:\n${problems.join("\n")}`);

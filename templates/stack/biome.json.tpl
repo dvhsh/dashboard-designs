@@ -13,6 +13,7 @@
       "!**/out",
       "!**/coverage",
       "!**/next-env.d.ts",
+      "!cloudflare-env.d.ts",
       "!public",
       "!bench/results",
       "!tests/fixtures"

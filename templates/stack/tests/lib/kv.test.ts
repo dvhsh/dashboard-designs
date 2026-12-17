@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { memoryKv } from "@/lib/kv";
 
 describe("memoryKv", () => {
