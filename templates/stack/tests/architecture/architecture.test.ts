@@ -38,6 +38,7 @@ import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import type { Violation } from "./rules/files";
 import { checkTestMirror } from "./rules/mirror";
+import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import {
   checkBoundaryInventory,
   checkLoadingFiles,
@@ -87,6 +88,9 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["spacing scale", () => checkSpacingScale(root)],
   ["shadows and radii", () => checkShadows(root)],
   ["skeletons", () => checkSkeletons(root)],
+  ["motion values", () => checkMotionValues(root)],
+  ["motion imports", () => checkMotionImports(root)],
+  ["reduced motion", () => checkReducedMotion(root)],
 ];
 
 describe("architecture", () => {

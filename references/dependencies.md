@@ -38,6 +38,7 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `@electric-sql/pglite`      | dev     | In-memory Postgres for tests               |
 | `@google/design.md`         | dev     | Lints DESIGN.md                            |
 | `web-vitals` | runtime | Field Core Web Vitals from real users |
+| `motion` | runtime | Springs, layout, drag and gestures for shared motion components |
 | `@vitest/coverage-v8` | dev | Coverage floor (90% on lib and utils) |
 | `playwright` | dev | Bench: real-browser LCP and CLS |
 | `bippy` | dev | Bench: re-render counts |
