@@ -9,7 +9,11 @@
 import { describe, expect, test } from "vitest";
 import { parseEnv } from "@/lib/env";
 
-const base = { NODE_ENV: "test", APP_URL: "http://localhost:3000" };
+const base = {
+  NODE_ENV: "test",
+  APP_URL: "http://localhost:3000",
+  DATABASE_URL: "postgres://u@localhost/app",
+};
 const prod = { ...base, NODE_ENV: "production" };
 
 describe("parseEnv", () => {

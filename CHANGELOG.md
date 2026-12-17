@@ -14,6 +14,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - Stack skill: route props declared locally (TypeScript 7), `next typegen` before typecheck.
 - Templates take the owner name and GitHub handle (`--owner`, `--github`).
 - Server edge templates (harvest 2a): env with production-only keys and a build-only skip, `AppError` envelope, Redis-backed `Kv` with a memory store for dev and tests, capped JSON bodies, cross-site guard, fail-open rate limiter with `RateLimit-*` headers, bearer guard for cron routes, `safeNext`.
+- Data layer templates (harvest 2b-1): `Db`/`Repo` interface with MongoDB and Postgres (jsonb) adapters held to one contract, UUIDv7 ids, transaction retry, audit log, `getDb()`, and the `db-driver-isolation` architecture rule. The stack skill asks MongoDB or Postgres.
 - Architecture rules: ESLint/Prettier config files, header-after-directive message, `@created` date format.
 - Dependabot (bun + GitHub Actions, weekly) is part of every governed repo.
 - Guardrails: import boundaries (ui, shared, areas, lib), one component per file, component file names, route files compose only, swallowed errors, no console, `"use server"` exports, cache scope, test mirror, env example, page metadata, loading skeletons, error boundary inventory, UI primitives. Allowlists need reasons and fail when stale.

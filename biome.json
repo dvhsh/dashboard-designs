@@ -34,7 +34,7 @@
   },
   "overrides": [
     {
-      "includes": ["templates/stack/**"],
+      "includes": ["templates/stack/**", "templates/data/**"],
       "formatter": {
         "lineWidth": 100
       }

@@ -72,4 +72,24 @@ describe("checkBoundaries", () => {
       run({ "src/utils/x.ts": `import { db } from "@/lib/db";` })[0]?.rule,
     ).toBe("utils-constants-pure");
   });
+
+  test("only the db adapter imports a database driver", () => {
+    expect(
+      run({
+        "src/lib/db/adapter.ts": `import { Pool } from "pg";\nimport { MongoClient } from "mongodb";`,
+      }),
+    ).toEqual([]);
+    const found = run({
+      "src/lib/projects.ts": `import { MongoClient } from "mongodb";`,
+      "src/app/api/x/route.ts": `import { Pool } from "pg";`,
+      "src/lib/report.ts": `import { sql } from "drizzle-orm/sql";`,
+      "src/lib/ok.ts": `import { x } from "pg-format-free";`,
+    });
+    expect(found.map((v) => [v.rule, v.path])).toEqual([
+      ["db-driver-isolation", "src/app/api/x/route.ts"],
+      ["db-driver-isolation", "src/lib/projects.ts"],
+      ["db-driver-isolation", "src/lib/report.ts"],
+    ]);
+    expect(found[0]?.message).toMatch(/getDb\(\)/);
+  });
 });
