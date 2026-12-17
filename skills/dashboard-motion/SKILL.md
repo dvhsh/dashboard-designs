@@ -38,7 +38,7 @@ Bare `transition-colors` and friends already use 190 ms and the curve. Springs a
 5. **Reduced motion.** `MotionProvider` (root layout) sets `reducedMotion="user"`; one CSS rule in `theme.css` stops CSS motion (`reduced-motion` rule). Under it, things appear and fade; nothing travels. Components that do more (counters, pointer effects) check `usePrefersReducedMotion()`. Button spinners keep spinning.
 6. **One import site.** Only `src/components/shared/motion/` imports `motion` (`import`, `export … from` or `require`); `framer-motion` is banned (`motion-imports`). Feature code composes the shared components.
 7. **Direction means something.** Forward enters from the right, back from the left; new items enter where they will rest; toolbars rise from the edge they live on.
-8. **Big lists stay still.** Above 100 rows, `MotionRows` renders plain rows: no layout, entrance or exit animation.
+8. **Big lists stay still.** Above 100 rows, `MotionRows` renders plain rows: no layout, entrance or exit animation. Lists that can grow that long render through `VirtualList` (`dashboard-performance`).
 
 ```tsx
 // wrong                                                   // right
@@ -53,7 +53,7 @@ All live in `src/components/shared/motion/`.
 
 | Pattern | Use | When / never |
 |---|---|---|
-| Button press | `Press` (any clickable) | every button; never on text links |
+| Button press | `Press` (any clickable) | every button; never on text links. Tabs, toggles and menus add `activateOn="pointerdown"` (`dashboard-performance`) |
 | Tab indicator | `TabIndicator` | view switches; arrow keys move; pass `panelId` and give the panel `role="tabpanel"` and `aria-labelledby={tabId(panelId, value)}` |
 | Number counter | `AnimatedNumber` | KPIs that change; never tables of numbers |
 | Expanding cards | `ExpandingCard` | detail on demand; content around reflows |
@@ -64,7 +64,7 @@ All live in `src/components/shared/motion/`.
 | Slide direction | `SlideDirection` | steps, tabs, paging |
 | Animated sorting, drag and drop | `SortableList` | user-ordered lists; Alt+Arrow moves |
 | Interruptible animations | springs and motion values | everywhere (rule 3) |
-| Animated undo | `useUndoableRemoval` + `MotionRows` | archive, remove; commits on leave |
+| Animated undo | `useUndoableRemoval` + `MotionRows` | archive, remove; commits on leave. Pass `mutateAsync` as `onCommit` so the row stays hidden until the write settles |
 | Theme switching | `ThemeSwitch` + `ThemeScript` | system, light, dark; view transition |
 | Progress indicators | `RouteProgress`, `ProgressBar` | navigation; uploads and jobs |
 | Skeleton transition | `FadeIn` (streamed), `Reveal` (client data) | every skeleton swap; no shift |
