@@ -79,13 +79,18 @@
   --radius-xl: var(--radius-4);
   --radius-2xl: var(--radius-5);
 
-  /* Elevation shadows: ambient, contact, edge highlight. Level 0 has none. */
+  /* Elevation shadows: ambient, contact, edge highlight. Level 0 has none. These tokens use the
+     neutral hue, never pure black. The surface-N utilities below draw the same layers from
+     --shadow-tint, so `tint-shadow-accent` on a coloured surface tints its shadow. */
   --shadow-1:
-    0 4px 12px oklch(0 0 0 / 0.04), 0 1px 2px oklch(0 0 0 / 0.08), inset 0 1px 0 var(--highlight);
+    0 4px 12px oklch(0.25 0.03 265 / 0.04), 0 1px 2px oklch(0.25 0.03 265 / 0.08),
+    inset 0 1px 0 var(--highlight);
   --shadow-2:
-    0 12px 28px oklch(0 0 0 / 0.08), 0 2px 4px oklch(0 0 0 / 0.08), inset 0 1px 0 var(--highlight);
+    0 12px 28px oklch(0.25 0.03 265 / 0.08), 0 2px 4px oklch(0.25 0.03 265 / 0.08),
+    inset 0 1px 0 var(--highlight);
   --shadow-3:
-    0 28px 72px oklch(0 0 0 / 0.16), 0 4px 8px oklch(0 0 0 / 0.1), inset 0 1px 0 var(--highlight);
+    0 28px 72px oklch(0.25 0.03 265 / 0.16), 0 4px 8px oklch(0.25 0.03 265 / 0.1),
+    inset 0 1px 0 var(--highlight);
 
   /* shadcn names, mapped onto the elevation levels. Only src/components/ui/ uses them. */
   --shadow-xs: var(--shadow-1);
@@ -94,13 +99,14 @@
   --shadow-lg: var(--shadow-3);
   --shadow-xl: var(--shadow-3);
 
-  /* Colour roles. Dominant ~60% of area, secondary ~30%, accent ~10%. */
-  --color-dominant: light-dark(oklch(0.985 0.002 260), oklch(0.16 0.005 260));
-  --color-dominant-fg: light-dark(oklch(0.21 0.01 260), oklch(0.96 0.003 260));
-  --color-secondary: light-dark(oklch(0.95 0.005 260), oklch(0.26 0.006 260));
-  --color-secondary-fg: light-dark(oklch(0.3 0.01 260), oklch(0.85 0.005 260));
-  --color-muted-fg: light-dark(oklch(0.5 0.01 260), oklch(0.65 0.01 260));
-  --color-border: light-dark(oklch(0.9 0.005 260), oklch(0.3 0.006 260));
+  /* Colour roles. Dominant ~60% of area, secondary ~30%, accent ~10%. Neutrals share the
+     accent's hue (265) so greys read as one family. */
+  --color-dominant: light-dark(oklch(0.985 0.002 265), oklch(0.16 0.005 265));
+  --color-dominant-fg: light-dark(oklch(0.21 0.01 265), oklch(0.96 0.003 265));
+  --color-secondary: light-dark(oklch(0.95 0.005 265), oklch(0.26 0.006 265));
+  --color-secondary-fg: light-dark(oklch(0.3 0.01 265), oklch(0.85 0.005 265));
+  --color-muted-fg: light-dark(oklch(0.5 0.01 265), oklch(0.65 0.01 265));
+  --color-border: light-dark(oklch(0.9 0.005 265), oklch(0.3 0.006 265));
   --color-accent: light-dark(oklch(0.55 0.2 265), oklch(0.68 0.17 265));
   --color-accent-fg: light-dark(oklch(0.99 0 0), oklch(0.15 0.01 265));
   /* Status colours sit outside the split and appear only for state. */
@@ -123,13 +129,13 @@
   --color-chart-seq-5: light-dark(oklch(0.52 0.17 265), oklch(0.78 0.14 265));
   /* Diverging: below, at and above a midpoint. */
   --color-chart-div-neg: light-dark(oklch(0.55 0.18 27), oklch(0.72 0.16 27));
-  --color-chart-div-mid: light-dark(oklch(0.9 0.005 260), oklch(0.4 0.006 260));
+  --color-chart-div-mid: light-dark(oklch(0.9 0.005 265), oklch(0.4 0.006 265));
   --color-chart-div-pos: light-dark(oklch(0.55 0.16 265), oklch(0.72 0.15 265));
   /* Surfaces by elevation level. */
-  --color-surface-0: light-dark(oklch(0.985 0.002 260), oklch(0.16 0.005 260));
-  --color-surface-1: light-dark(oklch(1 0 0), oklch(0.2 0.006 260));
-  --color-surface-2: light-dark(oklch(1 0 0), oklch(0.24 0.006 260));
-  --color-surface-3: light-dark(oklch(1 0 0), oklch(0.28 0.007 260));
+  --color-surface-0: light-dark(oklch(0.985 0.002 265), oklch(0.16 0.005 265));
+  --color-surface-1: light-dark(oklch(1 0 0), oklch(0.2 0.006 265));
+  --color-surface-2: light-dark(oklch(1 0 0), oklch(0.24 0.006 265));
+  --color-surface-3: light-dark(oklch(1 0 0), oklch(0.28 0.007 265));
   --color-transparent: transparent;
   /* For overlays (bg-black/50) and text on status colours in primitives. */
   --color-black: oklch(0 0 0);
@@ -169,6 +175,8 @@
 }
 
 :root {
+  /* Shadow colour for surface-N; `tint-shadow-<role>` swaps it for a role. */
+  --shadow-tint: oklch(0.25 0.03 265);
   --highlight: light-dark(oklch(1 0 0 / 0.6), oklch(1 0 0 / 0.06));
   /* Defaults for `concentric` outside a surface. */
   --radius-outer: var(--radius-2);
@@ -200,6 +208,28 @@
     background-color: var(--color-dominant);
     color: var(--color-dominant-fg);
   }
+  /* Code and keys: slashed zero, so 0 and O never read alike. */
+  :where(code, kbd, pre, samp, .font-mono) {
+    font-variant-numeric: slashed-zero;
+  }
+  /* Selection and highlights stand out on the accent, not the browser default. */
+  ::selection {
+    background-color: color-mix(in oklch, var(--color-accent) 30%, transparent);
+  }
+  :where(mark) {
+    background-color: color-mix(in oklch, var(--color-accent) 22%, transparent);
+    color: inherit;
+    border-radius: var(--radius-1);
+  }
+  /* Quotes hang outside the text edge in Safari; `hang-quote` covers the other browsers. */
+  :where(blockquote) {
+    hanging-punctuation: first;
+  }
+  /* A button label stays on one line; shorten it rather than wrap. A button that holds content
+     (a row, a card, a label and a value) adds `whitespace-normal`. */
+  :where(button, [role="button"]) {
+    white-space: nowrap;
+  }
   /* Touch: every control is at least 44px (TAP_TARGET_PX) square. Links inside text are exempt.
      min-height needs a box: give a link outside text `inline-flex` or `block`. */
   @media (pointer: coarse) {
@@ -228,15 +258,24 @@
 }
 @utility surface-1 {
   background-color: var(--color-surface-1);
-  box-shadow: var(--shadow-1);
+  box-shadow:
+    0 4px 12px color-mix(in oklch, var(--shadow-tint) 4%, transparent),
+    0 1px 2px color-mix(in oklch, var(--shadow-tint) 8%, transparent),
+    inset 0 1px 0 var(--highlight);
 }
 @utility surface-2 {
   background-color: var(--color-surface-2);
-  box-shadow: var(--shadow-2);
+  box-shadow:
+    0 12px 28px color-mix(in oklch, var(--shadow-tint) 8%, transparent),
+    0 2px 4px color-mix(in oklch, var(--shadow-tint) 8%, transparent),
+    inset 0 1px 0 var(--highlight);
 }
 @utility surface-3 {
   background-color: var(--color-surface-3);
-  box-shadow: var(--shadow-3);
+  box-shadow:
+    0 28px 72px color-mix(in oklch, var(--shadow-tint) 16%, transparent),
+    0 4px 8px color-mix(in oklch, var(--shadow-tint) 10%, transparent),
+    inset 0 1px 0 var(--highlight);
 }
 
 /* A padded, rounded frame. Children with `concentric` get radius = outer - padding. */
@@ -255,7 +294,11 @@
   background-image: linear-gradient(
     90deg,
     var(--color-secondary) 25%,
+    color-mix(in oklch, var(--color-secondary), var(--color-dominant-fg) 2%) 37%,
+    color-mix(in oklch, var(--color-secondary), var(--color-dominant-fg) 5%) 45%,
     color-mix(in oklch, var(--color-secondary), var(--color-dominant-fg) 6%) 50%,
+    color-mix(in oklch, var(--color-secondary), var(--color-dominant-fg) 5%) 55%,
+    color-mix(in oklch, var(--color-secondary), var(--color-dominant-fg) 2%) 63%,
     var(--color-secondary) 75%
   );
   background-size: 200% 100%;
@@ -267,8 +310,25 @@
   background-image: radial-gradient(
     circle calc(var(--spacing-8) * 2) at var(--spot-x, -100%) var(--spot-y, -100%),
     color-mix(in oklch, var(--color-accent) 12%, transparent),
+    color-mix(in oklch, var(--color-accent) 9%, transparent) 19%,
+    color-mix(in oklch, var(--color-accent) 6%, transparent) 34%,
+    color-mix(in oklch, var(--color-accent) 3%, transparent) 54%,
+    color-mix(in oklch, var(--color-accent) 1%, transparent) 75%,
     transparent
   );
+}
+
+/* Tint a surface's shadow with a colour role: `tint-shadow-accent` on a `bg-accent` surface. */
+@utility tint-shadow-* {
+  --shadow-tint: --value(--color-*);
+}
+
+/* Hang an opening quote mark outside the text edge, so the letters, not the mark, line up.
+   Only where the browser lacks hanging-punctuation (Safari has it); 0.42em is Inter's “. */
+@utility hang-quote {
+  @supports not (hanging-punctuation: first) {
+    text-indent: -0.42em;
+  }
 }
 
 /* Token durations: duration-fast, duration-base, duration-slow. */

@@ -18,7 +18,8 @@ const paths = (vs: { path: string }[]) => vs.map((v) => v.path);
 describe("mobile rules", () => {
   test("dynamic units and hover with a focus twin pass", () => {
     const root = project({
-      "src/components/a.tsx": `export const A = () => <div className="h-dvh min-h-dvh max-h-dvh" style={{ height: "100dvh" }} />;
+      "src/components/a.tsx": `export const S = () => <div className="h-svh min-h-svh max-h-svh" style={{ height: "100svh" }} />;
+export const A = () => <div className="h-dvh min-h-dvh max-h-dvh" style={{ height: "100dvh" }} />;
 // h-screen in a comment
 export const B = () => <p className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />;
 export const C = () => <p className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />;`,

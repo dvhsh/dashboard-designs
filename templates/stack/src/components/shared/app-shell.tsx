@@ -15,7 +15,7 @@ import { NavList } from "./nav-list";
  * @param props.children The page.
  */
 export const AppShell = ({ children }: { children: ReactNode }) => (
-  <div className="min-h-dvh lg:flex">
+  <div className="min-h-svh lg:flex">
     <a
       href="#main"
       className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-3"

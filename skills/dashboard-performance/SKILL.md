@@ -1,6 +1,6 @@
 ---
 name: dashboard-performance
-description: Use when building or reviewing how a dashboard-designs page loads, searches, lists, saves or links - data fetching, caching, optimistic updates, search inputs, long tables, images, fonts, links and buttons that should feel instant - or when a page feels slow, flickers to a spinner, jumps on load, or shows stale search results. Stage 3 alongside dashboard-design and dashboard-motion. Triggers on "performance", "slow", "fast", "instant", "cache", "stale", "optimistic", "TanStack", "react query", "useQuery", "debounce", "search", "virtualize", "long list", "image", "next/image", "blur", "avif", "webp", "font", "prefetch", "pointer down".
+description: Use when building or reviewing how a dashboard-designs page loads, searches, lists, saves or links - data fetching, caching, optimistic updates, search inputs, long tables, images, fonts, links and buttons that should feel instant - or when a page feels slow, flickers to a spinner, jumps on load, or shows stale search results. Stage 3 alongside dashboard-design, dashboard-motion and dashboard-polish. Triggers on "performance", "slow", "fast", "instant", "cache", "stale", "optimistic", "TanStack", "react query", "useQuery", "debounce", "search", "virtualize", "long list", "image", "next/image", "blur", "avif", "webp", "font", "prefetch", "pointer down".
 ---
 
 # Dashboard performance rules
@@ -72,7 +72,7 @@ const archive = useMutation({
 
 ## 4. Virtualize long lists
 
-Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualList>`: at or below the limit it renders every row; above it, only the rows in view plus 8 each way. Rows are measured, so they may vary in height; give the scroll box a height through `className`, which replaces the default `max-h-dvh`. Animated lists (`MotionRows`) already stop animating layout past the same limit. No check: a static check cannot know how long a list gets.
+Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualList>`: at or below the limit it renders every row; above it, only the rows in view plus 8 each way. Rows are measured, so they may vary in height; give the scroll box a height through `className`, which replaces the default `max-h-svh`. Animated lists (`MotionRows`) already stop animating layout past the same limit. No check: a static check cannot know how long a list gets.
 
 ## 5. Images: modern formats at the right size, blur placeholders
 
