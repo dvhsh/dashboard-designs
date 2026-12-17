@@ -12,6 +12,7 @@ import { chromium, type Page } from "playwright";
 import { BENCH_SIZES } from "@/constants/mobile";
 import { benchCookies, startApp } from "../lib/app";
 import { benchRoutes } from "../lib/routes";
+import { say } from "../lib/say";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -69,8 +70,8 @@ const main = async () => {
           await context.close();
           if (found.length) failed++;
           const label = `${size.name.padEnd(7)} ${reducedMotion === "reduce" ? "reduced " : "        "} ${route}`;
-          console.log(`${found.length ? "FAIL" : "ok  "} ${label}`);
-          for (const finding of found) console.log(`       ${finding}`);
+          say(`${found.length ? "FAIL" : "ok  "} ${label}`);
+          for (const finding of found) say(`       ${finding}`);
         }
       }
     }
@@ -78,7 +79,7 @@ const main = async () => {
     await browser.close();
     await app.stop();
   }
-  console.log(failed ? `\n${failed} failing checks` : "\nno accessibility findings");
+  say(failed ? `\n${failed} failing checks` : "\nno accessibility findings");
   process.exit(failed ? 1 : 0);
 };
 

@@ -12,6 +12,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { BENCH_SIZES, type BenchSize, TAP_TARGET_PX } from "@/constants/mobile";
 import { benchCookies, startApp } from "../lib/app";
 import { benchRoutes } from "../lib/routes";
+import { say } from "../lib/say";
 
 const GOTO_TIMEOUT_MS = 20_000;
 const SHOTS = join(process.cwd(), "bench", "mobile", "shots");
@@ -125,15 +126,15 @@ const main = async () => {
       for (const size of BENCH_SIZES) {
         const findings = await audit(browser, app.url, size, route);
         if (findings.length) failed++;
-        console.log(`${findings.length ? "FAIL" : "ok  "} ${size.name.padEnd(7)} ${route}`);
-        for (const finding of findings) console.log(`       ${finding}`);
+        say(`${findings.length ? "FAIL" : "ok  "} ${size.name.padEnd(7)} ${route}`);
+        for (const finding of findings) say(`       ${finding}`);
       }
     }
   } finally {
     await browser.close();
     await app.stop();
   }
-  console.log(failed ? `\n${failed} failing route/size pairs` : "\nall routes pass");
+  say(failed ? `\n${failed} failing route/size pairs` : "\nall routes pass");
   process.exit(failed ? 1 : 0);
 };
 

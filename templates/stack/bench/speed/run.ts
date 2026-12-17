@@ -12,6 +12,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { BENCH_SIZES, SPEED_RUNS } from "@/constants/mobile";
 import { benchCookies, startApp } from "../lib/app";
 import { benchRoutes } from "../lib/routes";
+import { say } from "../lib/say";
 import { compareSpeed, loadBaseline, METRICS, type Metric, type SpeedResult } from "../lib/speed";
 import { median } from "../lib/stats";
 
@@ -105,7 +106,7 @@ const main = async () => {
   const compare = process.argv.includes("--compare");
   const baseline = compare ? loadBaseline(BASELINE) : null;
   if (compare && !baseline) {
-    console.log(
+    say(
       `No ${BASELINE}. Capture one on purpose, in its own commit:\n  bun bench/speed/run.ts --capture`,
     );
     process.exit(1);
@@ -122,7 +123,7 @@ const main = async () => {
         route,
         routes.find((r) => r !== route),
       );
-      console.log(route, result[route]);
+      say(route, result[route]);
     }
   } finally {
     await browser.close();
@@ -131,12 +132,12 @@ const main = async () => {
   write(LATEST, result);
   if (process.argv.includes("--capture")) {
     write(BASELINE, result);
-    console.log(`Wrote ${BASELINE}. Commit it alone, saying why.`);
+    say(`Wrote ${BASELINE}. Commit it alone, saying why.`);
   }
   if (!baseline) return;
   const regressions = compareSpeed(result, baseline);
-  for (const line of regressions) console.log(`REGRESSION ${line}`);
-  console.log(regressions.length ? `\n${regressions.length} regressions` : "\nno regressions");
+  for (const line of regressions) say(`REGRESSION ${line}`);
+  say(regressions.length ? `\n${regressions.length} regressions` : "\nno regressions");
   process.exit(regressions.length ? 1 : 0);
 };
 
