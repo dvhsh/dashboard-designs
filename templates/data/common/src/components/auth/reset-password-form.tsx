@@ -30,7 +30,9 @@ export const ResetPasswordForm = ({ token }: { token: string }) => {
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN}
-        error={state.fields?.newPassword ?? t("form.passwordHint", { min: PASSWORD_MIN })}
+        attempt={state}
+        error={state.fields?.newPassword}
+        hint={t("form.passwordHint", { min: PASSWORD_MIN })}
       />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.saving")}>{t("form.setPassword")}</SubmitButton>

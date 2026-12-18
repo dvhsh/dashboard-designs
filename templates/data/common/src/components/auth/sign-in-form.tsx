@@ -31,6 +31,7 @@ export const SignInForm = ({ next }: { next: string }) => {
         autoComplete={SIGN_IN.passkey ? "username webauthn" : "email"}
         required
         defaultValue={state.values?.email}
+        attempt={state}
         error={state.fields?.email}
       />
       <Field
@@ -39,6 +40,7 @@ export const SignInForm = ({ next }: { next: string }) => {
         type="password"
         autoComplete="current-password"
         required
+        attempt={state}
         error={state.fields?.password}
       />
       <Captcha attempt={state} action="sign-in" />

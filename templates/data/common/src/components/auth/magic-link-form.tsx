@@ -35,6 +35,7 @@ export const MagicLinkForm = () => {
         autoComplete={SIGN_IN.passkey && !SIGN_IN.password ? "username webauthn" : "email"}
         required
         defaultValue={state.values?.email}
+        attempt={state}
         error={state.fields?.email}
       />
       <Captcha attempt={state} action="magic-link" />

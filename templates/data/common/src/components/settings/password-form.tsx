@@ -32,6 +32,7 @@ export const PasswordForm = () => {
         type="password"
         autoComplete="current-password"
         required
+        attempt={state}
         error={state.fields?.currentPassword}
       />
       <Field
@@ -41,7 +42,9 @@ export const PasswordForm = () => {
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN}
-        error={state.fields?.newPassword ?? tr("auth.form.passwordHint", { min: PASSWORD_MIN })}
+        attempt={state}
+        error={state.fields?.newPassword}
+        hint={tr("auth.form.passwordHint", { min: PASSWORD_MIN })}
       />
       <FormError message={state.error} />
       <div className="flex items-center gap-3">
