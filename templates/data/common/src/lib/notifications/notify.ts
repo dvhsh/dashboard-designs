@@ -34,12 +34,12 @@ export type NotifyDeps = {
  */
 export const notify = async (
   input: NotifyInput,
-  { db, now = () => new Date(), email }: NotifyDeps,
+  { db, now = () => new Date(), email, keep = NOTIFICATIONS_KEPT }: NotifyDeps,
 ): Promise<Notification> => {
   const repo = db.repo(notifications);
   const created = await repo.insert({ ...input, createdAt: now().toISOString(), readAt: null });
   const mine = await allOf(input.userId, db);
-  await Promise.all(mine.slice(NOTIFICATIONS_KEPT).map((n) => repo.remove(n.id)));
+  await Promise.all(mine.slice(keep).map((n) => repo.remove(n.id)));
   if (email && (await prefsOf(input.userId, db))[input.kind]) {
     // Mail is a copy: the inbox already has it, so a failure is reported, never thrown.
     await email(created).catch((error: unknown) =>
