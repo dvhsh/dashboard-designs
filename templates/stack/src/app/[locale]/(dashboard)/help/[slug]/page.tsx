@@ -11,9 +11,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { headingComponents } from "@/components/mdx/heading";
-import { SharedElement, sharedName } from "@/components/shared/shared-element";
+import { SharedElement } from "@/components/shared/shared-element";
 import { HELP_PAGES, helpPage } from "@/content/help/index";
 import { Link } from "@/i18n/navigation";
+import { sharedName } from "@/lib/ui/shared-name";
 
 type Props = { params: Promise<{ slug: string }> };
 

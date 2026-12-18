@@ -7,10 +7,11 @@
  */
 
 import { getTranslations } from "next-intl/server";
-import { SharedElement, sharedName } from "@/components/shared/shared-element";
+import { SharedElement } from "@/components/shared/shared-element";
 import { helpIndex } from "@/content/help/index";
 import { titled } from "@/i18n/metadata";
 import { Link } from "@/i18n/navigation";
+import { sharedName } from "@/lib/ui/shared-name";
 
 export const generateMetadata = titled("help.title");
 
