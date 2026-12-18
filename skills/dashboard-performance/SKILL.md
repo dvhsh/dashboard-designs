@@ -1,6 +1,6 @@
 ---
 name: dashboard-performance
-description: Use when building or reviewing how a dashboard-designs page loads, searches, lists, saves or links - data fetching, caching, optimistic updates, search inputs, long tables, images, fonts, links and buttons that should feel instant - or when a page feels slow, flickers to a spinner, jumps on load, or shows stale search results. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "performance", "slow", "fast", "instant", "cache", "stale", "optimistic", "TanStack", "react query", "useQuery", "debounce", "search", "virtualize", "long list", "image", "next/image", "blur", "avif", "webp", "font", "prefetch", "pointer down".
+description: Use when building or reviewing how a dashboard-designs page loads, searches, lists, saves or links - data fetching, caching, optimistic updates, search inputs, long tables, images, fonts, links and buttons that should feel instant - or when a page feels slow, flickers to a spinner, jumps on load, or shows stale search results. Stage 3 of the dashboard-designs flow. Triggers on "performance", "slow", "fast", "instant", "cache", "stale", "optimistic", "TanStack", "react query", "useQuery", "debounce", "search", "virtualize", "long list", "image", "next/image", "blur", "avif", "webp", "font", "prefetch", "pointer down".
 ---
 
 # Dashboard performance rules

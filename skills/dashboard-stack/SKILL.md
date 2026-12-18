@@ -147,7 +147,7 @@ Run the steps in this order. Each one names its check.
 
 9. **Env.** `.env.example` is the reference for every key the app reads: grouped by area, each with what it does, required or optional, its default, allowed values, how to generate secrets, and whether `next build` reads it (`APP_URL`, `I18N_LOCALES`, `CAPTCHA_SITE_KEY`). Copy it to `.env.local` if missing (git-ignored). On Coolify, `compose.yaml` forwards every key and passes the build-time ones as build args; on Cloudflare, secrets live in `.dev.vars` locally (copy `.dev.vars.example`) and in `wrangler secret put` for production. Add a key to `src/lib/env.ts`, `.env.example` and `compose.yaml` together; the `env example` architecture rule fails otherwise. `check` builds with `SKIP_ENV_VALIDATION=true`, so it passes before real values exist; a deploy build never sets it.
 
-10. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
+10. **Gate.** `bunx biome check --write .` (Biome skips Markdown), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so it can be fixed in the plugin's templates.
 
 11. **Commit.** `git add -A && git commit -m "chore: scaffold dashboard stack"`. If stage 1 created a GitHub repo, push only after the user confirms.
 

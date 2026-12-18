@@ -1,7 +1,51 @@
 # Contributing
 
-1. Read `AGENTS.md` and the design in `docs/superpowers/specs/`.
-2. Branch from `main`. Use [Conventional Commits](https://www.conventionalcommits.org/) for messages.
-3. Change a template only together with its test or fixture, and add a CHANGELOG line.
-4. Run `bun run check`. It must pass.
-5. Open a pull request describing the problem the change fixes in real dashboards.
+Thanks for helping. Read [AGENTS.md](AGENTS.md) first; the rules there apply to people too.
+
+## Run the plugin gate
+
+From the repo root:
+
+```
+bun install
+bun run check
+```
+
+`check` runs Biome over the repo, then Vitest over `tests/`: the scripts (`scripts/render.ts`, `scripts/audit.ts`) and every architecture rule against the fixtures in `tests/fixtures/`. It must pass before you open a pull request.
+
+## Scaffold a test app
+
+Template code is real code, so test it inside a generated app, not only in this repo.
+
+1. In an empty folder, open Claude Code with the plugin installed and ask for a dashboard. Pick a data tier and target (`postgres` + `coolify` is the quickest). `dashboard-start` runs governance, the stack, data and target layers in order.
+2. To re-render one layer by hand, run the renderer the skills use:
+
+   ```
+   bun scripts/render.ts templates/<layer> <app folder> --name <app> --description "<one line>" --visibility public \
+     --owner "<your name>" --github <handle>
+   ```
+
+   It writes nothing if any file it would create already exists. Template paths map to app paths: `templates/stack/X` becomes `X`, `templates/data/common/X` and `templates/data/<tier>/X` become `X`, `templates/target/<target>/X` becomes `X`.
+3. In the app, run the app gate: `bun run typecheck && bun run lint && bun run test`, then `bun run build`. MongoDB tests download a `mongod` binary once; set `MONGOMS_DOWNLOAD_DIR` to keep it outside the app.
+4. For layout, accessibility and speed, run `bun run bench:mobile`, `bench:a11y`, `bench:speed` and `bench:pseudo`. Builds and benches need only dummy env values: `BETTER_AUTH_SECRET` (32 characters), `APP_URL`, `DATABASE_URL` and, on Coolify, `REDIS_URL`.
+
+When you change a template file in the app, copy the change back into `templates/` by hand. Templates keep `{{owner}}`, `{{github}}` and `{{created}}` placeholders in their file headers; never copy an app's filled-in header back.
+
+## Code rules
+
+- Arrow functions only. Never the `function` keyword.
+- Every new file starts with the header from [`references/file-headers.md`](references/file-headers.md) (`@file`, `@author`, `@created`, `@description`, `@whererun`), and every export has JSDoc.
+- User-facing text lives in `messages/<locale>/`, never as JSX literals.
+- No version pins in skills or templates. Skills resolve "latest" at run time.
+- New dependencies need the maintainer's OK first. See [`references/dependencies.md`](references/dependencies.md).
+- Test behaviour that can break. No tests for markup, styling or trivial helpers. A bug fix comes with a test that fails before the fix.
+- Change a template together with its test or fixture.
+- Prose: plain and concrete, sentence case, no em dashes.
+
+## Pull requests
+
+1. Branch from `main`. Use [Conventional Commits](https://www.conventionalcommits.org/).
+2. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any template or skill change.
+3. Describe the problem the change fixes in a real dashboard, and paste the gate output.
+
+Security issues go through [SECURITY.md](SECURITY.md), not a public issue.
