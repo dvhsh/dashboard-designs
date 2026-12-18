@@ -29,7 +29,7 @@ Registries hold full keys, not text. `NAV` labels, shortcuts, setup steps and pa
 Library code stays free of React and locale. What it says travels as a message key:
 
 - `new AppError("CONFLICT", "account.errors.emailTaken")`. With no message, the key is `errors.<CODE>`. API clients read `code`. `message` carries the key.
-- A key that needs values carries them like a query: `` `account.errors.passwordShort?min=${PASSWORD_MIN}` ``.
+- A key that needs values carries them like a query. Build it with `keyWith("account.errors.passwordShort", { min: PASSWORD_MIN })` (`src/i18n/key-with.ts`), which escapes the values.
 - Whatever shows it translates it: `useText()` in a component, or `await getText()` on the server. A string that is not a key, such as better-auth's own text, shows as it came. `FormError`, `Field`, `useRunAction` and the toasts already do this.
 
 ## Dates, numbers and charts

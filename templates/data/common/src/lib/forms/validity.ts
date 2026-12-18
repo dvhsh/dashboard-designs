@@ -6,6 +6,8 @@
  * @whererun [SHARED]
  */
 
+import { keyWith } from "@/i18n/key-with";
+
 /** The parts of an input the messages need. A length of -1 means not set. */
 export type FieldConstraints = { type: string; minLength: number; maxLength: number };
 
@@ -23,7 +25,7 @@ export const fieldMessage = (
   if (validity.valueMissing) return "errors.fieldRequired";
   if (validity.typeMismatch)
     return input.type === "email" ? "errors.fieldEmail" : "errors.fieldFormat";
-  if (validity.tooShort) return `errors.fieldShort?min=${input.minLength}`;
+  if (validity.tooShort) return keyWith("errors.fieldShort", { min: input.minLength });
   if (validity.tooLong) return `errors.fieldLong?max=${input.maxLength}`;
   return "errors.fieldFormat";
 };

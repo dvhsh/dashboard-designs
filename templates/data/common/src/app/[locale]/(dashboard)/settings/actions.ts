@@ -131,7 +131,7 @@ const createInviteActionRun = action(
     // The invite opens in the inviter's language: the link, and the email.
     const lang = await mailLang(await currentLocale());
     const link = new URL(
-      localePath(lang.locale, `/invite?token=${invite.token}`),
+      localePath(lang.locale, `/invite?token=${encodeURIComponent(invite.token)}`),
       env.APP_URL,
     ).toString();
     let ok = false;

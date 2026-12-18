@@ -12,6 +12,7 @@ import { PASSWORD_MIN } from "@/constants/auth";
 import type { CaptchaAction } from "@/constants/captcha";
 import { FORGOT_MIN_MS } from "@/constants/mail";
 import { currentLocale } from "@/i18n/current-locale";
+import { keyWith } from "@/i18n/key-with";
 import { type Auth, signInMethods } from "@/lib/auth/auth";
 import { hashToken, registerAccount } from "@/lib/auth/invites";
 import { issueEnrolment } from "@/lib/auth/passkeys";
@@ -83,7 +84,7 @@ const RESET_INVALID = "account.errors.resetInvalid";
 const email = z.string().trim().toLowerCase().email("account.errors.enterEmail").max(254);
 const password = z
   .string()
-  .min(PASSWORD_MIN, `account.errors.passwordShort?min=${PASSWORD_MIN}`)
+  .min(PASSWORD_MIN, keyWith("account.errors.passwordShort", { min: PASSWORD_MIN }))
   .max(128, "account.errors.max128");
 const name = z.string().trim().min(1, "account.errors.enterName").max(100, "account.errors.max100");
 
