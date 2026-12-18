@@ -6,10 +6,12 @@
  * @whererun [SERVER]
  */
 
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { TotpGate } from "@/components/auth/totp-gate";
+import { LegalCheck } from "@/components/legal/legal-check";
 import { AppShell } from "@/components/shared/app-shell";
 import { NotificationBell } from "@/components/shared/notification-bell";
+import { RouteSkeleton } from "@/components/shared/route-skeleton";
 import { WorkspaceSwitcher } from "@/components/workspaces/workspace-switcher";
 import { Messages } from "@/i18n/provider";
 
@@ -25,7 +27,11 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => (
       </Messages>
     }
   >
-    <TotpGate>{children}</TotpGate>
+    <TotpGate>
+      <Suspense fallback={<RouteSkeleton />}>
+        <LegalCheck>{children}</LegalCheck>
+      </Suspense>
+    </TotpGate>
   </AppShell>
 );
 
