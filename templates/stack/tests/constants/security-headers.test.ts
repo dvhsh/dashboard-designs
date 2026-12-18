@@ -39,11 +39,13 @@ describe("contentSecurityPolicy", () => {
 });
 
 describe("securityHeaders", () => {
-  test("lists the CSP, HSTS, nosniff and COOP", () => {
+  test("lists the CSP, HSTS, nosniff, COOP and CORP", () => {
     const headers = Object.fromEntries(securityHeaders(false).map((h) => [h.key, h.value]));
     expect(headers["Content-Security-Policy"]).toBe(contentSecurityPolicy(false));
     expect(headers["Strict-Transport-Security"]).toContain("max-age=");
     expect(headers["X-Content-Type-Options"]).toBe("nosniff");
     expect(headers["Cross-Origin-Opener-Policy"]).toBe("same-origin");
+    // Other sites cannot embed the app's responses (avatars, uploads, JSON) cross-origin.
+    expect(headers["Cross-Origin-Resource-Policy"]).toBe("same-origin");
   });
 });

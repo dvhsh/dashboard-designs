@@ -41,6 +41,7 @@ import type { Db } from "@/lib/db/types";
 import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { clientIpHeader } from "@/lib/http/client-ip";
 import { errorResponse } from "@/lib/http/respond";
 import type { Kv } from "@/lib/kv";
 import { getKv } from "@/lib/kv-store";
@@ -469,7 +470,12 @@ export const createAuth = ({
         },
       },
     },
-    advanced: background ? { backgroundTasks: { handler: background } } : undefined,
+    advanced: {
+      // better-auth's own rate limits default to X-Forwarded-For, which a caller can set or pad:
+      // key them on the header the proxy overwrites, as the app's limits do.
+      ipAddress: { ipAddressHeaders: [clientIpHeader()] },
+      ...(background ? { backgroundTasks: { handler: background } } : {}),
+    },
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
     // No cookie cache: a revoked session (password change, sign-out elsewhere) must end at once.
     session: { storeSessionInDatabase: true },
