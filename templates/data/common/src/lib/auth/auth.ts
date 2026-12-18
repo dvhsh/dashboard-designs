@@ -41,6 +41,7 @@ import type { Db } from "@/lib/db/types";
 import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { clientIpHeader } from "@/lib/http/client-ip";
 import { errorResponse } from "@/lib/http/respond";
 import type { Kv } from "@/lib/kv";
 import { getKv } from "@/lib/kv-store";
@@ -456,20 +457,39 @@ export const createAuth = ({
       }),
     },
     // With verification on, no session for an unconfirmed email, whatever the method: passkey
-    // sign-in does not check it itself.
+    // sign-in does not check it itself. A new session opens the person's oldest workspace, so
+    // signing in again does not land on "choose a workspace" when they belong to one.
     databaseHooks: {
       session: {
         create: {
-          before: async (session) => {
-            if (!requireVerification) return;
-            const user = await (await self().$context).internalAdapter.findUserById(session.userId);
-            if (!user?.emailVerified)
-              throw new APIError("FORBIDDEN", { message: "account.errors.confirmEmail" });
+          // The return type is spelled out: inferring it through self() would loop.
+          before: async (session): Promise<{ data: Record<string, unknown> } | undefined> => {
+            const context = await self().$context;
+            if (requireVerification) {
+              const user = await context.internalAdapter.findUserById(session.userId);
+              if (!user?.emailVerified)
+                throw new APIError("FORBIDDEN", { message: "account.errors.confirmEmail" });
+            }
+            if ((session as { activeOrganizationId?: string | null }).activeOrganizationId) return;
+            const [first] = await context.adapter.findMany<{ organizationId: string }>({
+              model: "member",
+              where: [{ field: "userId", value: session.userId }],
+              sortBy: { field: "createdAt", direction: "asc" },
+              limit: 1,
+            });
+            return first
+              ? { data: { ...session, activeOrganizationId: first.organizationId } }
+              : undefined;
           },
         },
       },
     },
-    advanced: background ? { backgroundTasks: { handler: background } } : undefined,
+    advanced: {
+      // better-auth's own rate limits default to X-Forwarded-For, which a caller can set or pad:
+      // key them on the header the proxy overwrites, as the app's limits do.
+      ipAddress: { ipAddressHeaders: [clientIpHeader()] },
+      ...(background ? { backgroundTasks: { handler: background } } : {}),
+    },
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
     // No cookie cache: a revoked session (password change, sign-out elsewhere) must end at once.
     session: { storeSessionInDatabase: true },

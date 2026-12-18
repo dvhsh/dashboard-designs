@@ -128,6 +128,20 @@ describe("RecordsTable", () => {
     expect(push).toHaveBeenCalledTimes(1);
   });
 
+  test("a date filter that matches nothing offers Clear filters, not the first-use message", async () => {
+    stubFetch();
+    const view = mount("createdFrom=2026-12-12&createdTo=2026-12-18");
+    await wait(10);
+    pending[0]?.resolve([]);
+    await wait(10);
+    expect(view.container.textContent).not.toContain("No records yet");
+    const clear = [...view.container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Clear filters",
+    );
+    act(() => clear?.click());
+    expect(push).toHaveBeenLastCalledWith("/records");
+  });
+
   test("back and forward update the box without writing the URL", async () => {
     stubFetch();
     const view = mount("q=alpha");

@@ -67,15 +67,25 @@ export const spawnGroup = (command: string, args: string[], options: SpawnOption
     ...options,
     detached: true,
   });
-  const stop = (): Promise<void> =>
+  /** Ask the group to stop; a process still running after `graceMs` (a server holding
+   * keep-alive sockets ignores SIGTERM) is killed, so a bench always exits. */
+  const stop = (graceMs = 5_000): Promise<void> =>
     new Promise((resolve) => {
-      if (child.exitCode !== null || child.signalCode !== null || !child.pid) return resolve();
-      child.once("exit", () => resolve());
-      try {
-        process.kill(-child.pid, "SIGTERM");
-      } catch {
-        resolve(); // the group already ended
-      }
+      const pid = child.pid;
+      if (child.exitCode !== null || child.signalCode !== null || !pid) return resolve();
+      const signal = (name: NodeJS.Signals) => {
+        try {
+          process.kill(-pid, name);
+        } catch {
+          resolve(); // the group already ended
+        }
+      };
+      const force = setTimeout(() => signal("SIGKILL"), graceMs);
+      child.once("exit", () => {
+        clearTimeout(force);
+        resolve();
+      });
+      signal("SIGTERM");
     });
   return { child, stop };
 };

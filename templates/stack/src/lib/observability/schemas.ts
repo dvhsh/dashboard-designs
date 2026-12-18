@@ -7,13 +7,9 @@
  */
 
 import { z } from "zod";
+import { MAX_ERROR_MESSAGE, MAX_PATHNAME, MAX_VITALS } from "@/lib/observability/limits";
 
-/** Longest crash message accepted. */
-export const MAX_ERROR_MESSAGE = 2000;
-/** Longest pathname accepted. */
-export const MAX_PATHNAME = 1000;
-/** Most vitals in one batch. */
-export const MAX_VITALS = 20;
+export { MAX_ERROR_MESSAGE, MAX_PATHNAME, MAX_VITALS };
 
 /** A browser crash report. */
 export const clientErrorSchema = z.object({

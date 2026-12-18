@@ -1,7 +1,7 @@
 {
   "name": "dashboard-designs",
   "version": "0.1.0",
-  "description": "Complete dashboards on Bun + Next.js + React + Tailwind: start, improve or port an app, then enforced rules for design, motion, performance, data, inputs, uploads, notifications, workspaces, webhooks, jobs, auth, email, i18n, accessibility and legal, with architecture tests and a Playwright bench gate.",
+  "description": "Builds production dashboards on Bun, Next.js, React and Tailwind CSS, and enforces them: 29 skills, house rules shipped as architecture tests in every app, and a Playwright bench that gates phone layout, accessibility and speed.",
   "author": { "name": "David Heffler", "url": "https://github.com/dvhsh" },
   "repository": "https://github.com/dvhsh/dashboard-designs",
   "license": "MIT"

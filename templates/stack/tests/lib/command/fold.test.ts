@@ -2,12 +2,12 @@
  * @file fold.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Palette matching ignores accents and case, on the label and on its keywords.
+ * @description Matching ignores accents, case and ß.
  * @whererun [SERVER]
  */
 
 import { describe, expect, test } from "vitest";
-import { foldContains, foldSearch, paletteFilter } from "@/lib/command/fold";
+import { foldContains, foldContainsWords, foldSearch } from "@/lib/command/fold";
 
 describe("foldSearch", () => {
   test("drops accents and case", () => {
@@ -24,20 +24,6 @@ describe("foldSearch", () => {
   });
 });
 
-describe("paletteFilter", () => {
-  test("an unaccented query finds an accented label", () => {
-    expect(paletteFilter("Réglages", "regl")).toBeGreaterThan(0);
-  });
-
-  test("an unaccented query finds an accented keyword", () => {
-    expect(paletteFilter("Settings", "parametres", ["Paramètres"])).toBeGreaterThan(0);
-  });
-
-  test("no match scores 0", () => {
-    expect(paletteFilter("Settings", "x")).toBe(0);
-  });
-});
-
 describe("foldContains", () => {
   test("matches across accents, case and ß", () => {
     expect(foldContains("Café Ünïon", "cafe un")).toBe(true);
@@ -46,5 +32,18 @@ describe("foldContains", () => {
 
   test("no match is false", () => {
     expect(foldContains("abc", "x")).toBe(false);
+  });
+});
+
+describe("foldContainsWords", () => {
+  test("every word must appear, in any order, accents and case ignored", () => {
+    expect(foldContainsWords("Invoice record 1990", "Invoice 1990")).toBe(true);
+    expect(foldContainsWords("Invoice record 1990", "1990  invoice")).toBe(true);
+    expect(foldContainsWords("Café record 7", "cafe 7")).toBe(true);
+    expect(foldContainsWords("Invoice record 1990", "invoice 2000")).toBe(false);
+  });
+
+  test("an empty query matches everything", () => {
+    expect(foldContainsWords("anything", "   ")).toBe(true);
   });
 });

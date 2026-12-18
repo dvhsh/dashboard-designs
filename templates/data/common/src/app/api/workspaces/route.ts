@@ -10,7 +10,7 @@ import { getAuth } from "@/lib/auth/auth";
 import { defineRoute } from "@/lib/http/define-route";
 import { listWorkspaces } from "@/lib/workspaces/list";
 
-/** `{ workspaces, active }`. */
+/** `{ workspaces, active, me }`. */
 export const GET = defineRoute({ auth: "user", name: "workspaces.list" }, async ({ request }) =>
   listWorkspaces({ auth: await getAuth(), headers: request.headers }),
 );

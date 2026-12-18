@@ -9,6 +9,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { visibleMain } from "@/utils/visible-main";
 
 /**
  * A modal dialog. Its children mount only while open, so `autoFocus` inside sets the first focus.
@@ -55,13 +56,7 @@ export const Dialog = ({
       const back = returnTo.current;
       // The opener may be gone or hidden by now (a phone Menu after the screen widened).
       if (back?.isConnected && back.checkVisibility?.() !== false) back.focus();
-      else {
-        const main = document.querySelector<HTMLElement>("main");
-        if (main) {
-          if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
-          main.focus();
-        }
-      }
+      else visibleMain()?.focus();
     }
   }, [open]);
 

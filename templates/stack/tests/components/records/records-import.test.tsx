@@ -38,10 +38,9 @@ describe("RecordsImport", () => {
     const picker = document.querySelector('input[type="file"]:not([hidden])') as HTMLInputElement;
     const csv = "title,kind,amount\nA,Invoice,1\nB,Nope,2\nC,Deploy,3\n";
     act(() => pick(picker, [new File([csv], "r.csv", { type: "text/csv" })]));
-    await flush();
-    await flush();
+    // The schema loads with a dynamic import, so the preview lands a few ticks later.
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Line 3"));
     const text = document.body.textContent ?? "";
-    expect(text).toContain("Line 3");
     expect(text).toContain("kind");
     const go = [...document.querySelectorAll("button")].find(
       (b) => b.textContent === "Import 2 rows",
@@ -70,9 +69,9 @@ describe("RecordsImport", () => {
     const picker = document.querySelector('input[type="file"]:not([hidden])') as HTMLInputElement;
     const csv = `title,kind,amount\n${"A,Invoice,1\n".repeat(2001)}`;
     act(() => pick(picker, [new File([csv], "r.csv", { type: "text/csv" })]));
-    await flush();
-    await flush();
-    expect(document.body.textContent).toContain("more rows than one import takes");
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain("more rows than one import takes"),
+    );
     expect(run).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@
  * @file list.db.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The switcher's list: the caller's workspaces, and an active one only while it is still theirs.
+ * @description The switcher's list: the caller's workspaces, an active one only while it is still theirs, and who is signed in for the shell.
  * @whererun [SERVER]
  */
 
@@ -27,5 +27,6 @@ test("signed out is null; signed in lists the caller's workspaces and the active
   expect(await listWorkspaces({ auth, headers: ana.headers })).toEqual({
     workspaces: [{ id: org?.id, name: "Acme" }],
     active: org?.id,
+    me: { name: "Test", email: "ana@x.dev", image: null },
   });
 });

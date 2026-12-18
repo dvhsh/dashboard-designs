@@ -1,6 +1,6 @@
 ---
 name: dashboard-commands
-description: Use when adding or reviewing keyboard shortcuts, the command palette, page actions or record search in a dashboard-designs app - anything a user should reach from the keyboard - or when a shortcut fires while typing, two shortcuts collide, or a page has actions the palette cannot find. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "command palette", "cmd k", "⌘K", "ctrl k", "cmdk", "keyboard shortcut", "keybind", "hotkey", "shortcut sheet", "jump to", "quick search", "keydown".
+description: Use when adding or reviewing keyboard shortcuts, the command palette, page actions or record search in a dashboard-designs app - anything a user should reach from the keyboard - or when a shortcut fires while typing, two shortcuts collide, or a page has actions the palette cannot find. Stage 3 of the dashboard-designs flow. Triggers on "command palette", "cmd k", "⌘K", "ctrl k", "cmdk", "keyboard shortcut", "keybind", "hotkey", "shortcut sheet", "jump to", "quick search", "keydown".
 ---
 
 # Dashboard commands
@@ -12,7 +12,8 @@ Every dashboard can be driven from the keyboard. ⌘K (Ctrl K elsewhere) opens a
 | `src/constants/shortcuts.ts` | `SHORTCUTS`: every shortcut (`id`, `keys`, `label`, `group`, `scope`) |
 | `src/constants/nav.ts` | `NAV`: the pages the palette lists (`href`, `label`, `keywords?`) |
 | `src/constants/commands.ts` | `PALETTE_RESULTS_PER_KIND` (5), `RECENTS_LIMIT` (8), `PROVIDER_TIMEOUT_MS` (3000) |
-| `src/lib/command/fold.ts` | `foldSearch`, `paletteFilter`: accent- and case-blind matching |
+| `src/lib/command/fold.ts` | `foldSearch`, `foldContains`: accent- and case-blind matching, no cmdk import |
+| `src/lib/command/palette-filter.ts` | `paletteFilter`: the palette's filter around cmdk's scorer |
 | `src/lib/command/chord.ts` | `matchesChord`, `formatChord` (`⌘K` / `Ctrl K`), `isApple` |
 | `src/lib/command/recents.ts` | recent pages in localStorage, ranked by frecency |
 | `src/lib/command/providers.ts` | `searchProviders`, `runProviders`: record search by type |
@@ -63,7 +64,7 @@ Groups, top to bottom: **Recent** (only before typing), **Pages** (from `NAV`), 
 
 ## 3. Pages
 
-Add every page to `NAV`. An href with no `page.tsx` fails `nav-routes` (route groups are ignored, `[param]` matches one segment). Add `keywords` for words users search that the label lacks (`Billing` → `["invoices", "payments"]`). Visiting a `NAV` page records it as recent. Matching ignores accents and case on both sides (`paletteFilter` in `src/lib/command/fold.ts`, around cmdk's own scorer), so "resume" finds "Résumé". Typos are not forgiven beyond cmdk's gaps (`stg` finds `Settings`).
+Add every page to `NAV`. An href with no `page.tsx` fails `nav-routes` (route groups are ignored, `[param]` matches one segment). Add `keywords` for words users search that the label lacks (`Billing` → `["invoices", "payments"]`). Visiting a `NAV` page records it as recent. Matching ignores accents and case on both sides (`paletteFilter` in `src/lib/command/palette-filter.ts`, around cmdk's own scorer), so "resume" finds "Résumé". Typos are not forgiven beyond cmdk's gaps (`stg` finds `Settings`).
 
 ## 4. Page actions
 

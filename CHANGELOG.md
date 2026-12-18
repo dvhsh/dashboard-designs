@@ -4,8 +4,22 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+First public release.
+
+### Highlights
+
+- 29 skills: `dashboard-start` picks create, improve or port, then stage skills cover governance, the stack, design, motion, performance, data views, inputs, uploads, notifications, workspaces, webhooks, jobs, auth, email, i18n, accessibility, help pages and the legal layer.
+- 78 architecture checks run as Vitest tests inside every generated app, so the house rules fail the build instead of living in a style guide.
+- A Playwright bench (`bench:mobile`, `bench:a11y`, `bench:speed`, `bench:pseudo`) gates phone layout, WCAG 2.2 AA checks, speed against a baseline and untranslated text.
+- Four data and deploy pairs behind one `Repo` interface: Postgres or MongoDB on Coolify (Docker), Postgres through Hyperdrive or D1 on Cloudflare Workers.
+- Auth on better-auth: invite-only sign-up with the first account as admin, passkeys, emailed sign-in links, TOTP two-factor, optional Turnstile, workspaces with a tenant-scope rule.
+- Security and operations: Standard Webhooks signing with SSRF checks, leased cron jobs with retries, a threat model, CSP and security headers, health and readiness routes, metrics on both targets.
+
 ### Added
 
+- Env examples rewritten: `.env.example` lists every key the templates read (adds `TRUSTED_IP_HEADER`, the `LEGAL_*` keys, `SOURCE_COMMIT`, `SKIP_ENV_VALIDATION`, `I18N_PSEUDO`), grouped, each with purpose, required or optional, default, allowed values, secret generation and build-time marks; `.dev.vars.example` lists every Worker secret. Plugin test `tests/env-examples.test.ts` guards drift between the env schema, direct `process.env` reads, the examples, compose files and wrangler vars.
 - UI pattern gaps (phase 13): a phone `TabBar` (`NAV` items with `tab: true`) and a layered drawer (`NavItem.children`, a second layer with Back); `Disclosure` on native `<details>`, with settings' Delete account moved into a danger section; `useChangeFlash` change highlighting on the unread count; `SharedElement` view transitions from the help index to each help page; `HoverMenu` with menu aim (`inSafeTriangle`, `useMenuAim`). Architecture rules `ui-case` (sentence case) and `text-align` (no justified text or centred prose); theme tests for tight headline leading and muted dark-mode colour. Design skill section 7 lists the text and layout rules.
 - `dashboard-design` skill: golden-ratio spacing (4, 8, 12, 16, 28, 44, 72, 116 px), √φ type scale, concentric radius, four elevation levels with three-layer shadows, 60:30:10 colour roles in light and dark, skeleton loaders. Tokens in `src/app/theme.css`; `Surface`, `Card`, `Skeleton`, `CardSkeleton` and a sample `/overview` page.
 - Architecture rules `arbitrary-values`, `raw-colors`, `spacing-scale`, `shadows` and `skeletons`.
@@ -72,11 +86,18 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Changed
 
+- Coolify compose files forward every runtime env key to the app (mail, captcha, legal and proxy keys were dropped before, so production failed without `RESEND_API_KEY` reaching the container), and pass `APP_URL`, `I18N_LOCALES` and `CAPTCHA_SITE_KEY` as build args; the Dockerfile declares them so `next build` bakes the real values.
 - Performance review (`docs/superpowers/reviews/2026-12-17-performance.md`): the workspace switcher loads `GET /api/workspaces` in the browser, so no page render waits on it. `Repo` gains `updateMany` and `findMany` `sortBy`/`atMost`, on all three databases. The bell counts at most `UNREAD_CAP` (100) unread rows and shows 99+. Mark-all-read is one statement. `notify` trims on about one call in 20. The jobs and webhook crons fetch only due rows and stop starting work after 25 s. `requestActor` reads the session once per request. The command palette loads lazily (`LazyCommandPalette`).
 - Generated apps no longer let Biome format markdown (`!**/*.md`), because tables filled from template values cannot be pre-formatted.
 
 ### Security
 
+- better-auth's own rate limits now key on the trusted client IP header (`clientIpHeader`: `TRUSTED_IP_HEADER`, default `X-Real-IP`, or `CF-Connecting-IP` on Workers). Before, they read `X-Forwarded-For`, which a caller without a proxy could set, and which behind Traefik carried two entries whenever a caller sent their own, so every such caller fell into one shared bucket.
+- `Cross-Origin-Resource-Policy: same-origin` on every response. Other sites can no longer embed the app's avatars, uploads or JSON; to serve an asset cross-origin (an image in an email or a link preview), set `cross-origin` on that route.
+- Sign out loads the sign-in page as a full page (`useSignOut`), so the next person on the same tab never sees the last person's cached name, workspaces or records.
+- The Cloudflare target adds `public/_headers`: files from Workers Static Assets skipped `next.config.ts` headers, so `_next/static` went out without nosniff or HSTS (and without the immutable cache).
+- The sample `DELETE /api/records/[id]` and `POST /api/records/reset` refuse cross-site requests.
+- `SECURITY.md` for the plugin repo (private vulnerability reporting).
 - Security review (`docs/superpowers/reviews/2026-12-17-security.md`). Off Workers, webhook hosts are resolved before each send, and private addresses are refused (`resolveHost`, `checkResolved`). `clientIp` reads only `TRUSTED_IP_HEADER` (default `x-real-ip`). Deleting a workspace purges its data (`afterDeleteOrganization`). Uploads that are not inline images are served as `application/octet-stream`, and the quota counts every row. Test webhooks are capped at `TEST_SENDS_PER_MINUTE` (5). Passkey enrolments are purged with the account. The Cloudflare target overrides terser to `^5.51.3` (GHSA-6jpm-p5cq-9q44).
 
 ### Fixed
