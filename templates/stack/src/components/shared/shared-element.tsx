@@ -19,5 +19,8 @@ import { type ReactNode, ViewTransition } from "react";
  * @param props.children One element.
  */
 export const SharedElement = ({ name, children }: { name: string; children: ReactNode }) => (
-  <ViewTransition name={name}>{children}</ViewTransition>
+  // The class lets theme.css keep both snapshots at their own size (no stretched ghost).
+  <ViewTransition name={name} default="shared-element">
+    {children}
+  </ViewTransition>
 );

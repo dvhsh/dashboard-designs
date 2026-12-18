@@ -23,3 +23,17 @@ export const foldSearch = (s: string): string =>
  */
 export const foldContains = (text: string, query: string): boolean =>
   foldSearch(text).includes(foldSearch(query));
+
+/**
+ * True when every word of `query` appears in `text`, in any order, once both are folded: "Invoice
+ * 1990" finds "Invoice record 1990". An empty query matches everything.
+ * @param text The text searched.
+ * @param query What was typed.
+ */
+export const foldContainsWords = (text: string, query: string): boolean => {
+  const haystack = foldSearch(text);
+  return foldSearch(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+};

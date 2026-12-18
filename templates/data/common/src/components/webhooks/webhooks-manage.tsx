@@ -19,6 +19,7 @@ import {
   setEnabledAction,
 } from "@/app/[locale]/(dashboard)/settings/webhooks/actions";
 import { Card } from "@/components/shared/card";
+import { CopyButton } from "@/components/shared/copy-button";
 import { Press } from "@/components/shared/motion/press";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -74,6 +75,7 @@ export const WebhooksManage = ({ endpoints }: { endpoints: Endpoint[] }) => {
         <Card>
           <p className="text-sm font-medium">{t("secretOnce")}</p>
           <code className="text-sm break-all">{secret}</code>
+          <CopyButton value={secret} />
         </Card>
       ) : null}
       {error ? <p className="text-danger text-sm">{text(error)}</p> : null}

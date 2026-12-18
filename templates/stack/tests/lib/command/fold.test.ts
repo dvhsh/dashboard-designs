@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { foldContains, foldSearch } from "@/lib/command/fold";
+import { foldContains, foldContainsWords, foldSearch } from "@/lib/command/fold";
 
 describe("foldSearch", () => {
   test("drops accents and case", () => {
@@ -32,5 +32,18 @@ describe("foldContains", () => {
 
   test("no match is false", () => {
     expect(foldContains("abc", "x")).toBe(false);
+  });
+});
+
+describe("foldContainsWords", () => {
+  test("every word must appear, in any order, accents and case ignored", () => {
+    expect(foldContainsWords("Invoice record 1990", "Invoice 1990")).toBe(true);
+    expect(foldContainsWords("Invoice record 1990", "1990  invoice")).toBe(true);
+    expect(foldContainsWords("Café record 7", "cafe 7")).toBe(true);
+    expect(foldContainsWords("Invoice record 1990", "invoice 2000")).toBe(false);
+  });
+
+  test("an empty query matches everything", () => {
+    expect(foldContainsWords("anything", "   ")).toBe(true);
   });
 });

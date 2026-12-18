@@ -9,15 +9,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { Sheet } from "@/components/shared/motion/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LanguageMenu } from "./language-menu";
 import { NavList } from "./nav-list";
 
-/** Menu button and drawer. */
-export const NavDrawer = () => {
+/**
+ * Menu button and drawer.
+ * @param props.account Who is signed in, shown at the foot of the drawer.
+ */
+export const NavDrawer = ({ account }: { account?: ReactNode }) => {
   const t = useTranslations();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -42,6 +45,7 @@ export const NavDrawer = () => {
           <NavList layered onNavigate={() => setOpen(false)} />
         </nav>
         <footer className="mt-6 flex flex-col gap-3 text-sm">
+          {account}
           <LanguageMenu />
           <Link href="/accessibility" className="text-muted-fg" onClick={() => setOpen(false)}>
             {t("nav.accessibility")}

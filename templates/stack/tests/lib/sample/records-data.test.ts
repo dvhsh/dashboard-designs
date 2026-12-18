@@ -39,6 +39,12 @@ describe("listRecords", () => {
     expect(page.total).toBe(400);
     for (const r of page.rows) expect(r.title.toLowerCase()).toContain("invoice");
   });
+  test("q matches every word in any order, accents ignored", () => {
+    const page = listRecords(q({ q: "Invoice 1990" }), live());
+    expect(page.rows.map((r) => r.title)).toContain("Invoice record 1990");
+    for (const r of page.rows) expect(r.title).toMatch(/invoice.*1990/i);
+    expect(listRecords(q({ q: "1990 ÍNVOICE" }), live()).total).toBe(page.total);
+  });
   test("no matches is an empty first page", () => {
     expect(listRecords(q({ q: "zzz", page: "3" }), live())).toMatchObject({
       rows: [],

@@ -44,7 +44,7 @@ const HelpArticle = async ({ params }: Props) => {
       {/* Help pages are written in English only; the chrome around them is translated. */}
       <article className="help-article" lang="en">
         <SharedElement name={sharedName("help", slug)}>
-          <h1 className="text-2xl font-semibold">{meta.title}</h1>
+          <h1 className="w-fit text-2xl font-semibold">{meta.title}</h1>
         </SharedElement>
         <Body components={headingComponents((heading) => t("anchor", { heading }))} />
       </article>
