@@ -103,6 +103,7 @@
   },
   "sessions": {
     "unknownDevice": "Unknown device",
+    "device": "{browser} on {os}",
     "unknownIp": "Unknown IP",
     "since": "{ip}, since <time></time>",
     "thisDevice": "This device",

@@ -48,3 +48,25 @@ Language switching: the language menu hides the pseudo locale and the app ships 
 - `package.json` runs `next start` while `next.config.ts` sets `output: "standalone"`; Next warns on every start.
 - Pages keep `<main id="main">` in hidden Activity trees, so `#main` appears several times in the DOM. The skip link worked in this walk because the visible main came first, but nothing guarantees that order.
 - The scratch app has 20 Biome errors that come from the templates as generated (jobs, webhooks tests, bench), the same count in the untouched `e2e-pg`.
+
+## Polish follow-up
+
+The problems listed above as not fixed, fixed in the templates and re-walked on a fresh build (`polish-pg` clone, database `polish_v1`, Redis db 11, `MAIL_DISABLED=true`) at 1280x800 and 390x844. After-screenshots are in the session scratch dir `polish-shots/` (`d-*` desktop, `m-*` phone).
+
+1. **Projects** is a NAV item after Records, so the sidebar, phone drawer and command palette list it and mark it current (`d-projects.png`, `d-palette-projects.png`). It left `PARENT_LINKED`; the bench skips it like Settings (it needs a signed-in user).
+2. **Webhook secret** has a Copy button. A new shared `CopyButton` copies and says "Copied" in a toast; `SecretOnce` uses it too (`d-webhook-copy.png`). Test: `webhooks-manage.test.tsx`.
+3. **Devices** show "Chrome on macOS" from a small in-house parser (`src/lib/auth/device.ts`), with the raw agent in the tooltip; `::`, `0.0.0.0` and the expanded IPv6 zero show as "Unknown IP" (`d-security-devices.png`). Test: `device.test.ts`.
+4. **"Sent to"** shows only when a real mailer took the invite. With the log mailer the panel says email is off and nothing was sent. Test: `sent-note.test.ts`.
+5. **Register skeleton** is a `FormSkeleton` with the real fields (name, email, password with its hint, button) at the Input and button heights (`d-register-skeleton.png`).
+6. **Records search** matches every word in any order, accents folded: "Invoice 1990" finds "Invoice record 1990" (`d-records-search.png`). Tests: `fold.test.ts`, `records-data.test.ts`.
+7. **Help title morph**: `SharedElement` sets the view-transition class `shared-element`, and theme.css keeps both snapshots at their own size, pinned to the group's start corner, so they crossfade while the group moves. No stretched ghost (`d-help-mid-60.png`, `d-help-mid-120.png`).
+8. **Phone header**: menu, switcher and bell centres all sit at y=26 (`m-overview.png`).
+9. **Workspace switcher** is a button with the workspace name and a chevron that opens a list (check on the active one, New workspace at the foot). Escape returns focus to the button. New workspace opens a dialog with Cancel and Create (`d-switcher-two.png`, `d-new-workspace-dialog.png`, `m-switcher-open.png`).
+10. **Identity**: the sidebar and drawer footers show the avatar or initial, the name and email (linked to settings), and Sign out (`m-drawer.png`). `/api/workspaces` now also returns `me`, so the switcher and the account menu share one request. Test: `list.db.test.ts`.
+11. **start script**: the stack skill sets the Coolify `start` to copy the static files into `.next/standalone` and run `HOSTNAME=0.0.0.0 node .next/standalone/server.js`, as the Dockerfile does. No standalone warning. `HOSTNAME` is pinned on purpose: with `HOSTNAME=127.0.0.1` and requests for `localhost`, the standalone server treats the proxy's locale rewrite as external, re-runs the proxy on `/en/...`, and every page redirects to itself. The Dockerfile's `0.0.0.0` is safe. The bench still runs `next start`.
+12. **`components/auth/field.tsx`** is not in the templates (it was only in the scratch app); deleted from the clone.
+13. **Skip link** is a client `SkipLink` that focuses the `<main>` that shows (`src/utils/visible-main.ts`); `Dialog` uses the same helper when focus cannot go back to its opener. Tests: `skip-link.test.tsx`, `visible-main.test.ts`.
+
+Left as is: page size buttons have no visible label, primary button widths still differ per card, invite role select shows raw ids, and the change-email notice still says "links we sent" with mail off.
+
+`bench:a11y`: no findings. `bench:mobile`: all routes pass.

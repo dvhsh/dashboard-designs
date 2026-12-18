@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { foldContainsWords } from "@/lib/command/fold";
 import {
   type Cursor,
   type CursorPage,
@@ -84,13 +85,13 @@ const keyOf = (row: SampleRecord, sort: string): Cursor => ({
 
 const matching = (query: ListQuery, signal: AbortSignal): SampleRecord[] => {
   signal.throwIfAborted();
-  const needle = query.q.toLowerCase();
+  const needle = query.q.trim();
   // createdAt is ISO in UTC, so comparing strings compares instants; the end day is inclusive.
   const from = query.createdFrom ? `${query.createdFrom}T00:00:00.000Z` : "";
   const before = query.createdTo ? `${dayAfterIso(query.createdTo)}T00:00:00.000Z` : "";
   const rows = ROWS.filter(
     (r) =>
-      (!needle || r.title.toLowerCase().includes(needle)) &&
+      (!needle || foldContainsWords(r.title, needle)) &&
       (!from || r.createdAt >= from) &&
       (!before || r.createdAt < before),
   );

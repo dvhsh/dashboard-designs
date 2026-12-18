@@ -13,26 +13,31 @@ import { Link } from "@/i18n/navigation";
 import { LanguageMenu } from "./language-menu";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
+import { SkipLink } from "./skip-link";
 import { TabBar } from "./tab-bar";
 
 /**
  * Frame for every dashboard page. Pages render their own `<main id="main">`.
  * @param props.children The page.
  * @param props.status Shown in the phone header and atop the sidebar (the data tier puts its notification bell here).
+ * @param props.account Who is signed in, at the foot of the sidebar and the phone drawer (the data tier's account menu).
  */
-export const AppShell = ({ children, status }: { children: ReactNode; status?: ReactNode }) => {
+export const AppShell = ({
+  children,
+  status,
+  account,
+}: {
+  children: ReactNode;
+  status?: ReactNode;
+  account?: ReactNode;
+}) => {
   const t = useTranslations();
   return (
     <div className="min-h-svh lg:flex">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-3"
-      >
-        {t("shell.skip")}
-      </a>
+      <SkipLink />
       <header className="border-border flex items-center gap-3 border-b px-4 py-1 lg:hidden">
-        <NavDrawer />
-        {status ? <div className="ms-auto">{status}</div> : null}
+        <NavDrawer account={account} />
+        {status ? <div className="ms-auto flex items-center">{status}</div> : null}
       </header>
       <aside className="border-border hidden w-3xs shrink-0 border-r p-4 lg:block">
         {status ? <div className="mb-4">{status}</div> : null}
@@ -40,6 +45,7 @@ export const AppShell = ({ children, status }: { children: ReactNode; status?: R
           <NavList />
         </nav>
         <footer className="mt-6 flex flex-col gap-3 text-sm">
+          {account}
           <LanguageMenu />
           <Link href="/accessibility" className="text-muted-fg">
             {t("nav.accessibility")}

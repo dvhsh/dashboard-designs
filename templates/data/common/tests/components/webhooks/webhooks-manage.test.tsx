@@ -2,7 +2,7 @@
  * @file webhooks-manage.test.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description A new or changed endpoint shows without a manual reload: the page refreshes its server data in place and the one-time secret stays on screen.
+ * @description A new or changed endpoint shows without a manual reload: the page refreshes its server data in place and the one-time secret stays on screen with a Copy button.
  * @whererun [CLIENT]
  */
 
@@ -25,6 +25,12 @@ vi.mock("@/app/[locale]/(dashboard)/settings/webhooks/actions", () => ({
   rotateSecretAction: vi.fn(),
   deleteEndpointAction: vi.fn(),
   redeliverAction: vi.fn(),
+}));
+
+const toast = vi.fn();
+vi.mock("@/lib/feedback/toast-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/feedback/toast-store")>()),
+  toast,
 }));
 
 const { WebhooksManage } = await import("@/components/webhooks/webhooks-manage");
@@ -58,6 +64,20 @@ describe("WebhooksManage", () => {
     expect(createEndpointAction).toHaveBeenCalled();
     expect(view.container.textContent).toContain("whsec_new");
     expect(refresh).toHaveBeenCalled();
+  });
+
+  test("the one-time secret has a Copy button that copies it and says so", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const view = render(<WebhooksManage endpoints={[]} />);
+    mounted.push(view);
+    const form = view.container.querySelector("form") as HTMLFormElement;
+    (form.querySelector("input[name=url]") as HTMLInputElement).value = "https://example.com/hook";
+    await act(async () => form.requestSubmit());
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await act(async () => button(view.container, "Copy")?.click());
+    expect(writeText).toHaveBeenCalledWith("whsec_new");
+    expect(toast).toHaveBeenCalledWith("Copied");
   });
 
   test("turning an endpoint off refreshes in place", async () => {

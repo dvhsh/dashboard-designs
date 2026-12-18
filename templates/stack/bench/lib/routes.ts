@@ -15,6 +15,7 @@ import { HELP_PAGES } from "@/content/help/index";
  */
 export const BENCH_SKIP: Record<string, string> = {
   "/settings": "needs a signed-in user and the database",
+  "/projects": "needs a signed-in user and the database",
 };
 
 /** Routes outside NAV the bench visits too: the motion gallery (MOTION_GALLERY is on) and every help page. */
