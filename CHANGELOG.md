@@ -69,10 +69,19 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - Structural route files: `loading.tsx`, `not-found.tsx`, `global-error.tsx`, `RouteSkeleton`.
 - Rule precision: typed and generic helper components counted, wrapped server actions and local async re-exports allowed, typed and two-line catches caught, comments above a swallow no longer exempt it, default/relative skeleton imports accepted, openGraph titles ignored, tag names in strings ignored.
 
+### Changed
+
+- Performance review (`docs/superpowers/reviews/2026-12-17-performance.md`): the workspace switcher loads `GET /api/workspaces` in the browser, so no page render waits on it. `Repo` gains `updateMany` and `findMany` `sortBy`/`atMost`, on all three databases. The bell counts at most `UNREAD_CAP` (100) unread rows and shows 99+. Mark-all-read is one statement. `notify` trims on about one call in 20. The jobs and webhook crons fetch only due rows and stop starting work after 25 s. `requestActor` reads the session once per request. The command palette loads lazily (`LazyCommandPalette`).
+- Generated apps no longer let Biome format markdown (`!**/*.md`), because tables filled from template values cannot be pre-formatted.
+
+### Security
+
+- Security review (`docs/superpowers/reviews/2026-12-17-security.md`). Off Workers, webhook hosts are resolved before each send, and private addresses are refused (`resolveHost`, `checkResolved`). `clientIp` reads only `TRUSTED_IP_HEADER` (default `x-real-ip`). Deleting a workspace purges its data (`afterDeleteOrganization`). Uploads that are not inline images are served as `application/octet-stream`, and the quota counts every row. Test webhooks are capped at `TEST_SENDS_PER_MINUTE` (5). Passkey enrolments are purged with the account. The Cloudflare target overrides terser to `^5.51.3` (GHSA-6jpm-p5cq-9q44).
+
 ### Fixed
 
+- `bench:a11y` scans an input popover only after its pop-in finishes, and waits for it to close before opening the next one (contrast failures came up at random mid-fade). `bench:pseudo` skips React Aria date segments, whose placeholders come from React Aria's own translations.
 - The offline page takes its text colour from `PWA_APP.textColor`, so it stays readable on a light background.
-
 - Unique indexes on D1 and Postgres keep `1`, `"1"` and `true` apart; an older untyped unique index is dropped and rebuilt.
 - Disk storage (Coolify) keeps content types in `meta/` apart from bodies in `data/`, answers CONFLICT when a key is both a file and a folder, frees a folder name once its files are gone, and never follows symlinks inside `STORAGE_DIR`.
 - On Cloudflare a Kv taken outside a request (cached auth, the rate limiter) reaches Workers KV inside one.

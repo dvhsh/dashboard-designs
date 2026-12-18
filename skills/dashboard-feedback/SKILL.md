@@ -24,7 +24,7 @@ Every action answers the user. A button shows it is working and cannot be presse
 
 ## Mount
 
-In `src/app/layout.tsx`, inside `<QueryProvider>` after `<ShortcutSheet />`:
+In `src/app/[locale]/layout.tsx`, inside `<QueryProvider>` after `<ShortcutSheet />`:
 
 ```tsx
 <AnnouncerRegion />

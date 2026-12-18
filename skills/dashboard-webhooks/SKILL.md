@@ -17,7 +17,7 @@ Add the event name to `WEBHOOK_EVENTS` (`src/lib/webhooks/events.ts`). `createPr
 
 ## Sending
 
-- `POST /api/cron/webhooks` runs a batch of up to 50 due deliveries. Call it every minute with `Authorization: Bearer $CRON_SECRET`:
+- `POST /api/cron/webhooks` runs a batch of up to 50 due deliveries (one indexed query, oldest first), and stops starting new ones after 25 s so runs never pile up. Call it every minute with `Authorization: Bearer $CRON_SECRET`:
   - Coolify: a scheduled task running `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/webhooks`.
   - Cloudflare: a cron trigger (`"triggers": { "crons": ["* * * * *"] }`) whose `scheduled` handler fetches the route.
 - A run claims each delivery with a lease before sending, so overlapping runs send it once. Delivery is still **at least once**: receivers dedupe on `webhook-id`. Each send checks the stored URL against today's rules first.
@@ -36,7 +36,8 @@ Add the event name to `WEBHOOK_EVENTS` (`src/lib/webhooks/events.ts`). `createPr
   - `localhost`, `.local`, `.internal`
   - URLs with credentials
 
-  DNS rebinding is not covered, because Workers cannot resolve a name before `fetch`. Put an egress proxy in front where that matters.
+  On Node, the host is resolved before every send (`resolveHost`), and any private address refuses the delivery (`checkResolved`), so a name like `127.0.0.1.nip.io` cannot reach the host network. Workers cannot resolve first, and the edge cannot reach a private network anyway. A rebind between the check and the connection is still possible: put an egress proxy in front where that matters.
+- Test sends: 5 a minute per endpoint (`TEST_SENDS_PER_MINUTE`), `RATE_LIMITED` past that.
 - **Secrets.** A secret is shown once, at creation or rotation. Lists never carry it, and it is never logged.
 - **Tenancy.** Endpoints and deliveries are workspace collections behind `scopedRepo`. The cron's cross-workspace read is `dueDeliveries`, the one exception, and it lives in `scoped.ts`.
 - **Deleting an endpoint** deletes its deliveries, so nothing more is sent.

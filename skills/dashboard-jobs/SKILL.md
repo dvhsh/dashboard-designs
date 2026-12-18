@@ -40,4 +40,4 @@ Without a cron, run the queue by hand: `curl -X POST -H "Authorization: Bearer $
 
 ## When to outgrow it
 
-Throughput is up to 20 jobs a minute per cron. For more, or for sub-minute latency, move the hot kinds to Cloudflare Queues on Workers, or to a worker process on Node, and keep the same handlers.
+Throughput is up to 20 jobs a minute per cron, and a run stops starting jobs after `RUN_BUDGET_MS` (25 s); the next run takes the rest. For more, or for sub-minute latency, move the hot kinds to Cloudflare Queues on Workers, or to a worker process on Node, and keep the same handlers.

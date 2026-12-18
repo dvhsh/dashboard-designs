@@ -1,7 +1,7 @@
 {
   "name": "dashboard-designs",
   "version": "0.1.0",
-  "description": "One-shot dashboard bases: repo governance, Bun + Next.js + React + Tailwind stack, house rules, architecture tests, and enforced design, motion, performance, command, data-view, feedback, mobile, chart, streaming, governance, polish, default-page, email and sign-in method rules, with a Playwright bench gate.",
+  "description": "Complete dashboards on Bun + Next.js + React + Tailwind: start, improve or port an app, then enforced rules for design, motion, performance, data, inputs, uploads, notifications, workspaces, webhooks, jobs, auth, email, i18n, accessibility and legal, with architecture tests and a Playwright bench gate.",
   "author": { "name": "David Heffler", "url": "https://github.com/dvhsh" },
   "repository": "https://github.com/dvhsh/dashboard-designs",
   "license": "MIT"
