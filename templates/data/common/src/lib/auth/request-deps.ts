@@ -9,8 +9,8 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getAuth } from "@/lib/auth/auth";
-import { captchaVerifier } from "@/lib/captcha/config";
 import type { FormDeps } from "@/lib/auth/forms";
+import { captchaVerifier } from "@/lib/captcha/config";
 import { getDb } from "@/lib/db";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { getKv } from "@/lib/kv-store";

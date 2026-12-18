@@ -29,7 +29,11 @@ describe("captchaConfig", () => {
   });
 
   test("on with both keys", () => {
-    expect(captchaConfig(keys)).toEqual({ provider: "turnstile", siteKey: "site", mode: "invisible" });
+    expect(captchaConfig(keys)).toEqual({
+      provider: "turnstile",
+      siteKey: "site",
+      mode: "invisible",
+    });
   });
 
   test("an unknown provider is refused", () => {
@@ -56,7 +60,8 @@ describe("captchaVerifier", () => {
     const verify = captchaVerifier(keys, fetcher);
     const headers = new Headers({ "x-forwarded-for": "198.51.100.4, 10.0.0.1" });
     expect(await verify?.(tokenForm("tok"), headers)).toBe(true);
-    const body = (fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body as URLSearchParams;
+    const body = (fetcher.mock.calls[0] as unknown as [string, RequestInit])[1]
+      .body as URLSearchParams;
     expect(body.get("remoteip")).toBe("198.51.100.4");
   });
 });

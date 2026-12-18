@@ -632,14 +632,17 @@ describe("captcha", () => {
   const fields = { name: "Bo", email: "a@x.dev", password, confirm: password };
   const guarded = { signInForm, registerForm, forgotPasswordForm, lostPasskeyForm, magicLinkForm };
 
-  test.each(Object.entries(guarded))("%s refuses a failed check before anything else", async (_, run) => {
-    await signUp(auth, "a@x.dev");
-    const before = mailer.sent.length;
-    const state = await run(form(fields), { ...deps, ...refuse });
-    expect(state.error).toBe("account.errors.captcha");
-    expect(state.values?.email).toBe("a@x.dev");
-    expect(mailer.sent).toHaveLength(before);
-  });
+  test.each(Object.entries(guarded))(
+    "%s refuses a failed check before anything else",
+    async (_, run) => {
+      await signUp(auth, "a@x.dev");
+      const before = mailer.sent.length;
+      const state = await run(form(fields), { ...deps, ...refuse });
+      expect(state.error).toBe("account.errors.captcha");
+      expect(state.values?.email).toBe("a@x.dev");
+      expect(mailer.sent).toHaveLength(before);
+    },
+  );
 
   test("a refused register makes no account", async () => {
     await registerForm(form({ ...fields, email: "new@x.dev" }), { ...deps, ...refuse });

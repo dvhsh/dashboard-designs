@@ -16,8 +16,7 @@ type TurnstileApi = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
   reset: (id: string) => void;
 };
-const api = (): TurnstileApi | undefined =>
-  (globalThis as { turnstile?: TurnstileApi }).turnstile;
+const api = (): TurnstileApi | undefined => (globalThis as { turnstile?: TurnstileApi }).turnstile;
 
 /**
  * The language Turnstile draws in. The test language has no Turnstile translation.
