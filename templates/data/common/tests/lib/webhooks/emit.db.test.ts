@@ -6,19 +6,12 @@
  * @whererun [SERVER]
  */
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import type { Auth } from "@/lib/auth/auth";
 import { actorFrom } from "@/lib/auth/session";
-import { webhookDeliveries } from "@/lib/db/collections/webhooks";
 import type { Db } from "@/lib/db/types";
 import { emit } from "@/lib/webhooks/emit";
-import {
-  createEndpoint,
-  deleteEndpoint,
-  listDeliveries,
-  listEndpoints,
-} from "@/lib/webhooks/endpoints";
-import { runDue } from "@/lib/webhooks/run";
+import { createEndpoint } from "@/lib/webhooks/endpoints";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
