@@ -9,6 +9,7 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getAuth } from "@/lib/auth/auth";
+import { captchaVerifier } from "@/lib/captcha/config";
 import type { FormDeps } from "@/lib/auth/forms";
 import { getDb } from "@/lib/db";
 import { createRateLimiter } from "@/lib/http/rate-limit";
@@ -18,6 +19,7 @@ import { getMailer } from "@/lib/mail";
 /** Auth, database, this request's headers and the shared rate limiter. */
 export const formDeps = async (): Promise<FormDeps> => {
   const requestHeaders = await headers();
+  const verify = captchaVerifier();
   return {
     auth: await getAuth(),
     db: await getDb(),
@@ -25,6 +27,7 @@ export const formDeps = async (): Promise<FormDeps> => {
     limiter: createRateLimiter({ kv: getKv() }),
     mailer: getMailer(),
     defer: (task) => after(task),
+    ...(verify ? { verifyCaptcha: (form: FormData) => verify(form, requestHeaders) } : {}),
   };
 };
 

@@ -34,4 +34,8 @@ describe("formDeps", () => {
     expect(deps.headers).toBe(requestHeaders);
     expect(deps.limiter?.hit).toBeTypeOf("function");
   });
+
+  test("no captcha check without captcha keys", async () => {
+    expect((await formDeps()).verifyCaptcha).toBeUndefined();
+  });
 });
