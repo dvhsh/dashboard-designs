@@ -27,3 +27,11 @@ export const foldSearch = (s: string): string =>
  */
 export const paletteFilter = (value: string, search: string, keywords?: string[]): number =>
   defaultFilter(foldSearch(value), foldSearch(search), keywords?.map(foldSearch));
+
+/**
+ * True when `text` contains `query` once both are folded. React Aria's `filter` for comboboxes.
+ * @param text The option's text.
+ * @param query What was typed.
+ */
+export const foldContains = (text: string, query: string): boolean =>
+  foldSearch(text).includes(foldSearch(query));

@@ -32,6 +32,8 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `shiki` | runtime | The highlighter `@shikijs/rehype` runs at build time; no highlighter ships to the browser or Worker |
 | `@types/mdx` | dev | Types for `.mdx` imports |
 | `next-intl` | runtime | Locale routing, the locale cookie, and message formatting on the server and in client components (`dashboard-i18n`) |
+| `react-aria-components` | runtime | Combobox, multi-select, date and range pickers, file drop zone: keyboard, focus and screen-reader handling (`dashboard-inputs`); imported only in `src/components/ui/` |
+| `@internationalized/date` | runtime | Plain `CalendarDate` values for the pickers and `src/lib/dates/` (comes with `react-aria-components`) |
 | `@tanstack/react-query` | runtime | Client cache: cached data first, cancellation, optimistic updates |
 | `@tanstack/react-virtual` | runtime | Virtualized long lists |
 | `cmdk` | runtime | Command palette: combobox semantics, filtering, keyboard navigation (brings `@radix-ui/react-dialog`) |
