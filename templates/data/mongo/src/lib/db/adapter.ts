@@ -107,6 +107,19 @@ const repoFor = <T extends Doc>(
         await col.insertOne({ ...fields, _id: id }, opts);
         return { ...fields, id } as T;
       }),
+    updateIf: (id, expect, patch) =>
+      conflicts(async () => {
+        const fields = cleanFields(patch);
+        const filter = { ...toFilter(expect), _id: assertId(id) } as Filter<Stored>;
+        // An empty $set is an error in MongoDB: with nothing to change, just check the match.
+        if (Object.keys(fields).length === 0) return toDoc<T>(await col.findOne(filter, opts));
+        const updated = await col.findOneAndUpdate(
+          filter,
+          { $set: fields },
+          { ...opts, returnDocument: "after" },
+        );
+        return toDoc<T>(updated);
+      }),
     update: (id, patch) =>
       conflicts(async () => {
         const fields = cleanFields(patch);

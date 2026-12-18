@@ -61,6 +61,11 @@ export type Repo<T extends Doc> = {
   insert: (doc: Omit<T, "id"> & { id?: string }) => Promise<T>;
   /** Shallow merge of top-level fields. Returns the updated document, or null when missing. */
   update: (id: string, patch: Partial<Omit<T, "id">>) => Promise<T | null>;
+  /**
+   * Updates only while the row still matches `expect`, in one step: a claim two workers race for
+   * is won by one. Null when nothing matched.
+   */
+  updateIf: (id: string, expect: Where<T>, patch: Partial<Omit<T, "id">>) => Promise<T | null>;
   /** True when a document was removed. */
   remove: (id: string) => Promise<boolean>;
 };

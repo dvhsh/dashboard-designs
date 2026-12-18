@@ -86,6 +86,18 @@ export const dbContract = (open: () => Promise<Db>): void => {
       expect(await repo.update("missing", { name: "x" })).toBeNull();
     });
 
+    test("updateIf changes a row only while it still matches, in one step", async () => {
+      const repo = (await open()).repo(things);
+      const made = await repo.insert({ name: "c", org: "o", tags: [] });
+      expect(await repo.updateIf(made.id, { org: "other" }, { name: "x" })).toBeNull();
+      expect((await repo.findById(made.id))?.name).toBe("c");
+      const won = await repo.updateIf(made.id, { org: "o", name: "c" }, { org: "taken" });
+      expect(won).toMatchObject({ id: made.id, org: "taken" });
+      // A second claimant working from the same old view loses.
+      expect(await repo.updateIf(made.id, { org: "o" }, { org: "again" })).toBeNull();
+      expect(await repo.updateIf("missing", {}, { name: "x" })).toBeNull();
+    });
+
     test("an update that breaks a unique index is CONFLICT", async () => {
       const repo = (await open()).repo(things);
       await repo.insert({ name: "taken", org: "o", tags: [] });
