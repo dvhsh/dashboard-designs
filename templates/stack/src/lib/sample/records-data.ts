@@ -38,6 +38,20 @@ const seed = (): SampleRecord[] =>
 // in its database; dashboard-feedback's SKILL.md has the queries).
 let ROWS = seed();
 
+/** The most rows the sample keeps, so repeated imports cannot grow a server's memory without end. */
+const MAX_ROWS = 20_000;
+
+/**
+ * Adds sample records with fresh ids.
+ * @param rows Records without ids.
+ * @returns The added records.
+ */
+export const addRecords = (rows: Omit<SampleRecord, "id">[]): SampleRecord[] => {
+  const added = rows.map((row) => ({ ...row, id: `imp-${crypto.randomUUID()}` }));
+  ROWS = [...ROWS, ...added].slice(-MAX_ROWS);
+  return added;
+};
+
 /**
  * Delete one sample record.
  * @returns False when no record has that id.
