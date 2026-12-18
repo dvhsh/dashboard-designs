@@ -10,7 +10,13 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { jobs } from "@/lib/db/collections/jobs";
 import type { Db } from "@/lib/db/types";
 import { enqueue } from "@/lib/jobs/enqueue";
-import { claimJob, JOB_LEASE_MS, JOB_RETRY_AFTER_MS, JOB_TIMEOUT_MS, runJobs } from "@/lib/jobs/run";
+import {
+  claimJob,
+  JOB_LEASE_MS,
+  JOB_RETRY_AFTER_MS,
+  JOB_TIMEOUT_MS,
+  runJobs,
+} from "@/lib/jobs/run";
 import { openTestDb } from "../../_helpers/test-db";
 
 const T0 = new Date("2026-12-17T12:00:00Z");
@@ -113,10 +119,19 @@ describe("runJobs", () => {
   test("a handler that hangs past the time limit counts as a failure", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     const job = await enqueue("x.run", {}, { db, now: at(0) });
-    const done = runJobs({ db, handlers: { "x.run": () => new Promise(() => {}) } as never, now: at(0), limit: 10 });
+    const done = runJobs({
+      db,
+      handlers: { "x.run": () => new Promise(() => {}) } as never,
+      now: at(0),
+      limit: 10,
+    });
     await vi.advanceTimersByTimeAsync(JOB_TIMEOUT_MS + 1);
     await done;
     vi.useRealTimers();
-    expect(await get(job.id)).toMatchObject({ status: "pending", attempts: 1, lastError: "timeout" });
+    expect(await get(job.id)).toMatchObject({
+      status: "pending",
+      attempts: 1,
+      lastError: "timeout",
+    });
   }, 30_000);
 });
