@@ -483,3 +483,38 @@
     }
   }
 }
+
+/* React Aria popovers: grow from the side that faces the trigger (dashboard-inputs). */
+.popover-pop:not([data-wide]) {
+  width: var(--trigger-width);
+}
+.popover-pop[data-placement="bottom"] {
+  transform-origin: top;
+}
+.popover-pop[data-placement="top"] {
+  transform-origin: bottom;
+}
+.popover-pop[data-placement="left"] {
+  transform-origin: right;
+}
+.popover-pop[data-placement="right"] {
+  transform-origin: left;
+}
+.popover-pop[data-entering] {
+  animation: popover-in 190ms var(--ease-out);
+}
+.popover-pop[data-exiting] {
+  animation: popover-in 120ms var(--ease-out) reverse;
+}
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+/* A combobox list: scrolls past about eight options, never taller than half the screen. */
+@utility input-list {
+  max-height: min(18rem, 50svh);
+  overflow: auto;
+}
