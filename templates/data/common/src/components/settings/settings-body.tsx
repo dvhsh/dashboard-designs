@@ -27,10 +27,13 @@ import { getDb } from "@/lib/db";
 export const SettingsBody = async () => {
   const t = await getTranslations("settings");
   const actor = await requirePageUser("/settings");
-  const session = await (await getAuth()).api.getSession({ headers: await headers() });
-  const invites = can(actor, "invite:read")
-    ? await listInvites(actor, { db: await getDb() })
-    : null;
+  const auth = await getAuth();
+  // Independent reads, side by side.
+  const [session, invites, withPassword] = await Promise.all([
+    auth.api.getSession({ headers: await headers() }),
+    can(actor, "invite:read") ? listInvites(actor, { db: await getDb() }) : Promise.resolve(null),
+    hasPassword(auth, actor.id),
+  ]);
   return (
     <>
       <Card>
@@ -48,9 +51,7 @@ export const SettingsBody = async () => {
           </a>
         </p>
         <p className="text-muted-fg text-sm">{t("account.downloadHint")}</p>
-        <DeleteAccount
-          hasPassword={session ? await hasPassword(await getAuth(), session.user.id) : false}
-        />
+        <DeleteAccount hasPassword={withPassword} />
       </Card>
       <Card>
         <h2 className="font-semibold">{t("appearance")}</h2>

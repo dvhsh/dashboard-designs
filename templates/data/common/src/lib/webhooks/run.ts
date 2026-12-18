@@ -50,15 +50,21 @@ export const runDue = async ({
   now = () => new Date(),
   limit = 50,
   production = env.NODE_ENV === "production",
+  budgetMs = 25_000,
 }: {
   db: Db;
   fetcher?: typeof fetch;
   now?: () => Date;
   limit?: number;
   production?: boolean;
+  /** Stop starting deliveries after this long; the next run takes the rest. */
+  budgetMs?: number;
 }): Promise<{ sent: number }> => {
   let sent = 0;
+  const started = Date.now();
   for (const due of await dueDeliveries(db, now(), limit)) {
+    // A wall-time budget, so a run ends well inside a minute and runs never pile up.
+    if (Date.now() - started > budgetMs) break;
     try {
       const deliveries = scopedRepo(db, webhookDeliveries, due.orgId);
       // Another run claimed it after we read it: it is theirs.

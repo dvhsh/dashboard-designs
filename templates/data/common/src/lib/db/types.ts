@@ -48,6 +48,13 @@ export type FindManyOptions<T extends Doc> = {
   /** The `next` cursor from the previous page. */
   after?: string;
   order?: "asc" | "desc";
+  /**
+   * Order by this field instead of the id (one page: `after` is ignored, and `next` is null).
+   * Pair with a declared index on the filter and sort fields.
+   */
+  sortBy?: string;
+  /** Upper bounds, inclusive: `{ runAt: now }` keeps rows whose runAt is at most now. */
+  atMost?: Record<string, Scalar>;
 };
 
 /** One page of results. `next` is null on the last page. */
@@ -66,6 +73,8 @@ export type Repo<T extends Doc> = {
    * is won by one. Null when nothing matched.
    */
   updateIf: (id: string, expect: Where<T>, patch: Partial<Omit<T, "id">>) => Promise<T | null>;
+  /** Applies `patch` to every row matching `where` in one statement. Returns how many changed. */
+  updateMany: (where: Where<T>, patch: Partial<Omit<T, "id">>) => Promise<number>;
   /** True when a document was removed. */
   remove: (id: string) => Promise<boolean>;
 };
