@@ -8,12 +8,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { revokeSessionAction } from "@/app/[locale]/(dashboard)/settings/actions";
+import { revokeSessionAction, signOutAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { PendingButton } from "@/components/shared/pending-button";
 import type { SessionRow } from "@/lib/auth/forms";
 import { useRunAction } from "./use-run-action";
 
-/** One row per session; the current one is marked and cannot be signed out here. */
+/** One row per session; the current one is marked and signs out with a redirect to sign-in. */
 export const SessionList = ({ sessions }: { sessions: SessionRow[] }) => {
   const t = useTranslations("settings");
   const format = useFormatter();
@@ -36,7 +36,16 @@ export const SessionList = ({ sessions }: { sessions: SessionRow[] }) => {
             </p>
           </div>
           {s.current ? (
-            <span className="text-muted-fg text-sm">{t("sessions.thisDevice")}</span>
+            <span className="flex items-center gap-3">
+              <span className="text-muted-fg text-sm">{t("sessions.thisDevice")}</span>
+              <PendingButton
+                className="concentric border px-3 py-1 text-sm"
+                pendingLabel={t("sessions.signingOut")}
+                action={() => signOutAction()}
+              >
+                {t("sessions.signOut")}
+              </PendingButton>
+            </span>
           ) : (
             <PendingButton
               className="concentric border px-3 py-1 text-sm"

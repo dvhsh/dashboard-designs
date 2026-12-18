@@ -109,11 +109,25 @@ describe("Field", () => {
     expect(shown(view.container)).toBe("An account with that email already exists.");
   });
 
+  test("two forms on one page with the same field name label their own inputs", () => {
+    const view = render(
+      <>
+        <Field name="email" label="New email" type="email" />
+        <Field name="email" label="Invite email" type="email" />
+      </>,
+    );
+    views.push(view);
+    const [first, second] = [...view.container.querySelectorAll("input")];
+    expect(first?.id).not.toBe(second?.id);
+    const labels = [...view.container.querySelectorAll("label")];
+    expect(labels.map((l) => l.htmlFor)).toEqual([first?.id, second?.id]);
+  });
+
   test("a caller's aria-describedby is kept beside the error", () => {
     const { input } = mount({ "aria-describedby": "extra" });
     expect(input.getAttribute("aria-describedby")).toBe("extra");
     leave(input);
-    expect(input.getAttribute("aria-describedby")).toBe("extra field-email-error");
+    expect(input.getAttribute("aria-describedby")).toBe(`extra ${input.id}-error`);
   });
 
   test("aria-invalid and aria-describedby follow the shown error", () => {
@@ -121,7 +135,7 @@ describe("Field", () => {
     expect(input.getAttribute("aria-invalid")).toBeNull();
     leave(input);
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toBe("field-email-error");
+    expect(input.getAttribute("aria-describedby")).toBe(`${input.id}-error`);
     type(input, "a@b.test");
     expect(input.getAttribute("aria-invalid")).toBeNull();
   });
@@ -131,7 +145,7 @@ describe("Field", () => {
     const hint = () => container.querySelector("[id$=-hint]")?.textContent ?? null;
     expect(hint()).toBeTruthy();
     expect(input.getAttribute("aria-invalid")).toBeNull();
-    expect(input.getAttribute("aria-describedby")).toBe("field-email-hint");
+    expect(input.getAttribute("aria-describedby")).toBe(`${input.id}-hint`);
     type(input, "a");
     expect(hint()).toBeTruthy();
     leave(input);

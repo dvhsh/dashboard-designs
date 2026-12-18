@@ -569,6 +569,15 @@ export const revokeSession = async (
   await deps.auth.api.revokeSession({ body: { token: target.token }, headers: deps.headers });
 };
 
+/**
+ * Sign out the current session: the session row goes, and in a server action nextCookies clears
+ * the cookie.
+ * @param deps Auth and the request headers.
+ */
+export const signOut = async (deps: Pick<FormDeps, "auth" | "headers">): Promise<void> => {
+  await deps.auth.api.signOut({ headers: deps.headers });
+};
+
 /** An API key as the security page shows it: the first characters only. */
 export type KeyRow = {
   id: string;

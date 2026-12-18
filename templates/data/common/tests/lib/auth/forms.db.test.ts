@@ -29,6 +29,7 @@ import {
   resetPasswordForm,
   revokeSession,
   signInForm,
+  signOut,
   verifyTotpForm,
 } from "@/lib/auth/forms";
 import { createInvite } from "@/lib/auth/invites";
@@ -222,6 +223,13 @@ describe("account", () => {
     });
     await revokeSession(rows[1]?.id ?? "", signedIn);
     expect(await listSessions(signedIn)).toHaveLength(1);
+  });
+
+  test("signing out ends this session and keeps the others", async () => {
+    const second = await signUp(auth, "b@x.dev");
+    await signOut(signedIn);
+    expect(await auth.api.getSession({ headers: signedIn.headers })).toBeNull();
+    expect(await auth.api.getSession({ headers: second.headers })).not.toBeNull();
   });
 
   test("another user's session id cannot be revoked", async () => {

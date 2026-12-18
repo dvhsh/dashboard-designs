@@ -28,6 +28,26 @@ describe("requireMember", () => {
     });
   });
 
+  test("a new sign-in opens a workspace the person belongs to", async () => {
+    const ana = await signUp(auth, "ana@x.dev");
+    const org = await auth.api.createOrganization({
+      body: { name: "Acme", slug: "acme" },
+      headers: ana.headers,
+    });
+    const { headers } = await auth.api.signInEmail({
+      body: { email: "ana@x.dev", password: "correct horse battery" },
+      returnHeaders: true,
+    });
+    const cookie = headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    expect(await requireMember(await actorOf(new Headers({ cookie })), { auth })).toEqual({
+      orgId: org?.id,
+      role: "owner",
+    });
+  });
+
   test("the owner of the active workspace passes, with its role", async () => {
     const ana = await signUp(auth, "ana@x.dev");
     const org = await auth.api.createOrganization({

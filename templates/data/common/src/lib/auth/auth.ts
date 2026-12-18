@@ -457,15 +457,29 @@ export const createAuth = ({
       }),
     },
     // With verification on, no session for an unconfirmed email, whatever the method: passkey
-    // sign-in does not check it itself.
+    // sign-in does not check it itself. A new session opens the person's oldest workspace, so
+    // signing in again does not land on "choose a workspace" when they belong to one.
     databaseHooks: {
       session: {
         create: {
-          before: async (session) => {
-            if (!requireVerification) return;
-            const user = await (await self().$context).internalAdapter.findUserById(session.userId);
-            if (!user?.emailVerified)
-              throw new APIError("FORBIDDEN", { message: "account.errors.confirmEmail" });
+          // The return type is spelled out: inferring it through self() would loop.
+          before: async (session): Promise<{ data: Record<string, unknown> } | undefined> => {
+            const context = await self().$context;
+            if (requireVerification) {
+              const user = await context.internalAdapter.findUserById(session.userId);
+              if (!user?.emailVerified)
+                throw new APIError("FORBIDDEN", { message: "account.errors.confirmEmail" });
+            }
+            if ((session as { activeOrganizationId?: string | null }).activeOrganizationId) return;
+            const [first] = await context.adapter.findMany<{ organizationId: string }>({
+              model: "member",
+              where: [{ field: "userId", value: session.userId }],
+              sortBy: { field: "createdAt", direction: "asc" },
+              limit: 1,
+            });
+            return first
+              ? { data: { ...session, activeOrganizationId: first.organizationId } }
+              : undefined;
           },
         },
       },

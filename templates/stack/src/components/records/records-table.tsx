@@ -248,6 +248,7 @@ export const RecordsTable = () => {
             getRowKey={(r) => r.id}
             caption={t("title")}
             empty={t("empty")}
+            filterKeys={["q", "createdFrom", "createdTo"]}
             busy={isPlaceholderData}
             scrollClassName="max-h-svh"
           />
