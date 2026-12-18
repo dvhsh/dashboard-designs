@@ -12,11 +12,11 @@ import { defaultFilter } from "cmdk";
 const MARKS = /\p{M}/gu;
 
 /**
- * The string with accents removed and lowercased, for matching only.
+ * The string with accents removed and lowercased, `ß` as `ss`, for matching only.
  * @param s Any text.
  */
 export const foldSearch = (s: string): string =>
-  s.normalize("NFD").replace(MARKS, "").toLowerCase();
+  s.normalize("NFD").replace(MARKS, "").toLowerCase().replace(/ß/g, "ss");
 
 /**
  * cmdk's `filter`: folds the item, the query and the keywords, then scores with `defaultFilter`.

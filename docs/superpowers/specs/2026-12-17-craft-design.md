@@ -139,3 +139,20 @@ Optical centering is guidance only. No code can know which glyph is lopsided.
 - The exact alpha values, within the range above.
 - Whether `fieldMessage` reads `minLength` from the element or from props.
 - Wording of the skill sections. It must follow the house style.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- A new submit result reset only the edit flag. A client error from before the submit stayed, and it outranked the server's answer. A password manager filling the field with no input event set this up. A new `attempt` now clears the client error too (`field.test.tsx`, "a new attempt clears a stale client error").
+- A caller's `aria-describedby` replaced the link to the error or hint. The two now join (`field.test.tsx`, "a caller's aria-describedby is kept").
+- `ß` survived the fold, so "strasse" missed "Straße". It now folds to `ss`, and `ẞ` folds the same way (`fold.test.ts`).
+
+Rulings on the rest:
+
+- Over white, the light border flattens to L 0.92, where the old solid value was 0.9. Input outlines were under 3:1 before this branch and are a step lower now. More contrast swaps in solid borders at 0.55 and 0.65, and forced colours paints system colours. A person who needs the stronger edge gets it there. A separate input-border token is its own design decision.
+- Flags beyond the ones mapped (`rangeUnderflow`, `stepMismatch`, `badInput`) show "Check the format.". No `Field` in the template takes a number or a date. Whoever adds one adds the keys, and the fallback still names a problem rather than nothing.
+
+No deferred minors.
