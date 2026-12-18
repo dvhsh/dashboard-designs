@@ -6,7 +6,6 @@
  * @whererun [SHARED]
  */
 
-import { z } from "zod";
 import { PAGE_SIZE, PAGE_SIZES } from "@/constants/data-views";
 import { parseIsoDate, toIsoDate } from "@/lib/dates/calendar-date";
 
@@ -45,12 +44,22 @@ const first = (raw: Raw, key: string): string | undefined => {
   return Array.isArray(v) ? v[0] : v;
 };
 
-const pageSchema = z.coerce.number().int().min(1);
-const sizeSchema = z.coerce
-  .number()
-  .int()
-  .refine((n) => (PAGE_SIZES as readonly number[]).includes(n));
-const dirSchema = z.enum(["asc", "desc"]);
+// Plain checks, not zod: the records table parses its query in the browser, and zod there costs
+// about 30 KB gz of first load. Number() matches what z.coerce.number() did.
+const toInt = (v: string | undefined): number | undefined => {
+  const n = v === undefined ? Number.NaN : Number(v);
+  return Number.isInteger(n) ? n : undefined;
+};
+const toPage = (v: string | undefined): number | undefined => {
+  const n = toInt(v);
+  return n !== undefined && n >= 1 ? n : undefined;
+};
+const toSize = (v: string | undefined): number | undefined => {
+  const n = toInt(v);
+  return n !== undefined && (PAGE_SIZES as readonly number[]).includes(n) ? n : undefined;
+};
+const toDir = (v: string | undefined): SortDir | undefined =>
+  v === "asc" || v === "desc" ? v : undefined;
 
 /**
  * Reads a list query from search params. Every bad value falls back to its default, so a
@@ -66,9 +75,9 @@ export const parseListQuery = (
   const query: ListQuery = {
     q: (first(raw, "q") ?? "").trim(),
     sort: sort && opts.sorts.includes(sort) ? sort : opts.defaultSort,
-    dir: dirSchema.safeParse(first(raw, "dir")).data ?? opts.defaultDir ?? "asc",
-    size: sizeSchema.safeParse(first(raw, "size")).data ?? PAGE_SIZE,
-    page: pageSchema.safeParse(first(raw, "page")).data ?? 1,
+    dir: toDir(first(raw, "dir")) ?? opts.defaultDir ?? "asc",
+    size: toSize(first(raw, "size")) ?? PAGE_SIZE,
+    page: toPage(first(raw, "page")) ?? 1,
   };
   const cursor = first(raw, "cursor");
   const before = first(raw, "before");
@@ -84,7 +93,13 @@ export const parseListQuery = (
   return query;
 };
 
-const cursorSchema = z.object({ v: z.union([z.string(), z.number()]), id: z.string() });
+/** A decoded cursor's shape, checked by hand for the same reason as above. */
+const toCursor = (x: unknown): Cursor | null => {
+  if (typeof x !== "object" || x === null) return null;
+  const { v, id } = x as Record<string, unknown>;
+  if (typeof id !== "string" || (typeof v !== "string" && typeof v !== "number")) return null;
+  return { v, id };
+};
 
 /** Encodes a keyset cursor as URL-safe base64 JSON. */
 export const encodeCursor = (c: Cursor): string =>
@@ -98,7 +113,7 @@ export const decodeCursor = (s: string | undefined): Cursor | null => {
   if (!s) return null;
   try {
     const json = decodeURIComponent(atob(s.replaceAll("-", "+").replaceAll("_", "/")));
-    return cursorSchema.safeParse(JSON.parse(json)).data ?? null;
+    return toCursor(JSON.parse(json));
   } catch {
     return null;
   }

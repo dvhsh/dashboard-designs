@@ -22,7 +22,7 @@ import { useReturnFocus } from "@/components/shared/use-return-focus";
 import { PALETTE_ATTR, useShortcut } from "@/components/shared/use-shortcut";
 import { NAV } from "@/constants/nav";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { paletteFilter } from "@/lib/command/fold";
+import { paletteFilter } from "@/lib/command/palette-filter";
 import { getRecents, type Recent, recordVisit } from "@/lib/command/recents";
 import { announce } from "@/lib/feedback/announce";
 import { fetchCommandSearch } from "@/lib/query/command-search";
