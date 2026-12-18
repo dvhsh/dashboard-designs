@@ -30,7 +30,7 @@ const deps = (headers: Headers) => ({ headers: async () => headers, auth: async 
 describe("actorFrom", () => {
   test("a session cookie is a user with their role", async () => {
     const { headers, userId } = await signUp(auth, "a@x.dev", "admin");
-    expect(await actorFrom(headers, auth)).toEqual({ kind: "user", id: userId, role: "admin" });
+    expect(await actorFrom(headers, auth)).toEqual({ kind: "user", id: userId, role: "admin", orgId: null });
   });
 
   test("no cookie and no key is nobody", async () => {

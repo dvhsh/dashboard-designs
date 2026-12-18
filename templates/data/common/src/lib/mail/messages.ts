@@ -19,6 +19,7 @@ import { NotificationEmail } from "@/emails/notification";
 import { PasswordChangedEmail } from "@/emails/password-changed";
 import { ResetPasswordEmail } from "@/emails/reset-password";
 import { VerifyEmail } from "@/emails/verify-email";
+import { WorkspaceInviteEmail } from "@/emails/workspace-invite";
 import { localePath } from "@/i18n/routing";
 import type { Mail } from "@/lib/mail/send";
 import { ENGLISH_MAIL, type MailLang } from "@/lib/mail/text";
@@ -166,6 +167,23 @@ export const changeEmailMail = (
 });
 
 /**
+ * An invitation to a workspace.
+ * @param to The invited address.
+ * @param invite The accept link, the workspace's name and who invited.
+ * @param lang The recipient's mail text and locale.
+ */
+export const workspaceInviteMail = (
+  to: string,
+  { url, workspace, inviter }: { url: string; workspace: string; inviter: string },
+  { t, locale }: MailLang,
+): Mail => ({
+  template: "workspace-invite",
+  to,
+  subject: t("workspaceInvite.subject", { workspace, inviter }),
+  react: createElement(WorkspaceInviteEmail, { url, workspace, inviter, t, lang: locale }),
+});
+
+/**
  * A notification by mail.
  * @param to Recipient.
  * @param notification Its text (already translated) and where it leads (an absolute URL).
@@ -211,6 +229,15 @@ export const sampleMails = (appUrl: string, lang: MailLang = ENGLISH_MAIL): Mail
     {
       url: new URL("/api/auth/verify-email?token=sample", appUrl).toString(),
       newEmail: "ada@new.example",
+    },
+    lang,
+  ),
+  workspaceInviteMail(
+    "ada@example.com",
+    {
+      url: new URL("/workspace-invite?id=sample", appUrl).toString(),
+      workspace: "Acme",
+      inviter: "Grace",
     },
     lang,
   ),

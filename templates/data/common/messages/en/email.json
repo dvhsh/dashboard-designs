@@ -63,5 +63,12 @@
     "body": "Someone asked to change this account's email address to {newEmail}. If that was you, confirm it below, then open the link we send to the new address.",
     "ifNotYou": "If it was not you, ignore this email and change your password.",
     "action": "Confirm the change"
+  },
+  "workspaceInvite": {
+    "subject": "{inviter} invited you to {workspace}",
+    "preview": "Join {workspace}",
+    "heading": "Join {workspace}",
+    "body": "{inviter} invited you to the {workspace} workspace. The link works for 7 days, for this email address.",
+    "action": "Open the invitation"
   }
 }

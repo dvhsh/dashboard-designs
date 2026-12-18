@@ -17,6 +17,8 @@ export type Actor =
       role: string;
       /** The TOTP policy wants this account to set up TOTP first: only /setup-2fa lets it in. */
       needsTotp?: true;
+      /** The session's active workspace, if any. Membership is checked by requireMember. */
+      orgId?: string | null;
     }
   | {
       kind: "apiKey";
