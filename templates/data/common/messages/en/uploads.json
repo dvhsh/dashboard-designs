@@ -1,0 +1,6 @@
+{
+  "done": "{name} uploaded",
+  "failed": "{name}: {reason}",
+  "retry": "Try again",
+  "progressLabel": "{name} upload progress"
+}

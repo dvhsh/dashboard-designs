@@ -116,4 +116,13 @@ describe("FileInput", () => {
     expect(errors.mock.calls.flat().join(" ")).not.toContain("same key");
     errors.mockRestore();
   });
+
+  test("submitFiles off: the files stay out of the form", () => {
+    const { container } = render(
+      <form>
+        <FileInput name="files" label="Files" submitFiles={false} />
+      </form>,
+    );
+    expect(container.querySelector('input[name="files"]')).toBeNull();
+  });
 });
