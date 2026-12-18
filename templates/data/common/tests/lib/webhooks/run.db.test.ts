@@ -23,6 +23,8 @@ import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
 const T0 = new Date("2026-12-17T12:00:00Z");
+/** A resolver that answers with a public address, so no test touches real DNS. */
+const publicDns = async () => ["93.184.216.34"];
 let auth: Auth;
 let db: Db;
 beforeEach(async () => {
@@ -55,12 +57,15 @@ describe("runDue", () => {
       await runDue({
         db,
         fetcher,
+        resolve: publicDns,
         now: () => new Date(T0.getTime() - 1000),
         limit: 50,
         production: true,
       }),
     ).toEqual({ sent: 0 });
-    expect(await runDue({ db, fetcher, now: () => T0, limit: 50 })).toEqual({ sent: 1 });
+    expect(await runDue({ db, fetcher, resolve: publicDns, now: () => T0, limit: 50 })).toEqual({
+      sent: 1,
+    });
     expect(
       (await listDeliveries(ana.actor, keep.endpoint.id, deps())).map((d) => d.status),
     ).toEqual(["ok"]);
@@ -76,7 +81,9 @@ describe("runDue", () => {
       await emit(ana.orgId, "project.created", { i }, { db, now: () => later });
     await emit(ana.orgId, "project.created", { due: true }, { db, now: () => T0 });
     const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
-    expect(await runDue({ db, fetcher, now: () => T0, limit: 50, production: true })).toEqual({
+    expect(
+      await runDue({ db, fetcher, resolve: publicDns, now: () => T0, limit: 50, production: true }),
+    ).toEqual({
       sent: 1,
     });
   }, 60_000);
@@ -87,8 +94,8 @@ describe("runDue", () => {
     await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
     const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
     await Promise.all([
-      runDue({ db, fetcher, now: () => T0, limit: 50, production: true }),
-      runDue({ db, fetcher, now: () => T0, limit: 50, production: true }),
+      runDue({ db, fetcher, resolve: publicDns, now: () => T0, limit: 50, production: true }),
+      runDue({ db, fetcher, resolve: publicDns, now: () => T0, limit: 50, production: true }),
     ]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
@@ -102,7 +109,7 @@ describe("runDue", () => {
     );
     await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
     const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
-    await runDue({ db, fetcher, now: () => T0, limit: 50, production: true });
+    await runDue({ db, fetcher, resolve: publicDns, now: () => T0, limit: 50, production: true });
     expect(fetcher).not.toHaveBeenCalled();
     expect((await listDeliveries(ana.actor, local.endpoint.id, deps()))[0]?.status).toBe("failed");
   });
@@ -121,7 +128,32 @@ describe("runDue", () => {
     await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
     const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
     expect(
-      await runDue({ db, fetcher, now: () => T0, limit: 50, production: true, budgetMs: -1 }),
+      await runDue({
+        db,
+        fetcher,
+        resolve: publicDns,
+        now: () => T0,
+        limit: 50,
+        production: true,
+        budgetMs: -1,
+      }),
     ).toEqual({ sent: 0 });
+  });
+
+  test("a name that resolves to a private address is refused before anything is sent", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+    const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
+    await runDue({
+      db,
+      fetcher,
+      resolve: async () => ["93.184.216.34", "10.0.0.5"],
+      now: () => T0,
+      production: true,
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+    const [d] = (await db.repo(webhookDeliveries).findMany()).items;
+    expect(d?.lastError).toBe("webhooks.errors.private");
   });
 });

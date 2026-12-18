@@ -517,6 +517,12 @@ export const createAuth = ({
       organization({
         invitationExpiresIn: 7 * 24 * 60 * 60,
         organizationLimit: 10,
+        // A deleted workspace takes its own data (projects, webhooks, jobs) with it.
+        organizationHooks: {
+          afterDeleteOrganization: async ({ organization: org }) => {
+            await purgeOrg?.(org.id);
+          },
+        },
         sendInvitationEmail: async ({ email, id, organization: org, inviter }) => {
           const lang = await mailLang(await currentLocale());
           await mail(

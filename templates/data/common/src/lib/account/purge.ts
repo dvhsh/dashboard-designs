@@ -9,6 +9,7 @@
 import { invites } from "@/lib/db/collections/invites";
 import { legalAcceptances } from "@/lib/db/collections/legal";
 import { notificationPrefs, notifications } from "@/lib/db/collections/notifications";
+import { passkeyEnrolments } from "@/lib/db/collections/passkey-enrolments";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Collection, Db, Doc, Where } from "@/lib/db/types";
 import { reportError } from "@/lib/observability/report-error";
@@ -59,6 +60,8 @@ export const purgeAccountData = async (
     await db.repo(notifications).remove(n.id);
   await db.repo(notificationPrefs).remove(userId);
   await db.repo(legalAcceptances).remove(userId);
+  for (const e of await every(db, passkeyEnrolments, { userId }))
+    await db.repo(passkeyEnrolments).remove(e.id);
   for (const i of await every(db, invites, { createdBy: userId }))
     if (!i.usedAt) await db.repo(invites).remove(i.id);
 };
