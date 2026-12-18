@@ -9,7 +9,7 @@
 
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, test } from "vitest";
-import { optimisticRemove, restore } from "@/lib/query/optimistic";
+import { optimisticRemove, removeFromPages, restore } from "@/lib/query/optimistic";
 
 type Row = { id: string };
 const KEY = ["rows"];
@@ -65,5 +65,36 @@ describe("optimistic removal", () => {
     const failed = await optimisticRemove<Row>(client, KEY, (r) => r.id === "c");
     restore(client, KEY, failed);
     expect(client.getQueryData(KEY)).toEqual([{ id: "b" }, { id: "c" }]);
+  });
+});
+
+describe("removeFromPages", () => {
+  const page = (ids: string[], n: number) => ({
+    rows: ids.map((id) => ({ id })),
+    total: 5,
+    page: n,
+    size: 2,
+  });
+
+  test("removes the row from every cached page that holds it, without fetching", async () => {
+    const client = new QueryClient();
+    let fetched = 0;
+    const observer = new QueryObserver(client, {
+      queryKey: ["p", 1],
+      queryFn: () => {
+        fetched += 1;
+        return page(["a", "b"], 1);
+      },
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+    client.setQueryData(["p", 1], page(["a", "b"], 1));
+    client.setQueryData(["p", 2], page(["c", "d"], 2));
+    const stop = observer.subscribe(() => {});
+    await removeFromPages<Row>(client, ["p"], (r) => r.id === "b");
+    expect(client.getQueryData(["p", 1])).toEqual({ ...page(["a"], 1), total: 4 });
+    expect(client.getQueryData(["p", 2])).toEqual(page(["c", "d"], 2));
+    expect(fetched).toBe(0);
+    expect(client.getQueryState(["p", 2])?.isInvalidated).toBe(true);
+    stop();
   });
 });

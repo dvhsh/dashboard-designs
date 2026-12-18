@@ -49,6 +49,9 @@ export const Activity = () => {
   const { data: events = [] } = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => fetchActivity(signal),
+    // The stream and its poll keep this key current from a cursor, so a focus or stale refetch
+    // would only download the whole list again.
+    staleTime: Number.POSITIVE_INFINITY,
   });
   const { status } = useEventStream<Event[]>({
     url: "/api/activity/stream",
@@ -63,8 +66,8 @@ export const Activity = () => {
   const archiveWrite = useMutation({
     mutationFn: archiveEvent,
     onMutate: (id: string) => optimisticRemove<Event>(client, key, (e) => e.id === id),
+    // The removal already is the new state; a refetch would only send the same list back.
     onError: (_error, _id, removal) => restore(client, key, removal),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const archive = useUndoableRemoval<Event>({

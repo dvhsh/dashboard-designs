@@ -8,7 +8,7 @@
 
 "use client";
 
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResetRecords } from "@/components/records/reset-records";
 import { type Column, DataTable } from "@/components/shared/data-table";
@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { PAGE_PARAMS, PAGE_SIZES } from "@/constants/data-views";
 import { type ListQuery, parseListQuery } from "@/lib/data-views/paging";
 import { queryKeys } from "@/lib/query/keys";
+import { removeFromPages } from "@/lib/query/optimistic";
 import {
   deleteRecordRequest,
   fetchRecords,
@@ -92,13 +93,17 @@ export const RecordsTable = () => {
   }, [debounced]);
 
   const client = useQueryClient();
+  // The row is hidden (removal.isPending) until the write settles. On success it leaves every
+  // cached page in place, with no refetch; on failure the cache was never touched, so it reappears.
+  const deleteRecord = useMutation({
+    mutationFn: deleteRecordRequest,
+    onSuccess: (_data, id) =>
+      removeFromPages<SampleRecord>(client, queryKeys.recordsAll(), (r) => r.id === id),
+  });
   const removal = useUndoToast<SampleRecord>({
     getId: (r) => r.id,
     getLabel: (r) => r.title,
-    onCommit: async (r) => {
-      await deleteRecordRequest(r.id);
-      await client.invalidateQueries({ queryKey: queryKeys.recordsAll() });
-    },
+    onCommit: (r) => deleteRecord.mutateAsync(r.id),
   });
   const { remove } = removal;
   const columns = useMemo<Column<SampleRecord>[]>(

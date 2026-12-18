@@ -28,6 +28,22 @@ Live data lives in the query cache like every other read. A page loads its first
 | One long reply to one request: an AI answer, an export's progress | `readEventStream` on the `fetch` response |
 | Two-way (typing, presence, a shared cursor) | not this skill: a WebSocket on a Durable Object or a separate server |
 
+## 1a. Rate: decide it, do not ask
+
+Classify the stream before writing the route. Read the source in the code and the request; do not ask the user what they already told you.
+
+| Low rate | High rate |
+|---|---|
+| Things people or jobs do: orders, sign-ups, tickets, comments, log lines, build steps | Things machines sample: metrics, sensors, prices, telemetry, per-request counters |
+| Under about 1 event a second per stream, even in bursts | Steady above that, or bounded only by traffic |
+| Each item matters on its own | Only the shape over time matters |
+
+- **Low rate**: the pattern below as is. Items live in the normal collections, the route pushes each one as it is written, the cache holds an item list.
+- **High rate**: the route never sends raw events. It aggregates on the server into a 30 s tick and sends one point per series per tick, so the client never sees more than that, whatever the source does. The cache holds a time window of points (`mergeBySeq` with `max` sized to the window, `order: "asc"`), and the first load reads the same window. The chart re-renders on the cache update, at most once every 30 s.
+- **High rate storage.** Writing every raw sample into the document store does not scale; it is built for records and paged lists. Store rollups (one document per series per interval) through the normal `Repo`, and keep raw samples out of the database. A real time-series store is a new dependency and needs David's OK (`references/dependencies.md`).
+
+Ask one question, and only when: nothing in the code or request names the source, or the data needs raw high-rate history that rollups cannot answer. State your guess in the question, for example "This looks like machine metrics, so I will send a 30 s tick and store per-minute rollups. Is that right?"
+
 ## 2. The route
 
 Every item carries a rising `seq`. The route sends what the client missed past `after`, then new items, and cleans up when the client goes.
@@ -54,7 +70,11 @@ export const GET = async (req: Request): Promise<Response> => {
 
 ```tsx
 const key = queryKeys.buildLog(id);
-const { data: lines = [] } = useQuery({ queryKey: key, queryFn: ({ signal }) => fetchBuildLog(id, signal) });
+const { data: lines = [] } = useQuery({
+  queryKey: key,
+  queryFn: ({ signal }) => fetchBuildLog(id, signal),
+  staleTime: Number.POSITIVE_INFINITY, // the stream keeps it current
+});
 const merge = (prev: Line[] | undefined, more: Line[]) =>
   mergeBySeq(prev ?? [], more, { order: "asc", max: STREAM_ITEMS_MAX });
 const { status } = useEventStream<Line[]>({
@@ -71,7 +91,7 @@ const { status } = useEventStream<Line[]>({
 - Only a real event resets the reconnect delay. A stream that opens and drops at once (a proxy timeout, a route that throws after `ready`) keeps backing off.
 - The cursor never goes down: the hook keeps the highest seq it has seen, so removing the newest item from the cache does not make the next poll or reconnect fetch it again.
 - Without `poll`, a dropped stream shows Offline until it reconnects.
-- A refetch (after a mutation's `invalidateQueries`) replaces the merged list: the server is the truth and the stream only gets ahead of it. An optimistic removal stays removed, because the stream only sends items past the cursor.
+- Give the streamed `useQuery` `staleTime: Number.POSITIVE_INFINITY`: the stream catches up from its cursor, so a focus refetch only re-downloads the list. Writes change the key in place (dashboard-performance); an explicit refetch, when one is unavoidable, replaces the merged list, since the server is the truth. An optimistic removal stays removed, because the stream only sends items past the cursor.
 - Show `<StreamStatus status={status} />` near the heading. It is plain text, not a live region: a reconnect that heals itself is not worth interrupting a screen reader. Announce what matters (a build failing) with `announce()` from dashboard-feedback.
 
 ## 4. Fetch-body streams
