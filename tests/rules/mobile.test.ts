@@ -62,15 +62,21 @@ export const C = () => <p className="opacity-0 group-hover:opacity-100 focus-vis
 
 describe("bottom-bar rule", () => {
   test("a fixed bottom overlay without above-bottom-bar fails", async () => {
-    const { checkBottomBar } = await import("../../templates/stack/tests/architecture/rules/mobile");
+    const { checkBottomBar } = await import(
+      "../../templates/stack/tests/architecture/rules/mobile"
+    );
     const root = project({
-      "src/components/toast.tsx": 'export const T = () => <div className="fixed inset-x-4 bottom-4 z-50" />;',
+      "src/components/toast.tsx":
+        'export const T = () => <div className="fixed inset-x-4 bottom-4 z-50" />;',
       "src/components/ok.tsx":
         'export const O = () => <div className="above-bottom-bar fixed bottom-0 z-40" />;',
       "src/components/shared/tab-bar.tsx":
         'export const B = () => <nav className="tab-bar fixed bottom-0 z-30" />;',
-      "src/components/top.tsx": 'export const P = () => <div className="fixed top-0" />;',
+      "src/components/top.tsx":
+        'export const P = () => <div className="fixed top-0" />;',
     });
-    expect(checkBottomBar(root).map((v) => v.path)).toEqual(["src/components/toast.tsx"]);
+    expect(checkBottomBar(root).map((v) => v.path)).toEqual([
+      "src/components/toast.tsx",
+    ]);
   });
 });

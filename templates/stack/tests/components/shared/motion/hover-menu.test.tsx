@@ -43,7 +43,9 @@ describe("HoverMenu", () => {
     render(<HoverMenu items={items} />);
     button("Export").focus();
     act(() => {
-      button("Export").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      button("Export").dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
     });
     const panel = document.querySelector("[data-submenu]") as HTMLElement;
     expect(panel.contains(document.activeElement)).toBe(true);
@@ -58,6 +60,8 @@ describe("HoverMenu", () => {
     render(<HoverMenu items={items} />);
     act(() => button("Share").click());
     expect(button("Share").hasAttribute("aria-haspopup")).toBe(false);
-    expect(document.getElementById(button("Share").getAttribute("aria-controls") ?? "")).not.toBeNull();
+    expect(
+      document.getElementById(button("Share").getAttribute("aria-controls") ?? ""),
+    ).not.toBeNull();
   });
 });

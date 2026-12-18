@@ -33,12 +33,24 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
   useEffect(() => {
     if (focusIn && active) submenu.current?.focus();
   }, [focusIn, active]);
+  // Escape or ArrowLeft inside the submenu closes it (a listener: the panel is not a control).
+  const closeRef = useRef(() => {});
+  useEffect(() => {
+    const panel = submenu.current;
+    if (!panel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "ArrowLeft") closeRef.current();
+    };
+    panel.addEventListener("keydown", onKey);
+    return () => panel.removeEventListener("keydown", onKey);
+  }, [active]);
   const close = () => {
     const opener = active;
     setActive(null);
     setFocusIn(false);
     box.current?.querySelector<HTMLElement>(`[data-item="${opener}"]`)?.focus();
   };
+  closeRef.current = close;
   const aim = useMenuAim(submenu);
   const current = items.find((item) => item.id === active);
   return (
@@ -83,9 +95,6 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
           data-submenu=""
           tabIndex={-1}
           onPointerEnter={aim.cancel}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" || e.key === "ArrowLeft") close();
-          }}
           className="surface-3 frame text-sm"
         >
           {current.submenu}
