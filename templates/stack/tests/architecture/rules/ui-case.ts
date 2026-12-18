@@ -70,4 +70,6 @@ export const checkTextAlign = (root: string): Violation[] =>
       const source = stripComments(read(root, file));
       return JUSTIFY.test(source) || CENTRED_PROSE.test(source);
     })
-    .map((file) => violation("text-align", file, "justified or centred paragraph: left-align long text"));
+    .map((file) =>
+      violation("text-align", file, "justified or centred paragraph: left-align long text"),
+    );

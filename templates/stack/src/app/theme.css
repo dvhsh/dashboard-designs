@@ -213,6 +213,16 @@
   }
 }
 
+/* Change highlighting: a value that just changed gets an accent halo that fades out. A halo, not a
+   fill, so it shows on an accent badge too. Reduced motion drops the fade (the global rule). */
+[data-change-flash] {
+  transition: box-shadow var(--duration-3) ease-out;
+}
+[data-change-flash][data-changed] {
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-accent) 35%, transparent);
+  transition: none;
+}
+
 /* Disclosure: the marker is ours, the content eases open where the browser can size to auto. */
 .disclosure > summary {
   list-style: none;
@@ -224,11 +234,11 @@
   display: inline-block;
   transition: rotate var(--duration-1) ease-out;
 }
-.disclosure[open] .disclosure-chevron {
-  rotate: 90deg;
-}
 :dir(rtl) .disclosure-chevron {
   scale: -1 1;
+}
+.disclosure[open] .disclosure-chevron {
+  rotate: 90deg;
 }
 @supports selector(::details-content) {
   .disclosure {

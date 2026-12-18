@@ -10,6 +10,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useChangeFlash } from "@/components/shared/motion/use-change-flash";
 import { NOTIFICATION_POLL_MS } from "@/constants/notifications";
 import { Link } from "@/i18n/navigation";
 
@@ -24,12 +25,15 @@ const fetchUnread = async ({ signal }: { signal: AbortSignal }): Promise<number>
 /** The bell. */
 export const NotificationBell = () => {
   const t = useTranslations("notifications");
-  const { data: unread = 0 } = useQuery({
+  const { data } = useQuery({
     queryKey: ["notifications", "unread"],
     queryFn: fetchUnread,
     refetchInterval: NOTIFICATION_POLL_MS,
     refetchOnWindowFocus: true,
   });
+  const unread = data ?? 0;
+  // A count that moves while the page is open gets a short highlight (not the first load).
+  const flash = useChangeFlash(data);
   return (
     <Link
       href="/notifications"
@@ -49,6 +53,7 @@ export const NotificationBell = () => {
       {unread > 0 ? (
         <span
           aria-hidden="true"
+          {...flash}
           className="bg-accent text-accent-fg absolute -end-1 -top-1 rounded-full px-1 text-xs tabular-nums"
         >
           {unread > 99 ? "99+" : unread}

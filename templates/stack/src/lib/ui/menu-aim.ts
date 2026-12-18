@@ -18,7 +18,8 @@ export type Point = { x: number; y: number };
 export type Box = { left: number; right: number; top: number; bottom: number };
 
 /** Twice the signed area of triangle a, b, c: its sign says which side of ab c is on. */
-const cross = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+const cross = (a: Point, b: Point, c: Point) =>
+  (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
 /**
  * True when `p` lies in the triangle from `origin` to the submenu's near edge.
