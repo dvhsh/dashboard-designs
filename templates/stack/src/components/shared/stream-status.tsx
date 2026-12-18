@@ -8,26 +8,22 @@
  * @whererun [SHARED]
  */
 
+import { useTranslations } from "next-intl";
 import type { StreamStatus as Status } from "@/lib/streaming/use-event-stream";
-
-const LABEL: Record<Status, string> = {
-  connecting: "Connecting",
-  live: "Live",
-  polling: "Reconnecting",
-  offline: "Offline",
-  paused: "Paused",
-};
 
 /**
  * The stream's state as a dot and a word.
  * @param props.status From useEventStream.
  */
-export const StreamStatus = ({ status }: { status: Status }) => (
-  <span className="text-muted-fg inline-flex items-center gap-2 text-xs">
-    <span
-      aria-hidden
-      className={`size-2 rounded-full ${status === "live" ? "bg-success" : status === "paused" ? "bg-muted-fg" : status === "offline" ? "bg-danger" : "bg-warning"}`}
-    />
-    {LABEL[status]}
-  </span>
-);
+export const StreamStatus = ({ status }: { status: Status }) => {
+  const t = useTranslations("shell.stream");
+  return (
+    <span className="text-muted-fg inline-flex items-center gap-2 text-xs">
+      <span
+        aria-hidden
+        className={`size-2 rounded-full ${status === "live" ? "bg-success" : status === "paused" ? "bg-muted-fg" : status === "offline" ? "bg-danger" : "bg-warning"}`}
+      />
+      {t(status)}
+    </span>
+  );
+};

@@ -6,27 +6,34 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { RecordsView } from "@/components/records/records-view";
 import { Card } from "@/components/shared/card";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { PAGE_SIZE } from "@/constants/data-views";
+import { titled } from "@/i18n/metadata";
+import { Messages } from "@/i18n/provider";
 
-export const metadata: Metadata = { title: "Records" };
+export const generateMetadata = titled("records.title");
 
 type Search = Record<string, string | string[] | undefined>;
 
 /** The records list. */
-const RecordsPage = ({ searchParams }: { searchParams: Promise<Search> }) => (
-  <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
-    <h1 className="text-xl font-semibold">Records</h1>
-    <Card>
-      <Suspense fallback={<TableSkeleton rows={PAGE_SIZE} columns={4} />}>
-        <RecordsView searchParams={searchParams} />
-      </Suspense>
-    </Card>
-  </main>
-);
+const RecordsPage = ({ searchParams }: { searchParams: Promise<Search> }) => {
+  const t = useTranslations("records");
+  return (
+    <Messages ns={["records"]}>
+      <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
+        <h1 className="text-xl font-semibold">{t("title")}</h1>
+        <Card>
+          <Suspense fallback={<TableSkeleton rows={PAGE_SIZE} columns={4} />}>
+            <RecordsView searchParams={searchParams} />
+          </Suspense>
+        </Card>
+      </main>
+    </Messages>
+  );
+};
 
 export default RecordsPage;

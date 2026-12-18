@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useRef } from "react";
 import { useUndoableRemoval } from "@/components/shared/motion/use-undoable-removal";
 import { announce } from "@/lib/feedback/announce";
@@ -36,6 +37,7 @@ export const useUndoToast = <T>({
   getLabel: (item: T) => string;
   onCommit: (item: T) => unknown;
 }): UndoToast<T> => {
+  const t = useTranslations("feedback");
   const toasts = useRef(new Map<string, string>());
   const label = useRef(getLabel);
   label.current = getLabel;
@@ -53,7 +55,7 @@ export const useUndoToast = <T>({
       const result = commit.current(item);
       if (!(result instanceof Promise)) return result;
       return result.catch((error: unknown) => {
-        toast(`Couldn't delete ${label.current(item)}`, { kind: "error" });
+        toast(t("deleteFailed", { name: label.current(item) }), { kind: "error" });
         throw error;
       });
     },
@@ -68,14 +70,14 @@ export const useUndoToast = <T>({
       const name = label.current(item);
       toasts.current.set(
         key,
-        toast(`${name} deleted`, {
+        toast(t("deleted", { name }), {
           duration: null,
           action: {
-            label: "Undo",
+            label: t("undo"),
             run: () => {
               toasts.current.delete(key);
               undo(item);
-              announce(`Restored ${name}`, { assertive: false });
+              announce(t("restored", { name }), { assertive: false });
             },
           },
           onPause: () => pause(item),
@@ -85,7 +87,7 @@ export const useUndoToast = <T>({
         }),
       );
     },
-    [hide, undo, pause, resume],
+    [hide, undo, pause, resume, t],
   );
 
   return { remove, isPending: removal.isPending };

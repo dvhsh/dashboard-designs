@@ -13,6 +13,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Card } from "@/components/shared/card";
 import { EmptyState } from "@/components/shared/motion/empty-state";
@@ -37,12 +38,14 @@ const merge = (prev: Event[] | undefined, more: Event[]) =>
   mergeBySeq(prev ?? [], more, { order: "desc", max: STREAM_ITEMS_MAX });
 
 const TABS = [
-  { id: "all", label: "All" },
-  { id: "error", label: "Errors" },
-];
+  { id: "all", label: "all" },
+  { id: "error", label: "errors" },
+] as const;
 
 /** Recent events with every list motion pattern. */
 export const Activity = () => {
+  const t = useTranslations("overview.activity");
+  const tabs = TABS.map((x) => ({ id: x.id, label: t(x.label) }));
   const [tab, setTab] = useState("all");
   const client = useQueryClient();
   const key = queryKeys.activity();
@@ -91,7 +94,7 @@ export const Activity = () => {
     <Card>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold">Activity</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
           <StreamStatus status={status} />
         </div>
         {pending.length > 0 && (
@@ -102,35 +105,40 @@ export const Activity = () => {
             }}
             className="concentric bg-secondary text-secondary-fg px-3 py-1 text-sm"
           >
-            Undo archive ({pending.length})
+            {t("undo", { count: pending.length })}
           </Press>
         )}
       </div>
       {archiveWrite.isError && (
         <p role="alert" className="text-danger text-sm">
-          Could not archive. The event is back in the list.
+          {t("failed")}
         </p>
       )}
-      <TabIndicator tabs={TABS} value={tab} onChange={setTab} panelId="activity-panel" />
+      <TabIndicator tabs={tabs} value={tab} onChange={setTab} panelId="activity-panel" />
       <div id="activity-panel" role="tabpanel" aria-labelledby={tabId("activity-panel", tab)}>
         <SlideDirection index={TABS.findIndex((t) => t.id === tab)}>
           <EmptyState
             empty={shown.length === 0}
-            fallback={<p className="text-muted-fg py-5 text-center text-sm">Nothing here.</p>}
+            fallback={<p className="text-muted-fg py-5 text-center text-sm">{t("empty")}</p>}
           >
             <MotionRows
               rows={shown}
               getId={(e) => e.id}
               className="flex flex-col gap-1"
               render={(e) => (
-                <SwipeRow actions={[{ label: "Archive", onAction: () => archive.remove(e) }]}>
+                <SwipeRow actions={[{ label: t("archive"), onAction: () => archive.remove(e) }]}>
                   <Press
                     aria-pressed={selected.has(e.id)}
                     onClick={() => toggle(e.id)}
                     className={`concentric flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors ${selected.has(e.id) ? "bg-accent/10" : "hover:bg-secondary"}`}
                   >
-                    <span className={e.kind === "error" ? "text-danger" : ""}>{e.title}</span>
-                    <span className="text-muted-fg text-xs">{e.time}</span>
+                    {/* Event text is data from the server, not interface text. */}
+                    <span translate="no" className={e.kind === "error" ? "text-danger" : ""}>
+                      {e.title}
+                    </span>
+                    <span translate="no" className="text-muted-fg text-xs">
+                      {e.time}
+                    </span>
                   </Press>
                 </SwipeRow>
               )}
@@ -143,7 +151,7 @@ export const Activity = () => {
           onClick={archiveSelected}
           className="bg-accent text-accent-fg rounded-full px-3 py-1 text-sm"
         >
-          Archive
+          {t("archive")}
         </Press>
       </FloatingToolbar>
     </Card>

@@ -3,6 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Gallery: the expressive tier. Kept away from data, tables and forms in real pages.
+ *   i18n-ignore-file: dev-only gallery behind MOTION_GALLERY; its demo copy stays English.
  * @whererun [CLIENT]
  */
 

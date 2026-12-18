@@ -9,24 +9,28 @@
  * @whererun [SHARED]
  */
 
+import a11y from "../../messages/en/a11y.json";
 import charts from "../../messages/en/charts.json";
 import common from "../../messages/en/common.json";
 import feedback from "../../messages/en/feedback.json";
 import help from "../../messages/en/help.json";
 import nav from "../../messages/en/nav.json";
 import overview from "../../messages/en/overview.json";
+import records from "../../messages/en/records.json";
 import shell from "../../messages/en/shell.json";
 import { DATA_MESSAGES } from "./data-messages";
 import { TARGET_MESSAGES } from "./target-messages";
 
 /** The English messages, by namespace: the stack's, then the data tier's and the target's. */
 export const ENGLISH = {
+  a11y,
   charts,
   common,
   feedback,
   help,
   nav,
   overview,
+  records,
   shell,
   ...DATA_MESSAGES,
   ...TARGET_MESSAGES,

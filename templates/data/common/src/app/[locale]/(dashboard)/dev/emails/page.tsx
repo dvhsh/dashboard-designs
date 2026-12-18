@@ -3,6 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Dev-only preview of every email template. A 404 in production.
+ *   i18n-ignore-file: dev-only email preview page; it renders the emails, which translate themselves.
  * @whererun [SERVER]
  */
 

@@ -12,7 +12,8 @@ import { code, violation } from "./design";
 import { read, stripComments, type Violation } from "./files";
 
 /** A `header:` whose value is JSX or a call, so not a string at runtime. */
-const NON_STRING_HEADER = /\bheader:\s*(?:<|[A-Za-z_$][\w$.]*\()/;
+/** JSX or a call; a translator call (`t("title")`) returns a string and does not count. */
+const NON_STRING_HEADER = /\bheader:\s*(?:<|(?!t\()[A-Za-z_$][\w$.]*\()/;
 const LABEL = /\blabel:\s*["'`][^"'`]+["'`]/;
 /** Lines around a header searched for its label: the column object, roughly. */
 const LABEL_WINDOW = 4;

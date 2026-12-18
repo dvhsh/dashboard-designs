@@ -3,5 +3,16 @@
     "title": "Traffic, last 30 days",
     "visits": "Visits",
     "returning": "Returning visitors"
+  },
+  "title": "Overview",
+  "activity": {
+    "title": "Activity",
+    "all": "All",
+    "errors": "Errors",
+    "undo": "Undo archive ({count})",
+    "failed": "Could not archive. The event is back in the list.",
+    "empty": "Nothing here.",
+    "archive": "Archive",
+    "refresh": "Refresh activity"
   }
 }

@@ -4,6 +4,7 @@
  * @created {{created}}
  * @description /motion demos for the UI principle components: ScrollPeek (closure),
  *   SetupChecklist (Zeigarnik), the EmptyMessage kinds and InlineNotice (banner blindness).
+ *   i18n-ignore-file: dev-only gallery behind MOTION_GALLERY; its demo copy stays English.
  * @whererun [CLIENT]
  */
 
