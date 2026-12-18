@@ -8,6 +8,7 @@
  */
 
 import { headers } from "next/headers";
+import { cache } from "react";
 import { TOTP_REQUIRED, totpRequired } from "@/constants/auth";
 import { localeRedirect } from "@/i18n/redirect";
 import type { Actor } from "@/lib/auth/actor";
@@ -76,6 +77,14 @@ export type SessionDeps = {
 const defaults: SessionDeps = { headers, auth: getAuth };
 
 /**
+ * The request's actor, read once per request however many server components ask (the layout's
+ * checks and the page share it).
+ */
+export const requestActor = cache(
+  async (): Promise<Actor | null> => actorFrom(await headers(), await getAuth()),
+);
+
+/**
  * The signed-in user, even one that must set up TOTP first. Only for /setup-2fa and its actions.
  * @param deps Overrides for tests.
  * @throws AppError UNAUTHORIZED when nobody is signed in.
@@ -83,7 +92,10 @@ const defaults: SessionDeps = { headers, auth: getAuth };
 export const requireSetupUser = async (
   deps: SessionDeps = defaults,
 ): Promise<Extract<Actor, { kind: "user" }>> => {
-  const actor = await actorFrom(await deps.headers(), await deps.auth());
+  const actor =
+    deps === defaults
+      ? await requestActor()
+      : await actorFrom(await deps.headers(), await deps.auth());
   if (actor?.kind !== "user") throw new AppError("UNAUTHORIZED");
   return actor;
 };

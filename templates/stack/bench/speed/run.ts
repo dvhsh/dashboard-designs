@@ -95,10 +95,10 @@ const measure = async (browser: Browser, url: string, route: string, from: strin
     }
     await context.close();
   }
-  return Object.fromEntries(METRICS.map((m) => [m, Math.round(median(samples[m]))])) as Record<
-    Metric,
-    number
-  >;
+  // A route with no nav link to click has no click-to-content sample: that metric is left out.
+  return Object.fromEntries(
+    METRICS.filter((m) => samples[m].length > 0).map((m) => [m, Math.round(median(samples[m]))]),
+  ) as Record<Metric, number>;
 };
 
 const write = (path: string, data: SpeedResult) => {

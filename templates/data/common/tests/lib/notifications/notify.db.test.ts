@@ -43,7 +43,7 @@ describe("notify", () => {
     for (let i = 0; i < 8; i++)
       await notify(
         { userId: "ana", kind: "system", text: `n${i}`, href: null },
-        { db, now: at(i * 1000), keep: 5 },
+        { db, now: at(i * 1000), keep: 5, trimEvery: 1 },
       );
     await notify({ userId: "ben", kind: "system", text: "b", href: null }, { db, now: at(0) });
     const mine = await db.repo(notifications).findMany({ where: { userId: "ana" }, limit: 200 });

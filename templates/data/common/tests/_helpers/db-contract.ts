@@ -86,6 +86,42 @@ export const dbContract = (open: () => Promise<Db>): void => {
       expect(await repo.update("missing", { name: "x" })).toBeNull();
     });
 
+    test("sortBy and atMost: only rows up to a bound, in that field's order, one page", async () => {
+      const repo = (await open()).repo(things);
+      for (const [name, note] of [
+        ["c", "2026-03"],
+        ["a", "2026-01"],
+        ["d", "2026-09"],
+        ["b", "2026-02"],
+      ])
+        await repo.insert({ name, org: "o", tags: [], note });
+      const due = await repo.findMany({
+        where: { org: "o" },
+        atMost: { note: "2026-03" },
+        sortBy: "note",
+        limit: 2,
+      });
+      expect(due.items.map((t) => t.name)).toEqual(["a", "b"]);
+      const newest = await repo.findMany({
+        where: { org: "o" },
+        sortBy: "note",
+        order: "desc",
+        limit: 1,
+      });
+      expect(newest.items.map((t) => t.name)).toEqual(["d"]);
+    });
+
+    test("updateMany changes every matching row in one step and counts them", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ name: "m1", org: "many", tags: [], note: null });
+      await repo.insert({ name: "m2", org: "many", tags: [], note: null });
+      await repo.insert({ name: "m3", org: "many", tags: [], note: "read" });
+      await repo.insert({ name: "other", org: "else", tags: [], note: null });
+      expect(await repo.updateMany({ org: "many", note: null }, { note: "read" })).toBe(2);
+      expect((await repo.findMany({ where: { org: "many", note: "read" } })).items).toHaveLength(3);
+      expect((await repo.findOne({ name: "other" }))?.note).toBeNull();
+    });
+
     test("updateIf changes a row only while it still matches, in one step", async () => {
       const repo = (await open()).repo(things);
       const made = await repo.insert({ name: "c", org: "o", tags: [] });
