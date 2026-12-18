@@ -16,6 +16,7 @@ export const A11Y_CHECKS = [
   "text-resize",
   "text-spacing",
   "target-size",
+  "popovers",
 ] as const;
 
 /** One check id. */

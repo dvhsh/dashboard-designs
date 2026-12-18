@@ -96,7 +96,11 @@ export const DatePicker = ({
           <DateInput className="flex">
             {(segment) => <DateSegment segment={segment} className={SEGMENT} />}
           </DateInput>
-          <Button aria-label={text("inputs.openCalendar")} className="text-muted-fg">
+          <Button
+            aria-label={text("inputs.openCalendar")}
+            data-a11y-open=""
+            className="text-muted-fg"
+          >
             ▾
           </Button>
         </Group>

@@ -20,5 +20,29 @@
     "activeUsers": "Active users",
     "requests": "Requests today",
     "errorRate": "Error rate"
+  },
+  "report": {
+    "title": "New report",
+    "owner": "Owner",
+    "ownerHint": "Who answers for it.",
+    "tags": "Tags",
+    "tagsHint": "Up to three.",
+    "due": "Due",
+    "attachments": "Attachments",
+    "attachmentsHint": "Up to 1 MB each. Not stored: this is a sample.",
+    "submit": "Create report",
+    "sent": "Report checked",
+    "sentBody": "Owner {owner}, due {due}, {files, plural, =0 {no attachments} one {# attachment} other {# attachments}}.",
+    "ownerRequired": "Choose an owner from the list.",
+    "tagsInvalid": "Choose up to three tags from the list.",
+    "dueRequired": "Enter a due date.",
+    "dueInPast": "The due date has passed. Pick today or later.",
+    "attachmentTooBig": "Each attachment can be up to 1 MB.",
+    "tagNames": {
+      "billing": "Billing",
+      "ops": "Operations",
+      "growth": "Growth",
+      "design": "Design"
+    }
   }
 }

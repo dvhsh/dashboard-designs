@@ -23,7 +23,7 @@ type Search = Record<string, string | string[] | undefined>;
 const RecordsPage = ({ searchParams }: { searchParams: Promise<Search> }) => {
   const t = useTranslations("records");
   return (
-    <Messages ns={["records"]}>
+    <Messages ns={["records", "inputs"]}>
       <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
         <h1 className="text-xl font-semibold">{t("title")}</h1>
         <Card>
