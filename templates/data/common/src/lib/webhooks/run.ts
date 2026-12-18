@@ -83,7 +83,7 @@ export const runDue = async ({
             ? checkResolved(await resolve(new URL(endpoint.url).hostname.replace(/^\[|\]$/g, "")))
             : null))
         : "endpoint off";
-      if (!endpoint || !endpoint.enabled || refused) {
+      if (!endpoint?.enabled || refused) {
         await deliveries.update(delivery.id, {
           status: "failed",
           lastError: refused ?? "endpoint off",
