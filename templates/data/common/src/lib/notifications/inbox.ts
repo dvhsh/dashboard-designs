@@ -1,0 +1,91 @@
+/**
+ * @file inbox.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description A person's notifications and email settings. Every function works on the caller's own rows only.
+ * @whererun [SERVER]
+ */
+
+import { NOTIFICATION_KINDS, type NotificationKind } from "@/constants/notifications";
+import type { Actor } from "@/lib/auth/actor";
+import {
+  type Notification,
+  notificationPrefs,
+  notifications,
+} from "@/lib/db/collections/notifications";
+import type { Db } from "@/lib/db/types";
+
+type Deps = { db: Db; now?: () => Date };
+
+/** The person a request acts for: a user, or an API key's owner. */
+const ownerOf = (actor: Actor): string | null =>
+  actor.kind === "user" ? actor.id : actor.kind === "apiKey" ? actor.userId : null;
+
+/**
+ * Every notification of one person, newest first. Reads all pages: a person holds at most
+ * NOTIFICATIONS_KEPT, so this stays small.
+ * @param userId The person.
+ * @param db The database.
+ */
+export const allOf = async (userId: string, db: Db): Promise<Notification[]> => {
+  const repo = db.repo(notifications);
+  const items: Notification[] = [];
+  let after: string | undefined;
+  do {
+    const page = await repo.findMany({ where: { userId }, limit: 200, after });
+    items.push(...page.items);
+    after = page.next ?? undefined;
+  } while (after);
+  return items.sort((a, b) =>
+    a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1,
+  );
+};
+
+/** Email settings with each kind's default filled in. */
+export type Prefs = Record<NotificationKind, boolean>;
+
+/**
+ * The caller's email settings.
+ * @param actor The caller.
+ * @param deps The database.
+ */
+export const getPrefs = async (actor: Actor, { db }: Deps): Promise<Prefs> =>
+  prefsOf(ownerOf(actor) ?? "", db);
+
+/**
+ * A person's email settings, defaults filled in.
+ * @param userId The person.
+ * @param db The database.
+ */
+export const prefsOf = async (userId: string, db: Db): Promise<Prefs> => {
+  const saved = userId ? await db.repo(notificationPrefs).findById(userId) : null;
+  return Object.fromEntries(
+    (Object.keys(NOTIFICATION_KINDS) as NotificationKind[]).map((k) => [
+      k,
+      saved?.email[k] ?? NOTIFICATION_KINDS[k].email,
+    ]),
+  ) as Prefs;
+};
+
+/**
+ * Saves the caller's email settings; kinds left out keep what they were.
+ * @param actor The caller.
+ * @param change Kinds to turn on or off.
+ * @param deps The database.
+ */
+export const setPrefs = async (
+  actor: Actor,
+  change: Partial<Prefs>,
+  { db }: Deps,
+): Promise<Prefs> => {
+  const userId = ownerOf(actor);
+  if (!userId) return prefsOf("", db);
+  const known = Object.fromEntries(
+    Object.entries(change).filter(([k, v]) => k in NOTIFICATION_KINDS && typeof v === "boolean"),
+  );
+  const repo = db.repo(notificationPrefs);
+  const saved = await repo.findById(userId);
+  if (saved) await repo.update(userId, { email: { ...saved.email, ...known } });
+  else await repo.insert({ id: userId, email: known });
+  return prefsOf(userId, db);
+};
