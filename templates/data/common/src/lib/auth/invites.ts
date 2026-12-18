@@ -16,6 +16,7 @@ import { recordAudit } from "@/lib/db/collections/audit-log";
 import { type Invite, inviteClaims, invites } from "@/lib/db/collections/invites";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
+import { notify } from "@/lib/notifications/notify";
 
 /** What the invite functions need. `now` and `openSignup` are for tests. */
 export type InviteDeps = { db: Db; now?: () => Date };
@@ -270,6 +271,15 @@ export const registerAccount = async (
       targetId: invite.id,
       after: { role: invite.role },
     });
+    await notify(
+      {
+        userId: invite.createdBy,
+        kind: "invite",
+        text: `notifications.text.inviteAccepted?${new URLSearchParams({ email: input.email.trim().toLowerCase() })}`,
+        href: "/settings",
+      },
+      { db, now },
+    );
     return afterCreate({ auth, db }, { userId, role: invite.role, email: input.email }, false);
   }
   if ((await userCount(auth)) === 0) {
