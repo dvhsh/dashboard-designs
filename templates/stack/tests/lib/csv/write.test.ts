@@ -27,12 +27,24 @@ describe("toCsv", () => {
 });
 
 describe("guardCell", () => {
-  test.each(["=1+1", "+1", "-2+3", "@SUM(A1)", "\tx", "\rx"])("%s is kept as text", (v) => {
+  test.each([
+    "=1+1",
+    "+1",
+    "-2+3",
+    "@SUM(A1)",
+    "\tx",
+    "\rx",
+    " =1+1",
+    "\u00a0=1",
+    "\uFF1D1",
+    "\n=1",
+  ])("%s is kept as text", (v) => {
     expect(guardCell(v)).toBe(`'${v}`);
   });
   test("plain text and plain numbers stay as they are", () => {
     expect(guardCell("hello")).toBe("hello");
     expect(guardCell("-12.5")).toBe("-12.5");
+    expect(guardCell("-1e3")).toBe("-1e3");
   });
 });
 

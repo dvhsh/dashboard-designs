@@ -14,11 +14,16 @@ import { useState } from "react";
 import { FileInput } from "@/components/shared/inputs/file-input";
 import { Press } from "@/components/shared/motion/press";
 import { Dialog } from "@/components/ui/dialog";
+import { useText } from "@/i18n/use-text";
 import { type CheckedRows, checkRows } from "@/lib/csv/check";
 import { CsvError, parseCsv } from "@/lib/csv/parse";
 import { announce } from "@/lib/feedback/announce";
 import { queryKeys } from "@/lib/query/keys";
-import { type ImportedRecord, RECORD_IMPORT_SCHEMA } from "@/lib/sample/record-schema";
+import {
+  type ImportedRecord,
+  MAX_IMPORT_ROWS,
+  RECORD_IMPORT_SCHEMA,
+} from "@/lib/sample/record-schema";
 import type { ImportResult } from "@/lib/sample/records-import";
 
 /** The largest file read, in bytes. */
@@ -37,6 +42,7 @@ export type RecordsImportProps = {
 export const RecordsImport = ({ importAction, onDone }: RecordsImportProps) => {
   const t = useTranslations("records.import");
   const client = useQueryClient();
+  const text = useText();
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState<CheckedRows<ImportedRecord> | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -54,10 +60,17 @@ export const RecordsImport = ({ importAction, onDone }: RecordsImportProps) => {
     const [file] = files;
     if (!file) return;
     try {
-      setChecked(checkRows(parseCsv(await file.text()), RECORD_IMPORT_SCHEMA));
+      setChecked(
+        checkRows(parseCsv(await file.text(), { maxRows: MAX_IMPORT_ROWS }), RECORD_IMPORT_SCHEMA),
+      );
     } catch (error) {
       if (!(error instanceof CsvError)) throw error;
-      setProblem(t("parseError", { line: error.line }));
+      // Parsed on the main thread: fine up to MAX_FILE_BYTES; a bigger cap wants a worker.
+      setProblem(
+        error.message === "errors.csvTooManyRows"
+          ? t("tooMany")
+          : t("parseError", { line: error.line }),
+      );
     }
   };
 
@@ -67,7 +80,7 @@ export const RecordsImport = ({ importAction, onDone }: RecordsImportProps) => {
     const result = await importAction(checked.good);
     setBusy(false);
     if (!result.ok) {
-      setProblem(t(result.error.replace("records.import.", "") as "invalid"));
+      setProblem(t(result.error));
       return;
     }
     announce(t("done", { count: result.added }));
@@ -110,7 +123,9 @@ export const RecordsImport = ({ importAction, onDone }: RecordsImportProps) => {
               {checked.bad.length > 0 ? (
                 <ul className="text-danger flex flex-col gap-1 text-sm">
                   {checked.bad.map((b) => (
-                    <li key={`${b.line}-${b.field}`}>{t("problem", b)}</li>
+                    <li key={`${b.line}-${b.field}`}>
+                      {t("problem", { ...b, message: text(b.message) })}
+                    </li>
                   ))}
                 </ul>
               ) : null}

@@ -133,5 +133,7 @@ Then open the list, sort, search, change page and size, reload, and paste the UR
 - The browser parses and checks the file first, and shows the counts, a preview and each problem by line. Nothing is written yet.
 - **Import N rows** sends only the good rows. The server action checks every row again with the same schema (`src/lib/sample/record-schema.ts`).
 - The import is all or nothing, and capped (2,000 rows). A file is at most 1 MB, within the server action's body limit.
-- Imported text is kept as text: a formula-looking title stays a string.
+- Imported text is kept as text: a formula-looking title stays a string, and the writer's guard `'` is dropped on the way in, so an export imports back unchanged.
+- Schema messages are keys (`errors.csv*`), never zod's English. Amounts are checked as text, and dates must be ISO.
+- For real data, put the import action behind auth (`action()` in the data tier), rate-limit it, and set `serverActions.bodySizeLimit` explicitly.
 

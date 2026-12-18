@@ -7,14 +7,14 @@
  */
 
 import { z } from "zod";
-import { RECORD_IMPORT_SCHEMA } from "@/lib/sample/record-schema";
+import { MAX_IMPORT_ROWS, RECORD_IMPORT_SCHEMA } from "@/lib/sample/record-schema";
 import { addRecords } from "@/lib/sample/records-data";
 
-/** The most rows one import adds. */
-export const MAX_IMPORT_ROWS = 2000;
+export { MAX_IMPORT_ROWS };
 
 /** The import's answer: how many were added, or a message key. */
-export type ImportResult = { ok: true; added: number } | { ok: false; error: string };
+export type ImportResult =
+  { ok: true; added: number } | { ok: false; error: "invalid" | "tooMany" };
 
 const BATCH = z.array(RECORD_IMPORT_SCHEMA).max(MAX_IMPORT_ROWS);
 
@@ -27,10 +27,7 @@ export const importRecords = (raw: unknown): ImportResult => {
   if (!parsed.success)
     return {
       ok: false,
-      error:
-        Array.isArray(raw) && raw.length > MAX_IMPORT_ROWS
-          ? "records.import.tooMany"
-          : "records.import.invalid",
+      error: Array.isArray(raw) && raw.length > MAX_IMPORT_ROWS ? "tooMany" : "invalid",
     };
   return { ok: true, added: addRecords(parsed.data).length };
 };

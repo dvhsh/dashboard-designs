@@ -11,17 +11,25 @@ export type CsvColumn = { readonly key: string; readonly header: string };
 
 type Cell = string | number | boolean | null | undefined;
 
-const TRIGGER = /^[=+\-@\t\r]/;
-const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/;
+// Formula starts, including full-width forms some spreadsheets fold to ASCII.
+const TRIGGER = /^[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]/;
+const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i;
 const NEEDS_QUOTES = /[",\r\n]/;
+
+/**
+ * True when a spreadsheet could run `value` as a formula: a formula start, also after leading
+ * spaces (some importers trim first). Plain numbers, negative ones included, are not formulas.
+ * @param value The cell text.
+ */
+export const isFormulaLike = (value: string): boolean =>
+  (TRIGGER.test(value) || TRIGGER.test(value.trimStart())) && !PLAIN_NUMBER.test(value);
 
 /**
  * A cell a spreadsheet would read as a formula, kept as text with a leading `'`. Plain negative
  * numbers stay numbers.
  * @param value The cell text.
  */
-export const guardCell = (value: string): string =>
-  TRIGGER.test(value) && !PLAIN_NUMBER.test(value) ? `'${value}` : value;
+export const guardCell = (value: string): string => (isFormulaLike(value) ? `'${value}` : value);
 
 const cell = (value: Cell): string => {
   if (value === null || value === undefined) return "";

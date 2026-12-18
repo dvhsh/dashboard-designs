@@ -50,4 +50,9 @@ describe("parseCsv", () => {
   test("too many rows is refused", () => {
     expect(() => parseCsv(`a\n${"1\n".repeat(6)}`, { maxRows: 5 })).toThrow(CsvError);
   });
+
+  test("CR-only files count lines inside quoted cells too", () => {
+    const { rows } = parseCsv('a\r"x\ry"\rz\r');
+    expect(rows.map((r) => r.line)).toEqual([2, 4]);
+  });
 });
