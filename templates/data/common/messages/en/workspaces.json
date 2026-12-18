@@ -41,5 +41,6 @@
   "projectName": "Project name",
   "addProject": "Add project",
   "noProjects": "No projects in this workspace yet.",
-  "settingsLink": "Workspace settings"
+  "settingsLink": "Workspace settings",
+  "webhooksLink": "Webhooks"
 }

@@ -45,6 +45,8 @@ export const ProjectsBody = async () => {
       </Card>
       <p className="text-sm">
         <Link href="/settings/workspace">{t("settingsLink")}</Link>
+        {" · "}
+        <Link href="/settings/webhooks">{t("webhooksLink")}</Link>
       </p>
     </>
   );
