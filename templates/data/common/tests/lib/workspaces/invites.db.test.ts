@@ -8,7 +8,8 @@
 
 import { beforeEach, describe, expect, test } from "vitest";
 import type { Auth } from "@/lib/auth/auth";
-import { acceptWorkspaceInvite } from "@/lib/workspaces/invites";
+import { actorFrom } from "@/lib/auth/session";
+import { acceptWorkspaceInvite, inviteMember } from "@/lib/workspaces/invites";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 
 let auth: Auth;
@@ -60,5 +61,30 @@ describe("workspace invitations", () => {
         headers: ana.headers,
       }),
     ).rejects.toBeTruthy();
+  });
+
+  test("an address with no account cannot be invited: they could never sign up", async () => {
+    const { ana, orgId } = await workspace();
+    await auth.api.setActiveOrganization({ body: { organizationId: orgId }, headers: ana.headers });
+    const actor = (await actorFrom(ana.headers, auth)) as never;
+    expect(
+      (
+        await inviteMember(
+          actor,
+          { email: "nobody@x.dev", role: "member" },
+          { auth, headers: ana.headers },
+        )
+      ).error,
+    ).toBe("workspaces.errors.noAccount");
+    await signUp(auth, "ben@x.dev");
+    expect(
+      (
+        await inviteMember(
+          actor,
+          { email: "ben@x.dev", role: "member" },
+          { auth, headers: ana.headers },
+        )
+      ).ok,
+    ).toBe(true);
   });
 });

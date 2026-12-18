@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { COLLECTIONS } from "@/lib/db/collections";
 import type { Collection, Db, Doc, Repo, Where } from "@/lib/db/types";
 
 /** A workspace's repo: the same calls, with `orgId` filled in and never taken from the caller. */
@@ -42,4 +43,21 @@ export const scopedRepo = <T extends Doc & { orgId: string }>(
         : null,
     remove: async (id) => ((await mine(id)) ? repo.remove(id) : false),
   };
+};
+
+/**
+ * Removes every row of every workspace collection that belongs to `orgId`, for a workspace that
+ * is gone (its last member deleted their account).
+ * @param db The database.
+ * @param orgId The workspace.
+ */
+export const purgeWorkspaceData = async (db: Db, orgId: string): Promise<void> => {
+  for (const collection of COLLECTIONS.filter((c) => c.scope === "org")) {
+    const repo = db.repo(collection);
+    let page = await repo.findMany({ where: { orgId } as Where<Doc>, limit: 200 });
+    while (page.items.length > 0) {
+      for (const row of page.items) await repo.remove(row.id);
+      page = await repo.findMany({ where: { orgId } as Where<Doc>, limit: 200 });
+    }
+  }
 };
