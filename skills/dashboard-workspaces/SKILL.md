@@ -24,12 +24,13 @@ People belong to workspaces, with a role in each (`owner`, `admin` or `member`).
 |---|---|
 | Workspaces, members, invitations, active workspace | better-auth `organization` plugin in `createAuth` (`invitationExpiresIn` 7 days). Teams are off. |
 | `actor.orgId` | `actorFrom` reads `session.activeOrganizationId` |
-| Switcher | `WorkspaceSwitcher` in the app shell's `status` slot. Switching reloads, so server pages read the new workspace. **New workspace** creates one and makes it active. |
+| Switcher | `WorkspaceSwitcher` in the app shell's `status` slot, a client component that loads `GET /api/workspaces` (`{ workspaces, active }`) after the page shows, so no page render waits on it. Switching reloads, so server pages read the new workspace. **New workspace** creates one and makes it active. |
 | Settings | `/settings/workspace`: rename, members and their roles, remove, invite, cancel, leave. The plugin checks each role and refuses to lose the last owner. |
 | Invitations | The `workspace-invite` mail links to `/workspace-invite?id=`. `acceptWorkspaceInvite` accepts only for the account the invitation was sent to, then makes the workspace active. |
 | Roles | `setMemberRole`: owners and admins manage, only an owner grants or removes ownership, and the last owner stays |
 | Invites | `inviteMember`: existing accounts only, because sign-up is invite-only. Invite them to the app first. |
 | Account deletion | Refused when others use a workspace the person owns and none of them owns it. A workspace the person was alone in goes, with its data (`purgeWorkspaceData`). |
+| Workspace deletion | Deleting a workspace (better-auth's organization delete) runs `purgeWorkspaceData` through `afterDeleteOrganization`: projects, webhook endpoints and their secrets, deliveries and jobs go with it. |
 
 ## Rulings
 

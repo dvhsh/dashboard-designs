@@ -25,10 +25,10 @@ await notify(
 | File | Use |
 |---|---|
 | `src/lib/db/collections/notifications.ts` | `notifications` and `notification_prefs` |
-| `src/lib/notifications/notify.ts` | `notify`. It keeps each person's newest `NOTIFICATIONS_KEPT` (200). |
-| `src/lib/notifications/inbox.ts` | `listNotifications`, `unreadCount`, `markRead` and `getPrefs`/`setPrefs`. These work on the caller's rows only, so another person's id is skipped. |
+| `src/lib/notifications/notify.ts` | `notify`. It keeps each person's newest `NOTIFICATIONS_KEPT` (200), trimming on about one call in 20 (`trimEvery`), so an inbox can run a little over between trims. |
+| `src/lib/notifications/inbox.ts` | `listNotifications`, `unreadCount`, `markRead` and `getPrefs`/`setPrefs`. `unreadCount` reads at most `UNREAD_CAP` (100) rows; mark-all-read is one `updateMany`. These work on the caller's rows only, so another person's id is skipped. |
 | `src/app/api/notifications/` | `GET /` (a page plus the unread count), `GET /unread`, and `POST /read` (`{ ids }` or `{ all: true }`) |
-| `src/components/shared/notification-bell.tsx` | The bell in `AppShell`'s `status` slot. It polls every `NOTIFICATION_POLL_MS` (60 s) and on window focus. Its name carries the count. |
+| `src/components/shared/notification-bell.tsx` | The bell in `AppShell`'s `status` slot. It polls every `NOTIFICATION_POLL_MS` (60 s) and on window focus. Its name carries the count, shown as 99+ past 99. |
 | `/notifications` | The inbox: open one to mark it read, Mark all read, the email settings, and **Send a test notification** |
 | `src/emails/notification.tsx` | `notificationMail` |
 
