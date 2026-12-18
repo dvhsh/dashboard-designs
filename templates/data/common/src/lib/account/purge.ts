@@ -2,11 +2,12 @@
  * @file purge.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Removes what the app keeps for a person when their account is deleted: uploads and their bytes, notifications, email settings and the invites they left open. Audit entries stay: that is what an audit log is for.
+ * @description Removes what the app keeps for a person when their account is deleted: uploads and their bytes, notifications, email settings, their terms acceptance and the invites they left open. Audit entries stay: that is what an audit log is for.
  * @whererun [SERVER]
  */
 
 import { invites } from "@/lib/db/collections/invites";
+import { legalAcceptances } from "@/lib/db/collections/legal";
 import { notificationPrefs, notifications } from "@/lib/db/collections/notifications";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Collection, Db, Doc, Where } from "@/lib/db/types";
@@ -57,6 +58,7 @@ export const purgeAccountData = async (
   for (const n of await every(db, notifications, { userId }))
     await db.repo(notifications).remove(n.id);
   await db.repo(notificationPrefs).remove(userId);
+  await db.repo(legalAcceptances).remove(userId);
   for (const i of await every(db, invites, { createdBy: userId }))
     if (!i.usedAt) await db.repo(invites).remove(i.id);
 };

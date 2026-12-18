@@ -14,6 +14,8 @@ import { NotificationBell } from "@/components/shared/notification-bell";
 import { RouteSkeleton } from "@/components/shared/route-skeleton";
 import { WorkspaceSwitcher } from "@/components/workspaces/workspace-switcher";
 import { Messages } from "@/i18n/provider";
+import { env } from "@/lib/env";
+import { legalConfig } from "@/lib/legal/config";
 
 /** Wraps dashboard pages in the shell. */
 const DashboardLayout = ({ children }: { children: ReactNode }) => (
@@ -31,9 +33,13 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => (
     }
   >
     <TotpGate>
-      <Suspense fallback={<RouteSkeleton />}>
-        <LegalCheck>{children}</LegalCheck>
-      </Suspense>
+      {legalConfig(env) ? (
+        <Suspense fallback={<RouteSkeleton />}>
+          <LegalCheck>{children}</LegalCheck>
+        </Suspense>
+      ) : (
+        children
+      )}
     </TotpGate>
   </AppShell>
 );

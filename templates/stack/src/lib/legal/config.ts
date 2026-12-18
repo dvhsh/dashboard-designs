@@ -15,6 +15,7 @@ export type LegalEnv = {
   LEGAL_DMCA_CONTACT?: string;
   LEGAL_MIN_AGE?: number;
   LEGAL_REFUNDS?: boolean;
+  LEGAL_REFUND_DAYS?: number;
   LEGAL_VERSION?: string;
 };
 
@@ -26,6 +27,8 @@ export type LegalConfig = {
   address: string | null;
   minAge: number;
   refunds: boolean;
+  /** Days after a charge in which a refund is promised. */
+  refundDays: number;
   /** The current terms' effective date, `YYYY-MM-DD`; a new one asks everyone to accept again. */
   version: string;
 };
@@ -59,6 +62,7 @@ export const legalConfig = (env: LegalEnv): LegalConfig | null => {
     address: env.LEGAL_ADDRESS ?? null,
     minAge: env.LEGAL_MIN_AGE ?? 13,
     refunds: env.LEGAL_REFUNDS ?? false,
+    refundDays: env.LEGAL_REFUND_DAYS ?? 14,
     version: env.LEGAL_VERSION ?? "2026-01-01",
   };
 };

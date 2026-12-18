@@ -88,3 +88,43 @@ Each app writes these from scratch, badly, at launch. The plugin ships them as a
   - `forms.db.test.ts`: register without the checkbox is refused while legal is on, and passes while off.
 - `web-vitals-reporter`: nothing is sent without analytics consent while legal is on. A component test if one exists, otherwise a lib test of the decision.
 - No markup tests.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first, where the behaviour is testable.
+
+Fixed:
+
+- Critical: withdrawing consent did not stop measuring until a reload. Consent is now checked at every measurement and every send, and `saveConsent` signals the page. The data tier's `/api/vitals` also drops beacons without analytics consent while legal mode is on, so consent is honoured on the server as the spec promised (`save-consent.test.ts`, `consent.test.ts`).
+- Critical: the sub-processor page could claim there were none. The host is always listed (`LEGAL_HOSTING=Name|link` on Coolify, Cloudflare on Workers), and so are a database or cache on another host (`subprocessors.test.ts`).
+- The privacy template gains:
+  - the controller's contact and address
+  - legal bases per purpose
+  - international transfers
+  - concrete retention
+  - the right to complain
+  - children's data
+
+  It also carries an operator comment: the "do not sell or share" statements must change if tracking is added.
+- The DMCA template gains the agent's address, the six notice elements stated correctly, the counter-notice and restoration process, a defined repeat-infringer rule, and a note to register the agent.
+- The refund window is `LEGAL_REFUND_DAYS` (default 14, `<RefundDays />`), not a hardcoded promise (`config.test.ts`).
+- Deleting an account now removes its terms acceptance (`purge.db.test.ts`).
+- `/legal/accept` asks for the age confirmation too, so people who signed up another way confirm it. The accept action redirects to the dashboard on the server, in the person's locale.
+- The banner comes first in the page, so keyboard and screen-reader users meet it first.
+- Minor, fixed:
+  - `saveConsent` moved to `lib/legal/save-consent.ts`.
+  - `LEGAL_CONTACT` is validated as an email.
+  - Sub-processor keys are typed.
+  - The dashboard adds the legal Suspense boundary only while legal mode is on.
+
+Rulings on the rest:
+
+- The legal check runs when the dashboard layout renders on the server, which is every full load. A person mid-session meets it on their next load. Server actions and API routes are not gated.
+- Each dashboard render reads the session in up to three places. Session reads are cached by better-auth's cookie cache.
+- A failure recording acceptance after sign-up leaves the person to meet the gate, which now also asks for their age.
+- The consent switch renders unchecked for a moment before reading the cookie. A click in that moment saves an explicit choice, not a wrong one.
+- Templates that reference a component the page does not pass fail on that page only. The pages pass all six, and adding one means adding it to `fill`.
+- Changing `LEGAL_VERSION` asks everyone again. The skill says to change it only for changes that matter.
+
+No deferred minors.
+

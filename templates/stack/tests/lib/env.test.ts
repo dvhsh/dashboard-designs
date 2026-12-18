@@ -33,6 +33,7 @@ describe("parseEnv", () => {
       LEGAL: false,
       LEGAL_MIN_AGE: 13,
       LEGAL_REFUNDS: false,
+      LEGAL_REFUND_DAYS: 14,
       LEGAL_VERSION: "2026-01-01",
     });
   });
@@ -80,6 +81,7 @@ describe("parseEnv", () => {
       LEGAL: false,
       LEGAL_MIN_AGE: 13,
       LEGAL_REFUNDS: false,
+      LEGAL_REFUND_DAYS: 14,
       LEGAL_VERSION: "2026-01-01",
     });
   });

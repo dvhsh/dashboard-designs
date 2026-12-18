@@ -18,10 +18,12 @@ const beacon = (body: string): boolean =>
 /** Collects vitals and sends them when the page is hidden or unloads. Renders nothing. */
 const WebVitalsReporter = ({ legal = false }: { legal?: boolean }) => {
   useEffect(() => {
-    // In legal mode, nothing is measured without analytics consent.
-    if (!mayMeasure(legal, document.cookie)) return;
-    const queue = createVitalsQueue(beacon);
+    // In legal mode, nothing is measured or sent without analytics consent, checked at every
+    // measurement and send, so withdrawing consent takes effect at once.
+    const allowed = () => mayMeasure(legal, document.cookie);
+    const queue = createVitalsQueue((body) => (allowed() ? beacon(body) : true));
     const push = (metric: Metric) =>
+      allowed() &&
       queue.push({
         metric: metric.name,
         rating: metric.rating,

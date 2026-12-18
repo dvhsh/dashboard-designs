@@ -20,13 +20,14 @@ export const generateMetadata = titled("account.acceptTerms.title");
 /** The page; 404 while legal mode is off. */
 const AcceptPage = () => {
   const t = useTranslations("account.acceptTerms");
-  if (!legalConfig(env)) notFound();
+  const config = legalConfig(env);
+  if (!config) notFound();
   return (
     <Messages ns={["account", "auth"]}>
       <main id="main" className="mx-auto flex max-w-xl flex-col gap-5 p-5">
         <h1 className="text-xl font-semibold">{t("title")}</h1>
         <Card>
-          <AcceptTerms />
+          <AcceptTerms minAge={config.minAge} />
         </Card>
       </main>
     </Messages>

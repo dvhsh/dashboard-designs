@@ -10,11 +10,11 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { saveConsent } from "@/components/shared/legal/cookie-banner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { announce } from "@/lib/feedback/announce";
 import { mayMeasure } from "@/lib/legal/consent";
+import { saveConsent } from "@/lib/legal/save-consent";
 
 /** The analytics switch. */
 export const ConsentControls = () => {

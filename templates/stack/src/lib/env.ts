@@ -54,7 +54,7 @@ const fields = {
   /** The company or person the legal pages name. Required with LEGAL=true. */
   LEGAL_COMPANY: z.string().min(1).optional(),
   /** Where people send legal and privacy requests: an email. Required with LEGAL=true. */
-  LEGAL_CONTACT: z.string().min(3).optional(),
+  LEGAL_CONTACT: z.email().optional(),
   /** A postal address for the legal pages, when the company has one to publish. */
   LEGAL_ADDRESS: z.string().min(3).optional(),
   /** The DMCA agent's contact; LEGAL_CONTACT by default. */
@@ -63,6 +63,10 @@ const fields = {
   LEGAL_MIN_AGE: z.coerce.number().int().min(13).max(21).default(13),
   /** true when the app charges: adds the refund policy. */
   LEGAL_REFUNDS: z.stringbool().default(false),
+  /** Days after a charge in which the refund policy promises a refund. */
+  LEGAL_REFUND_DAYS: z.coerce.number().int().min(0).max(365).default(14),
+  /** The host on Coolify, for the sub-processor list: `Name|privacy policy link`. */
+  LEGAL_HOSTING: z.string().min(1).optional(),
   /** The current terms' effective date; changing it asks everyone to accept again. */
   LEGAL_VERSION: z.iso.date().default("2026-01-01"),
   /** The captcha's public site key. Unset with the secret: no captcha. */
@@ -103,6 +107,7 @@ const PLACEHOLDERS: Env = {
   LEGAL: false,
   LEGAL_MIN_AGE: 13,
   LEGAL_REFUNDS: false,
+  LEGAL_REFUND_DAYS: 14,
   LEGAL_VERSION: "2026-01-01",
 };
 
