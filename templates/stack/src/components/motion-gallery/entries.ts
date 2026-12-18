@@ -148,6 +148,13 @@ export const GALLERY_ENTRIES: GalleryEntry[] = [
     use: "submenus in one surface",
   },
   {
+    name: "HoverMenu",
+    tier: "strict",
+    file: "hover-menu",
+    section: "menus-inputs",
+    use: "hover submenus that stay open on the way over (menu aim)",
+  },
+  {
     name: "SearchExpand",
     tier: "strict",
     file: "search-expand",
