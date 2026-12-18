@@ -10,18 +10,22 @@ import {
   UPLOAD_KINDS,
   UPLOAD_NAME_MAX,
   UPLOAD_PENDING_MS,
+  UPLOAD_QUOTA_BYTES,
+  UPLOAD_UNUSED_MS,
   type UploadKind,
 } from "@/constants/uploads";
 import type { Actor } from "@/lib/auth/actor";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
+import { reportError } from "@/lib/observability/report-error";
+import type { Storage } from "@/lib/storage-types";
 
 /** What the browser declares before sending the bytes. */
 export type UploadRequest = { kind: UploadKind; name: string; size: number; type: string };
 
 /** What startUpload talks to. */
-export type UploadDeps = { db: Db; now?: () => Date };
+export type UploadDeps = { db: Db; storage?: Storage; now?: () => Date };
 
 const refuse = (
   key: string,
@@ -53,20 +57,30 @@ export const checkDeclared = (input: UploadRequest): void => {
 export const startUpload = async (
   input: UploadRequest,
   actor: Actor,
-  { db, now = () => new Date() }: UploadDeps,
+  { db, storage, now = () => new Date() }: UploadDeps,
 ): Promise<{ id: string; url: string }> => {
   if (actor.kind !== "user") throw new AppError("UNAUTHORIZED");
   checkDeclared(input);
   const repo = db.repo(uploads);
-  const cutoff = new Date(now().getTime() - UPLOAD_PENDING_MS).toISOString();
-  // Abandoned uploads go when their owner starts the next one: no sweeper to run.
-  const pending = await repo.findMany({
-    where: { userId: actor.id, status: "pending" },
-    limit: 200,
-  });
+  const at = now().getTime();
+  // Housekeeping when the owner starts the next upload, so no sweeper has to run: abandoned
+  // uploads, and finished ones no form used within a day, go with their bytes.
+  const mine = (await repo.findMany({ where: { userId: actor.id }, limit: 200 })).items;
+  const stale = (u: (typeof mine)[number]) =>
+    u.status === "pending"
+      ? at - Date.parse(u.createdAt) >= UPLOAD_PENDING_MS
+      : !u.usedAt && at - Date.parse(u.createdAt) >= UPLOAD_UNUSED_MS;
+  const gone = mine.filter(stale);
   await Promise.all(
-    pending.items.filter((u) => u.createdAt < cutoff).map((u) => repo.remove(u.id)),
+    gone.map(async (u) => {
+      await repo.remove(u.id);
+      await storage
+        ?.remove(u.key)
+        .catch((error: unknown) => reportError("warn", error, { area: "uploads", step: "sweep" }));
+    }),
   );
+  const held = mine.filter((u) => !gone.includes(u)).reduce((sum, u) => sum + u.size, 0);
+  if (held + input.size > UPLOAD_QUOTA_BYTES) throw refuse("uploadQuota", "TOO_LARGE");
   const id = crypto.randomUUID();
   await repo.insert({
     id,
@@ -78,6 +92,7 @@ export const startUpload = async (
     key: `u/${actor.id}/${id}`,
     status: "pending",
     createdAt: now().toISOString(),
+    usedAt: null,
   });
   return { id, url: `/api/uploads/${id}` };
 };

@@ -12,6 +12,7 @@ import { z } from "zod";
 import { UPLOAD_KINDS, type UploadKind } from "@/constants/uploads";
 import { action } from "@/lib/action";
 import { getDb } from "@/lib/db";
+import { storage } from "@/lib/storage";
 import { startUpload } from "@/lib/uploads/start";
 
 const declared = z.object({
@@ -24,5 +25,5 @@ const declared = z.object({
 /** Opens an upload; the limits are checked again when the bytes arrive. */
 export const startUploadAction = async (raw: unknown) =>
   action({ input: declared, permission: null }, async (data, actor) =>
-    startUpload(data, actor, { db: await getDb() }),
+    startUpload(data, actor, { db: await getDb(), storage }),
   )(raw);

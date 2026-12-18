@@ -22,7 +22,8 @@ export type Storage = {
   put: (
     key: string,
     body: ArrayBuffer | ReadableStream | string,
-    opts?: { contentType?: string },
+    /** `size`: the body's exact length, which R2 needs for a stream. */
+    opts?: { contentType?: string; size?: number },
   ) => Promise<void>;
   get: (key: string) => Promise<StoredFile | null>;
   remove: (key: string) => Promise<void>;

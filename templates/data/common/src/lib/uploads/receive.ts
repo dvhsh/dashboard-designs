@@ -87,12 +87,18 @@ export const receiveUpload = async (
     },
   });
 
+  // Each attempt writes its own key: a failing attempt can only remove its own bytes, never
+  // those of one that finished while it ran.
+  const key = `${upload.key.split("/").slice(0, 3).join("/")}/${crypto.randomUUID()}`;
   try {
-    await storage.put(upload.key, request.body.pipeThrough(guard), { contentType: upload.type });
+    await storage.put(key, request.body.pipeThrough(guard), {
+      contentType: upload.type,
+      size: upload.size,
+    });
   } catch (error) {
     // A partial object must not outlive the failure.
     await storage
-      .remove(upload.key)
+      .remove(key)
       .catch((cleanup: unknown) =>
         reportError("warn", cleanup, { area: "uploads", step: "cleanup" }),
       );
@@ -101,7 +107,7 @@ export const receiveUpload = async (
       (error instanceof AppError ? error : new AppError("VALIDATION", "errors.uploadIncomplete"))
     );
   }
-  const ready = await db.repo(uploads).update(upload.id, { status: "ready" });
+  const ready = await db.repo(uploads).update(upload.id, { status: "ready", key });
   if (!ready) throw new AppError("NOT_FOUND");
   return ready;
 };

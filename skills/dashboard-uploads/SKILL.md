@@ -18,7 +18,7 @@ Files upload one at a time, as soon as they are picked, through a ticketed route
    - A short body fails.
    - An image must start with its type's signature (PNG, JPEG, WebP); otherwise 415.
    - On any failure the stored object is removed and the upload stays pending.
-3. **Use.** The form submits the ids. The action resolves them with `readyUploads(ids, actor, kind)`, which keeps only the caller's own, finished uploads of that kind and drops the rest without a word.
+3. **Use.** The form submits the ids. Each finished attempt writes its own key (`u/<userId>/<id>/<attempt>`), so a failing retry can never delete the bytes of one that finished. The action resolves them with `readyUploads(ids, actor, kind)`, which keeps only the caller's own, finished uploads of that kind and drops the rest without a word.
 4. **Read.** `GET /api/uploads/<id>` serves the owner or an admin. Anyone else gets 404, never 403. Files are served with `nosniff`, and anything but an image downloads with an RFC 5987 encoded name.
 
 ## Files
@@ -35,6 +35,11 @@ Files upload one at a time, as soon as they are picked, through a ticketed route
 The sample is the profile picture on `/settings`: `AvatarForm`, then `setAvatarAction`, then `setAvatar`, which writes `user.image` as `/api/uploads/<id>`. It renders through `Img` with `unoptimized`, because the image optimizer would fetch it without the session.
 
 ## Limits
+
+- **Quota:** one person holds at most `UPLOAD_QUOTA_BYTES` (100 MB), pending and finished together. Past it, `errors.uploadQuota`.
+- **Housekeeping:** starting an upload removes that person's abandoned pending uploads (1 hour) and the finished ones no form used within a day (`UPLOAD_UNUSED_MS`), each with its bytes. A consumer marks what it keeps with `usedAt`. `setAvatar` does this, and also removes the picture it replaces.
+- **R2:** a streamed body needs a known length. `Storage.put` takes `size`, and the Cloudflare store wraps the stream in `FixedLengthStream`.
+- **API clients:** a PUT must carry `Content-Length` equal to the declared size, so chunked bodies are refused. An API key can read its user's files (GET) but cannot upload them.
 
 - **Workers:** a request body can be at most 100 MB on the free plan (more on paid plans).
 - **Next:** the proxy buffers up to 10 MB of a body. The `attachment` limit sits at exactly that.

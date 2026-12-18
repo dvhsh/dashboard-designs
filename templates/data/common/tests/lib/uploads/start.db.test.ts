@@ -12,6 +12,7 @@ import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 import { startUpload } from "@/lib/uploads/start";
+import { memoryStorage } from "../../_helpers/memory-storage";
 import { openTestDb } from "../../_helpers/test-db";
 
 const T0 = new Date("2026-12-17T12:00:00Z");
@@ -71,5 +72,36 @@ describe("startUpload", () => {
     await startUpload(png, ana, deps());
     expect(await db.repo(uploads).findById(old.id)).toBeNull();
     expect(await db.repo(uploads).findById(others.id)).not.toBeNull();
+  });
+
+  test("abandoned uploads go with their bytes, and unused finished ones after a day", async () => {
+    const storage = memoryStorage();
+    const day = 24 * 3_600_000;
+    const old = new Date(T0.getTime() - 2 * day);
+    const pending = await startUpload(png, ana, { db, storage, now: () => old });
+    const unused = await startUpload(png, ana, { db, storage, now: () => old });
+    const used = await startUpload(png, ana, { db, storage, now: () => old });
+    for (const u of [pending, unused, used]) await storage.put(`u/ana/${u.id}`, "x");
+    await db.repo(uploads).update(unused.id, { status: "ready" });
+    await db.repo(uploads).update(used.id, { status: "ready", usedAt: old.toISOString() });
+    await startUpload(png, ana, { db, storage, now: () => T0 });
+    expect(await db.repo(uploads).findById(pending.id)).toBeNull();
+    expect(await db.repo(uploads).findById(unused.id)).toBeNull();
+    expect(await db.repo(uploads).findById(used.id)).not.toBeNull();
+    expect(storage.files.has(`u/ana/${pending.id}`)).toBe(false);
+    expect(storage.files.has(`u/ana/${unused.id}`)).toBe(false);
+    expect(storage.files.has(`u/ana/${used.id}`)).toBe(true);
+  });
+
+  test("a person's stored bytes are capped", async () => {
+    const big = {
+      kind: "attachment" as const,
+      name: "a.bin",
+      size: 9_000_000,
+      type: "application/octet-stream",
+    };
+    for (let i = 0; i < 11; i++) await startUpload(big, ana, deps());
+    expect(await codeOf(startUpload(big, ana, deps()))).toBe("errors.uploadQuota");
+    expect(await codeOf(startUpload(big, ben, deps()))).toBe("ok");
   });
 });

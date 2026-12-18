@@ -35,6 +35,7 @@ import { getMailer } from "@/lib/mail";
 import { inviteMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
+import { storage } from "@/lib/storage";
 import { setAvatar } from "@/lib/uploads/avatar";
 
 /** Rename the signed-in user. */
@@ -50,6 +51,7 @@ export const setAvatarAction = async (_: FormState, form: FormData): Promise<For
   if (actor?.kind !== "user") return { error: "errors.UNAUTHORIZED" };
   return setAvatar(form, actor, {
     db: await getDb(),
+    storage,
     setImage: async (image) => {
       await auth.api.updateUser({ body: { image }, headers: requestHeaders });
     },

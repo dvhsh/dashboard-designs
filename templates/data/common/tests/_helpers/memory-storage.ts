@@ -10,14 +10,14 @@ import type { Storage } from "@/lib/storage-types";
 
 /** A memory store plus its contents, for assertions. */
 export const memoryStorage = (): Storage & {
-  files: Map<string, { bytes: Uint8Array; contentType?: string }>;
+  files: Map<string, { bytes: Uint8Array; contentType?: string; size?: number }>;
 } => {
-  const files = new Map<string, { bytes: Uint8Array; contentType?: string }>();
+  const files = new Map<string, { bytes: Uint8Array; contentType?: string; size?: number }>();
   return {
     files,
     put: async (key, body, opts = {}) => {
       const bytes = new Uint8Array(await new Response(body).arrayBuffer());
-      files.set(key, { bytes, contentType: opts.contentType });
+      files.set(key, { bytes, contentType: opts.contentType, size: opts.size });
     },
     get: async (key) => {
       const file = files.get(key);

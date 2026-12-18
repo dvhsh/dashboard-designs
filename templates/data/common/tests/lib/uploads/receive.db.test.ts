@@ -52,7 +52,11 @@ describe("receiveUpload", () => {
     const { id } = await start("image/png", PNG.length);
     await receiveUpload(id, put(PNG), ana, deps());
     expect((await db.repo(uploads).findById(id))?.status).toBe("ready");
-    expect(storage.files.get(`u/ana/${id}`)?.bytes).toEqual(PNG);
+    const row = await db.repo(uploads).findById(id);
+    const stored = storage.files.get(row?.key ?? "");
+    expect(stored?.bytes).toEqual(PNG);
+    // R2 needs the length of a streamed body up front.
+    expect(stored?.size).toBe(PNG.length);
   });
 
   test("a JPEG declared as JPEG is accepted", async () => {
@@ -98,5 +102,35 @@ describe("receiveUpload", () => {
     const { id } = await start("image/png", PNG.length);
     await receiveUpload(id, put(PNG), ana, deps());
     expect(await failure(receiveUpload(id, put(PNG), ana, deps()))).toMatch(/^404/);
+  });
+
+  test("a failing second attempt never deletes the bytes a finished one stored", async () => {
+    const { id } = await start("image/png", PNG.length);
+    // B opens first and stalls mid-body; A then finishes; B then sends too much and fails.
+    let push: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const slow = new ReadableStream<Uint8Array>({
+      start: (c) => {
+        push = c;
+      },
+    });
+    const b = receiveUpload(
+      id,
+      new Request("http://x", {
+        method: "PUT",
+        body: slow,
+        headers: { "content-length": String(PNG.length) },
+        duplex: "half",
+      } as RequestInit),
+      ana,
+      deps(),
+    ).catch(() => "failed");
+    await new Promise((r) => setTimeout(r, 0));
+    await receiveUpload(id, put(PNG), ana, deps());
+    push?.enqueue(new Uint8Array(PNG.length + 5));
+    push?.close();
+    expect(await b).toBe("failed");
+    const row = await db.repo(uploads).findById(id);
+    expect(row?.status).toBe("ready");
+    expect(storage.files.get(row?.key ?? "")?.bytes).toEqual(PNG);
   });
 });

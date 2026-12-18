@@ -59,7 +59,6 @@ export const serveUpload = async (
         upload.name,
       ),
       "x-content-type-options": "nosniff",
-      "cache-control": "private, max-age=300",
     },
   });
 };

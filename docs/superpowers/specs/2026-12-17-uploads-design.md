@@ -143,3 +143,25 @@ Nothing changes: uploads go to `'self'`.
 
 - Whether `receiveUpload` lives in the route file or in lib (lib, for tests, is the default).
 - The exact progress UI, as long as it is a native `<progress>` with a label.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Critical: on Cloudflare every upload failed, because R2 refuses a stream of unknown length. `Storage.put` now takes `size`, and the R2 store wraps the stream in `FixedLengthStream` (`target/cloudflare/tests/lib/storage.test.ts`, plus `receive.db.test.ts` checks the size is passed).
+- Two concurrent PUTs to one id could leave a ready upload with no bytes: a failing attempt deleted the shared key. Each attempt now writes its own key, which is set on the row when it finishes (`receive.db.test.ts`).
+- Unused files were kept forever, and nothing bounded a person's storage. Finished uploads no form used within a day are now removed with their bytes when the owner next starts one. A saved avatar marks itself used and removes the picture it replaces. A 100 MB per-person quota applies (`start.db.test.ts`, `avatar.db.test.ts`).
+- Expired pending uploads were removed without their bytes. Their storage objects now go too (`start.db.test.ts`).
+- Minor, fixed: removing a file mid-upload now cancels its PUT, and Try again while an attempt runs starts no second one (`upload-field.test.tsx`). The dead `cache-control` header in `serve.ts` is gone.
+
+Rulings on the rest:
+
+- UploadField list keys can't collide: `FileInput` already lists a file once by name, size and modified time.
+- An API key can read its user's uploads but not create them. The skill says so. A key with any scope reads every file of its user, matching how keys act for their owner elsewhere.
+- A PUT needs `Content-Length`. XHR always sends one. The skill tells API clients.
+- Rendering `user.image` to other people is not part of this phase. Such avatars would 404 for anyone but the owner and admins. Team-visible avatars belong to the orgs phase.
+
+No deferred minors.
+
