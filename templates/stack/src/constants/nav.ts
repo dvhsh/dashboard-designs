@@ -37,7 +37,11 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   "/motion": { parent: "bench", file: "bench/lib/routes.ts", link: "/motion" },
   // Help pages: listed on the help index.
   // Legal mode: re-acceptance, reached by the dashboard's legal check.
-  "/legal/accept": { parent: "/overview", file: "src/components/legal/legal-check.tsx", link: "/legal/accept" },
+  "/legal/accept": {
+    parent: "/overview",
+    file: "src/components/legal/legal-check.tsx",
+    link: "/legal/accept",
+  },
   // Legal mode: linked from the app shell footer and the cookie banner.
   "/legal/[slug]": {
     parent: "/overview",
