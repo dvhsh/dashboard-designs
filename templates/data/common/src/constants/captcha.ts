@@ -32,7 +32,7 @@ export const CAPTCHA_VERIFY_TIMEOUT_MS = 5000;
 
 /**
  * Cloudflare's documented test secrets (always pass, always fail, already spent). Their answers
- * carry a dummy hostname and no action, so the hostname and action checks skip them.
+ * carry hostname `example.com` and no action, so the hostname and action checks skip them.
  */
 export const TURNSTILE_TEST_SECRETS: readonly string[] = [
   "1x0000000000000000000000000000000AA",

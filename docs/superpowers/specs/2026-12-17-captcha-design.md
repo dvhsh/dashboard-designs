@@ -128,7 +128,7 @@ Fixed:
 
 Rulings on the rest:
 
-- Tokens are not bound to a form `action` or `hostname`. A token works once, and the site key is already bound to its hostnames in the Cloudflare dashboard.
+- ~~Tokens are not bound to a form `action` or `hostname`.~~ Superseded by `2026-12-17-captcha-hardening-design.md`: tokens are now bound to both.
 - The effect cleanup empties the widget's box and does not call `turnstile.remove`. The stale widget's callback only sets state on an unmounted component.
 - In invisible mode, a submit that beats the token gets the captcha message, then a fresh token. Disabling the shared `SubmitButton` would touch every form for a split-second case.
 - An unknown `CAPTCHA_PROVIDER` gives an empty CSP at build and throws at render. The render error names the bad value.
