@@ -31,5 +31,6 @@
   "csvAmount": "use a number with up to 2 decimals",
   "csvDate": "use a date like 2026-12-17",
   "csvTooManyRows": "The file has too many rows.",
-  "csvUnclosedQuote": "A quote is never closed."
+  "csvUnclosedQuote": "A quote is never closed.",
+  "notificationHref": "A notification can only link inside the app."
 }

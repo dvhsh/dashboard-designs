@@ -8,6 +8,7 @@
 
 import { auditLog } from "@/lib/db/collections/audit-log";
 import { inviteClaims, invites } from "@/lib/db/collections/invites";
+import { notificationPrefs, notifications } from "@/lib/db/collections/notifications";
 import { passkeyEnrolments } from "@/lib/db/collections/passkey-enrolments";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Collection, Doc } from "@/lib/db/types";
@@ -19,4 +20,6 @@ export const COLLECTIONS: Collection<Doc>[] = [
   inviteClaims as unknown as Collection<Doc>,
   passkeyEnrolments as unknown as Collection<Doc>,
   uploads as unknown as Collection<Doc>,
+  notifications as unknown as Collection<Doc>,
+  notificationPrefs as unknown as Collection<Doc>,
 ];

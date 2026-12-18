@@ -14,6 +14,7 @@ import { PWA_APP } from "@/constants/pwa";
 import { AddPasskeyEmail } from "@/emails/add-passkey";
 import { InviteEmail } from "@/emails/invite";
 import { MagicLinkEmail } from "@/emails/magic-link";
+import { NotificationEmail } from "@/emails/notification";
 import { PasswordChangedEmail } from "@/emails/password-changed";
 import { ResetPasswordEmail } from "@/emails/reset-password";
 import { VerifyEmail } from "@/emails/verify-email";
@@ -147,6 +148,23 @@ export const passwordChangedMail = (to: string, appUrl: string, { t, locale }: M
 });
 
 /**
+ * A notification by mail.
+ * @param to Recipient.
+ * @param notification Its text (already translated) and where it leads (an absolute URL).
+ * @param lang The recipient's mail text and locale.
+ */
+export const notificationMail = (
+  to: string,
+  { text, url }: { text: string; url: string },
+  { t, locale }: MailLang,
+): Mail => ({
+  template: "notification",
+  to,
+  subject: t("notification.subject", { text }),
+  react: createElement(NotificationEmail, { text, url, t, lang: locale }),
+});
+
+/**
  * Every template with sample data, for the /dev/emails preview page.
  * @param appUrl The app's base URL.
  * @param lang The language to preview in; English by default.
@@ -170,4 +188,12 @@ export const sampleMails = (appUrl: string, lang: MailLang = ENGLISH_MAIL): Mail
   passwordChangedMail("ada@example.com", appUrl, lang),
   addPasskeyMail("ada@example.com", addPasskeyLink(appUrl, "sample-token"), lang),
   magicLinkMail("ada@example.com", `${appUrl}/api/auth/magic-link/verify?token=sample-token`, lang),
+  notificationMail(
+    "ada@example.com",
+    {
+      text: "grace@example.com accepted your invite.",
+      url: new URL("/notifications", appUrl).toString(),
+    },
+    lang,
+  ),
 ];

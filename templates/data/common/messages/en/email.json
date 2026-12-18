@@ -49,5 +49,11 @@
     "action": "Make your account",
     "note": "The link works once, until {expires}.",
     "anAdmin": "An admin"
+  },
+  "notification": {
+    "subject": "{text}",
+    "preview": "{text}",
+    "heading": "You have a new notification",
+    "action": "Open it"
   }
 }
