@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { AnnouncerRegion } from "@/components/shared/announcer-region";
 import { CommandActionsProvider } from "@/components/shared/command-actions-provider";
 import { CommandPalette } from "@/components/shared/command-palette";
@@ -28,6 +28,9 @@ import { env } from "@/lib/env";
 import { body } from "../fonts";
 import "../globals.css";
 
+/** What Next passes the root layout. Declared here: Next's generated LayoutProps does not resolve under TypeScript 7. */
+type Props = { children: ReactNode; params: Promise<{ locale: string }> };
+
 /** Every served locale is built ahead; others 404. */
 export const generateStaticParams = () => routing.locales.map((locale) => ({ locale }));
 
@@ -35,7 +38,7 @@ export const generateStaticParams = () => routing.locales.map((locale) => ({ loc
  * Site metadata in the page's locale.
  * @param props.params The route params.
  */
-export const generateMetadata = async ({ params }: LayoutProps<"/[locale]">): Promise<Metadata> => {
+export const generateMetadata = async ({ params }: Omit<Props, "children">): Promise<Metadata> => {
   const { locale } = await params;
   const t = await getTranslations({
     locale: hasLocale(routing.locales, locale) ? locale : "en",
@@ -53,7 +56,7 @@ export const generateMetadata = async ({ params }: LayoutProps<"/[locale]">): Pr
  * @param props.children The page.
  * @param props.params The route params, with the locale.
  */
-const LocaleLayout = async ({ children, params }: LayoutProps<"/[locale]">) => {
+const LocaleLayout = async ({ children, params }: Props) => {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   return (

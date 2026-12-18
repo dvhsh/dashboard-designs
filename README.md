@@ -32,6 +32,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-principles` | UI principles shipped as components and rules: `ScrollPeek` (closure), a data-backed `SetupChecklist` (Zeigarnik), `EmptyMessage` kinds, `InlineNotice` (banner blindness), and one primary action per page |
 | `dashboard-a11y` | WCAG 2.2 AA with a proof per criterion: bench checks for keyboard, forced colors, reflow, text resize and spacing, and target size; a11y rules; an `/accessibility` statement, an ACR template and a manual screen-reader script |
 | `dashboard-mdx` | Help pages as MDX in the repo, compiled at build time: `/help` and `/help/[slug]`, headings with anchors, code blocks with copy, `Callout`, `Kbd`, `Steps`, and Shiki highlighting with no highlighter in the browser or Worker |
+| `dashboard-i18n` | Every string in `messages/<locale>/` through next-intl: English at today's URLs and other languages under `/<locale>/`, a remembered language cookie, a language menu, mail in the reader's language, the `en-XA` test language with `bench:pseudo`, and rules for JSX text, message keys and links. |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
 ## Works with
