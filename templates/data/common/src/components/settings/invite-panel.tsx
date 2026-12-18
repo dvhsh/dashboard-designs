@@ -8,7 +8,10 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { createInviteAction, revokeInviteAction } from "@/app/(dashboard)/settings/actions";
+import {
+  createInviteAction,
+  revokeInviteAction,
+} from "@/app/[locale]/(dashboard)/settings/actions";
 import { Field } from "@/components/shared/field";
 import { Press } from "@/components/shared/motion/press";
 import { PendingButton } from "@/components/shared/pending-button";

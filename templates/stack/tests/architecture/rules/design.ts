@@ -251,7 +251,8 @@ const fallbackOf = (attrs: string): string => {
 
 /**
  * Every Suspense boundary falls back to a skeleton; spinners only in button components and
- * `src/components/ui/`.
+ * `src/components/ui/`. A layout may write `fallback={null}` for an app-wide island that draws
+ * nothing until used (the route bar, the closed command palette).
  * @param root Project root.
  */
 export const checkSkeletons = (root: string): Violation[] =>
@@ -259,6 +260,7 @@ export const checkSkeletons = (root: string): Violation[] =>
     const source = stripComments(read(root, file));
     const fallbacks = suspenseTags(source)
       .filter((attrs) => !/skeleton/i.test(fallbackOf(attrs)))
+      .filter((attrs) => !(fallbackOf(attrs).trim() === "null" && file.endsWith("/layout.tsx")))
       .map(() => violation("skeletons", file, "<Suspense> needs fallback={<...Skeleton />}"));
     if (file.startsWith(UI) || /button/i.test(path.posix.basename(file))) return fallbacks;
     const spin = classes(source).some(({ bare }) => bare === "animate-spin")

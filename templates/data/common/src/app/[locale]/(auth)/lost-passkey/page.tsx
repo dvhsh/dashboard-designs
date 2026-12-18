@@ -7,11 +7,11 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
 import { LostPasskeyForm } from "@/components/auth/lost-passkey-form";
 import { SIGN_IN } from "@/constants/auth";
+import { Link } from "@/i18n/navigation";
 
 export const metadata: Metadata = { title: "Lost passkey" };
 

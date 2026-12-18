@@ -7,15 +7,14 @@
  */
 "use client";
 
-import type { Route } from "next";
-import Link from "next/link";
 import { useActionState } from "react";
-import { confirmTotpAction, enableTotpAction } from "@/app/(dashboard)/settings/actions";
+import { confirmTotpAction, enableTotpAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { BackupCodes } from "@/components/settings/backup-codes";
 import { TotpQr } from "@/components/settings/totp-qr";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";
+import { Link } from "@/i18n/navigation";
 
 /**
  * The setup flow. TOTP is on only after step 2 succeeds.
@@ -29,7 +28,7 @@ export const TwoFactorSetup = ({ next }: { next: string }) => {
       <div className="flex flex-col gap-3">
         <p>Two-factor is on.</p>
         <BackupCodes codes={started.backupCodes ?? []} />
-        <Link href={next as Route} className="text-sm font-medium">
+        <Link href={next} className="text-sm font-medium">
           Done
         </Link>
       </div>

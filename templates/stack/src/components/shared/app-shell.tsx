@@ -6,8 +6,8 @@
  * @whererun [SERVER]
  */
 
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
 

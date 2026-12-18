@@ -45,3 +45,37 @@ export const routing = defineRouting({
 
 /** One of the served locales. */
 export type Locale = (typeof routing.locales)[number];
+
+/**
+ * Split the locale prefix off a pathname. An unprefixed path is English.
+ * @param pathname - the URL pathname, e.g. `/de/records`
+ * @returns the locale and the path without it (`/` when nothing is left)
+ */
+export const stripLocale = (pathname: string): { locale: string; path: string } => {
+  const first = pathname.split("/")[1] ?? "";
+  if (first === routing.defaultLocale || !routing.locales.includes(first)) {
+    return { locale: routing.defaultLocale, path: pathname };
+  }
+  return { locale: first, path: pathname.slice(first.length + 1) || "/" };
+};
+
+/**
+ * A locale-free path as that locale serves it: English unprefixed, others under `/<locale>`.
+ * For code outside React (the proxy, mail links); components use `@/i18n/navigation`.
+ * @param locale - the locale
+ * @param path - a path starting with `/`
+ * @returns the localized path
+ */
+export const localePath = (locale: string, path: string): string =>
+  locale === routing.defaultLocale ? path : `/${locale}${path === "/" ? "" : path}`;
+
+/** Languages written right to left, by their language subtag. */
+const RTL = new Set(["ar", "fa", "he", "ur"]);
+
+/**
+ * The writing direction for `<html dir>`.
+ * @param locale - a locale code such as `de` or `ar-EG`
+ * @returns `rtl` for right-to-left languages, else `ltr`
+ */
+export const dirOf = (locale: string): "ltr" | "rtl" =>
+  RTL.has(locale.split("-")[0] ?? "") ? "rtl" : "ltr";

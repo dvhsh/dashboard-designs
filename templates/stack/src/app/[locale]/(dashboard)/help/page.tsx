@@ -6,9 +6,9 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { helpIndex } from "@/content/help/index";
+import { Link } from "@/i18n/navigation";
 
 export const metadata: Metadata = { title: "Help" };
 
@@ -21,10 +21,7 @@ const HelpPage = async () => {
       <ul className="flex flex-col gap-3">
         {pages.map((page) => (
           <li key={page.slug} className="flex flex-col gap-1">
-            <Link
-              href={`/help/${page.slug}` as Route}
-              className="text-accent font-medium underline"
-            >
+            <Link href={`/help/${page.slug}`} className="text-accent font-medium underline">
               {page.title}
             </Link>
             <p className="text-muted-fg text-sm">{page.summary}</p>

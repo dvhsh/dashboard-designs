@@ -7,11 +7,11 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterBody } from "@/components/auth/register-body";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
+import { Link } from "@/i18n/navigation";
 
 export const metadata: Metadata = { title: "Create an account" };
 

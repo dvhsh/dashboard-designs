@@ -6,9 +6,9 @@
  * @whererun [SERVER]
  */
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/shared/card";
+import { Link } from "@/i18n/navigation";
 
 /** A titled card in the middle of the screen. */
 export const AuthCard = ({ title, children }: { title: string; children: ReactNode }) => (

@@ -6,11 +6,11 @@
  * @whererun [SHARED]
  */
 
-import type { Route } from "next";
 import { TARGET_NAV } from "@/constants/target-nav";
+import type { AppPath } from "@/i18n/navigation";
 
 /** One page the palette can open. `keywords` match searches that the label does not contain. */
-export type NavItem = { href: Route; label: string; keywords?: string[] };
+export type NavItem = { href: AppPath; label: string; keywords?: string[] };
 
 export const NAV: NavItem[] = [
   { href: "/overview", label: "Overview" },
@@ -34,22 +34,22 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // Help pages: listed on the help index.
   "/help/[slug]": {
     parent: "/help",
-    file: "src/app/(dashboard)/help/page.tsx",
+    file: "src/app/[locale]/(dashboard)/help/page.tsx",
     link: "`/help/${page.slug}`",
   },
   // The accessibility statement: linked from the sidebar and drawer footers (and the sign-in card).
   "/accessibility": { parent: "/overview", file: "src/components/shared/app-shell.tsx" },
   // Signed-out pages link to each other; the proxy sends every signed-out visitor to sign-in.
-  "/sign-in": { parent: "/register", file: "src/app/(auth)/register/page.tsx" },
-  "/register": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
-  "/forgot-password": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
+  "/sign-in": { parent: "/register", file: "src/app/[locale]/(auth)/register/page.tsx" },
+  "/register": { parent: "/sign-in", file: "src/app/[locale]/(auth)/sign-in/page.tsx" },
+  "/forgot-password": { parent: "/sign-in", file: "src/app/[locale]/(auth)/sign-in/page.tsx" },
   // Reset links are mailed; the forgot-password page sends them.
   "/reset-password": {
     parent: "/forgot-password",
     file: "src/lib/mail/messages.ts",
     link: "`/reset-password?token=",
   },
-  "/lost-passkey": { parent: "/sign-in", file: "src/app/(auth)/sign-in/page.tsx" },
+  "/lost-passkey": { parent: "/sign-in", file: "src/app/[locale]/(auth)/sign-in/page.tsx" },
   // Add-a-passkey links are mailed; the lost-passkey page sends them.
   "/add-passkey": {
     parent: "/lost-passkey",
@@ -59,7 +59,7 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // The sign-in form sends an account with TOTP on here.
   "/verify-2fa": {
     parent: "/sign-in",
-    file: "src/app/(auth)/actions.ts",
+    file: "src/app/[locale]/(auth)/actions.ts",
     link: "`/verify-2fa?next=",
   },
   // The dashboard's TOTP gate sends an account the policy holds here.
@@ -74,7 +74,7 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // Invite links are made in settings and copied out by an admin.
   "/invite": {
     parent: "/settings",
-    file: "src/app/(dashboard)/settings/actions.ts",
+    file: "src/app/[locale]/(dashboard)/settings/actions.ts",
     link: "`/invite?token=",
   },
 };

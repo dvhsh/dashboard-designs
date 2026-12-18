@@ -7,15 +7,18 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { removePasskeyAction, renamePasskeyAction } from "@/app/(dashboard)/settings/actions";
+import {
+  removePasskeyAction,
+  renamePasskeyAction,
+} from "@/app/[locale]/(dashboard)/settings/actions";
 import { FormError } from "@/components/shared/form-error";
 import { Press } from "@/components/shared/motion/press";
 import { PendingButton } from "@/components/shared/pending-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LAST_METHOD } from "@/constants/auth";
+import { useRouter } from "@/i18n/navigation";
 import { addPasskey } from "@/lib/auth/client";
 import type { PasskeyRow } from "@/lib/auth/passkeys";
 import { toast } from "@/lib/feedback/toast-store";

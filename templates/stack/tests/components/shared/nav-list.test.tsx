@@ -11,7 +11,10 @@ import { NavList } from "@/components/shared/nav-list";
 import { act, render } from "../../_helpers/render";
 
 let pathname = "/overview";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  usePathname: () => pathname,
+}));
 vi.mock("@/constants/nav", () => ({
   NAV: [
     { href: "/overview", label: "Overview" },

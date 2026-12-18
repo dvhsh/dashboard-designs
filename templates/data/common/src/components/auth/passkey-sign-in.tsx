@@ -7,11 +7,10 @@
  */
 "use client";
 
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FormError } from "@/components/shared/form-error";
 import { PendingButton } from "@/components/shared/pending-button";
+import { useRouter } from "@/i18n/navigation";
 import { autofillReady, signInWithPasskey } from "@/lib/auth/client";
 
 /**
@@ -29,7 +28,7 @@ export const PasskeySignIn = ({ next }: { next: string }) => {
       if (!(await autofillReady())) return;
       const { error: failed } = await signInWithPasskey(true);
       // Autofill waits quietly; a cancel or a page change is not worth a message.
-      if (live && !failed) router.push(next as Route);
+      if (live && !failed) router.push(next);
     })();
     return () => {
       live = false;
@@ -39,7 +38,7 @@ export const PasskeySignIn = ({ next }: { next: string }) => {
   const start = async () => {
     const { error: failed } = await signInWithPasskey(false);
     if (failed) setError(failed);
-    else router.push(next as Route);
+    else router.push(next);
   };
 
   return (

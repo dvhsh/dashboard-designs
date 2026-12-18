@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/action";
 import { toast } from "@/lib/feedback/toast-store";
 

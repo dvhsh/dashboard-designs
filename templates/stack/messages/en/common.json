@@ -1,3 +1,4 @@
 {
-  "appName": "Dashboard"
+  "appName": "{{name}}",
+  "appDescription": "{{description}}"
 }

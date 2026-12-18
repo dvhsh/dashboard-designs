@@ -8,7 +8,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { renameAction } from "@/app/(dashboard)/settings/actions";
+import { renameAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { CheckDraw } from "@/components/shared/motion/check-draw";

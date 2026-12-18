@@ -19,7 +19,7 @@ A list holds up at 10 rows and at 100,000. The URL carries search, filters, sort
 | `src/components/shared/virtual-table-body.tsx` | windowed rows for pages over 100 rows |
 | `src/components/shared/offset-pager.tsx`, `cursor-pager.tsx` | the pagers |
 | `src/components/shared/empty-message.tsx`, `table-skeleton.tsx` | empty message; table-shaped skeleton |
-| `src/components/records/`, `src/app/(dashboard)/records/` | the sample list |
+| `src/components/records/`, `src/app/[locale]/(dashboard)/records/` | the sample list |
 
 ## 1. The URL is the state
 

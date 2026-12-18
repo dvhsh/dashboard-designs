@@ -7,12 +7,12 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { type Search, SignInBody } from "@/components/auth/sign-in-body";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { SIGN_IN } from "@/constants/auth";
+import { Link } from "@/i18n/navigation";
 
 export const metadata: Metadata = { title: "Sign in" };
 

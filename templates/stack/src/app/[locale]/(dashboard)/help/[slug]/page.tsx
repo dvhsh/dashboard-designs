@@ -7,11 +7,11 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headingComponents } from "@/components/mdx/heading";
 import { HELP_PAGES, helpPage } from "@/content/help/index";
+import { Link } from "@/i18n/navigation";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -33,7 +33,7 @@ const HelpArticle = async ({ params }: Props) => {
   const { default: Body, meta } = await load();
   return (
     <main id="main" className="mx-auto flex max-w-3xl flex-col gap-3 p-5">
-      <Link href={"/help" as Route} className="text-muted-fg text-sm underline">
+      <Link href={"/help"} className="text-muted-fg text-sm underline">
         Help
       </Link>
       <article className="help-article">

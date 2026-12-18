@@ -8,7 +8,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { changePasswordAction } from "@/app/(dashboard)/settings/actions";
+import { changePasswordAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";

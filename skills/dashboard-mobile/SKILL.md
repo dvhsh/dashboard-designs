@@ -12,7 +12,7 @@ Every page works at 393 px wide as well as at 1440. The shell gives phones a Men
 | `src/constants/mobile.ts` | `TAP_TARGET_PX` (44), `SHELL_WIDE_PX` (1024), sheet drag thresholds, `BENCH_SIZES`, `SPEED_RUNS` (5), `SPEED_REGRESSION` (15 % and 25 ms) |
 | `src/components/shared/app-shell.tsx` | skip link, sidebar (≥ `lg`), header with Menu (below `lg`) |
 | `src/components/shared/nav-list.tsx`, `nav-drawer.tsx` | the page list with `aria-current`; the phone drawer |
-| `src/app/(dashboard)/layout.tsx` | puts every dashboard page in the shell |
+| `src/app/[locale]/(dashboard)/layout.tsx` | puts every dashboard page in the shell |
 | `src/components/shared/motion/sheet.tsx`, `sheet-panel.tsx` | `Sheet` on `ui/dialog.tsx`; `settleSheet` |
 | `src/components/shared/motion/swipe-row.tsx` | `SwipeRow` |
 | `src/app/theme.css` | the touch rule: controls at least 44 px on a coarse pointer |
@@ -20,7 +20,7 @@ Every page works at 393 px wide as well as at 1440. The shell gives phones a Men
 
 ## 1. The shell
 
-Pages in `src/app/(dashboard)/` sit in `AppShell`. Each page renders its own `<main id="main" …>` with one `<h1>`: the skip link jumps there, and the bench times it.
+Pages in `src/app/[locale]/(dashboard)/` sit in `AppShell`. Each page renders its own `<main id="main" …>` with one `<h1>`: the skip link jumps there, and the bench times it.
 
 - A page is in the menu when it is in `NAV` (`src/constants/nav.ts`); the palette reads the same list. The bench visits every `NAV` route except those in `BENCH_SKIP` (`bench/lib/routes.ts`), which need a signed-in user and a database.
 - The current page, and pages below it (`/records/12`), are marked `aria-current="page"`.

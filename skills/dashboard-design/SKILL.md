@@ -109,7 +109,7 @@ Accent marks the one thing to act on or notice: the primary button, the focused 
 | `src/components/shared/skeleton.tsx` | shimmer block |
 | `src/components/shared/card-skeleton.tsx` | a Card-shaped skeleton |
 | `src/components/shared/route-skeleton.tsx` | route loading state |
-| `src/app/(dashboard)/overview/` | sample page using every rule |
+| `src/app/[locale]/(dashboard)/overview/` | sample page using every rule |
 
 ## Adding a token
 

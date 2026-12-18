@@ -7,7 +7,10 @@
  */
 "use client";
 
-import { disableTotpAction, regenerateBackupCodesAction } from "@/app/(dashboard)/settings/actions";
+import {
+  disableTotpAction,
+  regenerateBackupCodesAction,
+} from "@/app/[locale]/(dashboard)/settings/actions";
 import { PasswordAction } from "@/components/settings/password-action";
 import { TwoFactorSetup } from "@/components/settings/two-factor-setup";
 

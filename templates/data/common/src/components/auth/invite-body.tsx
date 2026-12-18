@@ -6,9 +6,9 @@
  * @whererun [SERVER]
  */
 
-import Link from "next/link";
 import { RegisterForm } from "@/components/auth/register-form";
 import type { Search } from "@/components/auth/sign-in-body";
+import { Link } from "@/i18n/navigation";
 import { checkInvite } from "@/lib/auth/invites";
 import { getDb } from "@/lib/db";
 

@@ -13,8 +13,6 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
-import type { Route } from "next";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCommandActions } from "@/components/shared/command-actions-provider";
 import { OPEN_PALETTE_EVENT } from "@/components/shared/command-button";
@@ -22,6 +20,7 @@ import { useDebouncedValue } from "@/components/shared/use-debounced-value";
 import { useReturnFocus } from "@/components/shared/use-return-focus";
 import { PALETTE_ATTR, useShortcut } from "@/components/shared/use-shortcut";
 import { NAV } from "@/constants/nav";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { getRecents, type Recent, recordVisit } from "@/lib/command/recents";
 import { announce } from "@/lib/feedback/announce";
 import { fetchCommandSearch } from "@/lib/query/command-search";
@@ -75,7 +74,7 @@ export const CommandPalette = () => {
     setOpen(false);
     recordVisit(href, label);
     // Hrefs come from NAV, recents and server search, all built from real routes.
-    router.push(href as Route);
+    router.push(href);
   };
 
   // Announced only for the current text's own answer, never the previous search's.

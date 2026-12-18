@@ -6,14 +6,15 @@
  * @whererun [SERVER]
  */
 
+import { ENGLISH } from "./english";
 import { pseudoTree } from "./pseudo";
 import { PSEUDO } from "./routing";
 
-/** One file per area of the app, so each translator gets small files with clear owners. */
-export const NAMESPACES = ["common"] as const;
+/** A namespace name: one file per area of the app, so each translator gets small files. */
+export type Namespace = keyof typeof ENGLISH;
 
-/** A namespace name. */
-export type Namespace = (typeof NAMESPACES)[number];
+/** Every namespace, in the order ENGLISH lists them. */
+export const NAMESPACES = Object.keys(ENGLISH) as Namespace[];
 
 /** Nested message tree. */
 export type Tree = { [key: string]: string | Tree };
@@ -37,12 +38,14 @@ const merge = (base: Tree, over: Tree): Tree => {
 };
 
 /**
- * Import a namespace file. The template literal keeps the import visible to the bundler.
+ * Read a namespace file: English from ENGLISH, others by import. The template literal keeps
+ * the import visible to the bundler.
  * @param locale - the locale folder
  * @param ns - the namespace
  * @returns the tree, or an empty one when the file does not exist
  */
 const importFile: Reader = async (locale, ns) => {
+  if (locale === "en") return ENGLISH[ns] as Tree;
   try {
     return (await import(`../../messages/${locale}/${ns}.json`)).default as Tree;
   } catch {

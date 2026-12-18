@@ -8,9 +8,8 @@
 
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { NAV } from "@/constants/nav";
+import { Link, usePathname } from "@/i18n/navigation";
 
 /** True when `pathname` is `href` or a page below it. */
 const isCurrent = (pathname: string, href: string) =>
