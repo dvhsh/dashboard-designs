@@ -13,5 +13,10 @@
   "INTERNAL": "Something went wrong. Try again.",
   "fileClash": "That file name clashes with another stored file.",
   "fileName": "That file name is not allowed.",
-  "textTooLong": "That text is too long."
+  "textTooLong": "That text is too long.",
+  "fieldRequired": "Fill in this field.",
+  "fieldEmail": "Enter an email address.",
+  "fieldFormat": "Check the format.",
+  "fieldShort": "Use at least {min} characters.",
+  "fieldLong": "Use at most {max} characters."
 }
