@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
   type ReactNode,
@@ -36,6 +37,7 @@ export const PendingButton = ({
   children: ReactNode;
   pendingLabel?: ReactNode;
 }) => {
+  const t = useTranslations("feedback");
   const [pending, startTransition] = useTransition();
   const [spinner, setSpinner] = useState(false);
   const busy = useRef(false);
@@ -53,7 +55,7 @@ export const PendingButton = ({
       try {
         await action();
       } catch (e) {
-        toast(e instanceof Error ? e.message : "Something went wrong", { kind: "error" });
+        toast(e instanceof Error ? e.message : t("failed"), { kind: "error" });
       } finally {
         busy.current = false;
       }

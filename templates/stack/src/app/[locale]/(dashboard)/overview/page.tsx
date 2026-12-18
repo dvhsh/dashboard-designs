@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { Card } from "@/components/shared/card";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
@@ -16,50 +16,57 @@ import { OverviewTraffic } from "@/components/shared/overview-traffic";
 import { Prefetched } from "@/components/shared/prefetched";
 import { SearchBox } from "@/components/shared/search-box";
 import { SetupSection } from "@/components/shared/setup-section";
+import { titled } from "@/i18n/metadata";
+import { Messages } from "@/i18n/provider";
 import { queryKeys } from "@/lib/query/keys";
 import { listActivity } from "@/lib/sample/activity-data";
 import { Activity } from "./activity";
 import { RefreshAction } from "./refresh-action";
 
-export const metadata: Metadata = { title: "Overview" };
+export const generateMetadata = titled("overview.title");
 
 /**
  * Heading with the palette button and a hover-prefetched link; cached stats; prefetched,
  * optimistic activity with a palette action; search.
  */
-const OverviewPage = () => (
-  <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-semibold">Overview</h1>
-      <div className="flex items-center gap-3">
-        <CommandButton />
-      </div>
-    </div>
-    <SetupSection />
-    <RefreshAction />
-    <Suspense
-      fallback={
-        <div className="grid gap-4 md:grid-cols-3">
-          <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
+const OverviewPage = () => {
+  const t = useTranslations("overview");
+  return (
+    <Messages ns={["overview"]}>
+      <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold">{t("title")}</h1>
+          <div className="flex items-center gap-3">
+            <CommandButton />
+          </div>
         </div>
-      }
-    >
-      <OverviewStats />
-    </Suspense>
-    <Suspense fallback={<CardSkeleton />}>
-      <OverviewTraffic />
-    </Suspense>
-    <Suspense fallback={<CardSkeleton />}>
-      <Prefetched queries={[{ queryKey: queryKeys.activity(), queryFn: listActivity }]}>
-        <Activity />
-      </Prefetched>
-    </Suspense>
-    <Card>
-      <SearchBox />
-    </Card>
-  </main>
-);
+        <SetupSection />
+        <RefreshAction />
+        <Suspense
+          fallback={
+            <div className="grid gap-4 md:grid-cols-3">
+              <CardSkeleton />
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          }
+        >
+          <OverviewStats />
+        </Suspense>
+        <Suspense fallback={<CardSkeleton />}>
+          <OverviewTraffic />
+        </Suspense>
+        <Suspense fallback={<CardSkeleton />}>
+          <Prefetched queries={[{ queryKey: queryKeys.activity(), queryFn: listActivity }]}>
+            <Activity />
+          </Prefetched>
+        </Suspense>
+        <Card>
+          <SearchBox />
+        </Card>
+      </main>
+    </Messages>
+  );
+};
 
 export default OverviewPage;

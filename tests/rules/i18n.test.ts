@@ -58,6 +58,8 @@ describe("i18n-jsx-text", () => {
       ].join("\n"),
       "src/i18n/x.tsx": "export const X = () => <p>English here</p>;",
       "tests/a.test.tsx": "export const X = () => <p>English here</p>;",
+      "src/components/gallery/demo.tsx":
+        "/** @description Demo. i18n-ignore-file: dev-only gallery */\n\nconst a = 1;\nexport const D = () => <p>Press me {a}</p>;",
     });
     expect(checkJsxText(root)).toEqual([]);
   });

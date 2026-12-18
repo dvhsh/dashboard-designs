@@ -69,5 +69,13 @@
     "dark": "Dark",
     "system": "System"
   },
-  "notifications": "Notifications"
+  "notifications": "Notifications",
+  "stream": {
+    "connecting": "Connecting",
+    "live": "Live",
+    "polling": "Reconnecting",
+    "offline": "Offline",
+    "paused": "Paused"
+  },
+  "moved": "Moved {item} to position {position} of {total}"
 }

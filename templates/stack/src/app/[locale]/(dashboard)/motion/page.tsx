@@ -4,6 +4,7 @@
  * @created {{created}}
  * @description The motion gallery: every motion component, strict and expressive, live. 404
  *   unless MOTION_GALLERY=true (the bench sets it); never in the nav.
+ *   i18n-ignore-file: dev-only gallery behind MOTION_GALLERY; its demo copy stays English.
  * @whererun [SERVER]
  */
 

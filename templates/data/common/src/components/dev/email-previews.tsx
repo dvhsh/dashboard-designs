@@ -3,6 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Every email template rendered with sample data, each in a sandboxed frame.
+ *   i18n-ignore-file: dev-only email preview page; it renders the emails, which translate themselves.
  * @whererun [SERVER]
  */
 

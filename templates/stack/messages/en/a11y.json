@@ -1,0 +1,11 @@
+{
+  "title": "Accessibility",
+  "aim": "We aim for this app to meet {target}. It is checked by automated tests on every change and by a manual screen-reader pass.",
+  "limitations": "Known limitations",
+  "none": "None known.",
+  "report": "Report a problem",
+  "tell": "If something does not work for you, tell us: <contact></contact> We reply within 30 days.",
+  "fallback": "Use the app's usual support channel.",
+  "escalate": "If we do not respond within 30 days you can contact your national enforcement body.",
+  "reviewed": "Last reviewed {date}."
+}

@@ -44,7 +44,7 @@ export const FieldFeedback = ({
   }, [error, reduce, animate, scope]);
   // The visible text is for sighted users; the announcer reads it out once.
   useEffect(() => (error ? announce(error, { assertive: true }) : undefined), [error]);
-  useEffect(() => (saved ? announce("Saved") : undefined), [saved]);
+  useEffect(() => (saved ? announce(t("saved")) : undefined), [saved, t]);
   return (
     <div className="flex flex-col gap-1">
       <div ref={scope}>{children(id)}</div>

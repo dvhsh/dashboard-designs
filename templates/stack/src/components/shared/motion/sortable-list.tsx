@@ -57,7 +57,7 @@ export const SortableList = <T,>({
     const to = index + by;
     if (to < 0 || to >= items.length) return false;
     onReorder(move(items, index, to));
-    announce(`Moved ${label(items[index] as T)} to position ${to + 1} of ${items.length}`);
+    announce(t("moved", { item: label(items[index] as T), position: to + 1, total: items.length }));
     return true;
   };
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {

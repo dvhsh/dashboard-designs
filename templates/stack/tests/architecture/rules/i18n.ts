@@ -5,7 +5,7 @@
  * @description i18n rules (`dashboard-i18n`): visible JSX text and text props come from messages,
  *   every translation matches English's keys and ICU arguments, no English key goes unused, and
  *   routing goes through @/i18n/navigation. Mark a deliberate literal with `i18n-ignore` on its
- *   line or the line above.
+ *   line or the line above; a dev-only file with `i18n-ignore-file: <reason>` in its header.
  * @whererun [SERVER]
  */
 
@@ -30,10 +30,16 @@ const TEXT_PROP =
  */
 const NO_LOCALE = ["src/app/global-error.tsx", "src/app/global-not-found.tsx"];
 
+/** A header marking a whole dev-only file (the motion gallery) as exempt, with its reason. */
+const IGNORE_FILE = /i18n-ignore-file:\s*\S/;
+
 /** Files whose JSX the rule reads: app code, not the i18n layer itself. */
 const jsxFiles = (root: string): string[] =>
   sourceFiles(root, "src", /\.tsx$/).filter(
-    (f) => !f.startsWith("src/i18n/") && !NO_LOCALE.includes(f),
+    (f) =>
+      !f.startsWith("src/i18n/") &&
+      !NO_LOCALE.includes(f) &&
+      !IGNORE_FILE.test(read(root, f).split("\n").slice(0, 12).join("\n")),
   );
 
 /**

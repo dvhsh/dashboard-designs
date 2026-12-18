@@ -1,0 +1,24 @@
+{
+  "title": "Records",
+  "columns": {
+    "title": "Title",
+    "kind": "Kind",
+    "amount": "Amount",
+    "created": "Created",
+    "actions": "Actions"
+  },
+  "delete": "Delete",
+  "deleteRecord": "Delete {title}",
+  "search": "Search records",
+  "rowsPerPage": "Rows per page",
+  "loadFailed": "Records could not load. Try again.",
+  "empty": "No records yet",
+  "reset": {
+    "button": "Reset sample data",
+    "title": "Reset sample data?",
+    "body": "Every deleted record comes back. This cannot be undone.",
+    "confirm": "Reset",
+    "done": "Sample data reset",
+    "confirmWord": "reset"
+  }
+}

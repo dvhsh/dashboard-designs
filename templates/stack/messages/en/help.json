@@ -2,5 +2,10 @@
   "anchor": "Link to {heading}",
   "table": "Table",
   "step": "Step {n} of {total}",
-  "title": "Help"
+  "title": "Help",
+  "copy": "Copy code",
+  "copied": "Copied",
+  "copyFailed": "Copy failed",
+  "code": "Code",
+  "languageCode": "{language} code"
 }
