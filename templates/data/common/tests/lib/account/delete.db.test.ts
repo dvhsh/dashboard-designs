@@ -170,4 +170,22 @@ describe("deleteAccountForm", () => {
     const admin = { kind: "user" as const, id: root.userId, role: "admin" };
     await expect(serveUpload(id, admin, { db, storage })).rejects.toMatchObject({ status: 404 });
   });
+
+  test("an owner of a workspace others use must hand it over first", async () => {
+    await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    const ben = await signUp(auth, "ben@x.dev");
+    const org = await auth.api.createOrganization({
+      body: { name: "Acme", slug: "acme" },
+      headers: ana.headers,
+    });
+    await auth.api.addMember({
+      body: { userId: ben.userId, role: "member", organizationId: org?.id },
+    });
+    const state = await deleteAccountForm(form({ confirm: "delete", password }), {
+      auth,
+      headers: ana.headers,
+    });
+    expect(state.error).toBe("workspaces.errors.ownerLeft");
+  });
 });

@@ -64,6 +64,9 @@ export const SettingsBody = async () => {
         <p className="text-sm">
           <Link href="/settings/security">{t("securityLink")}</Link>
         </p>
+        <p className="text-sm">
+          <Link href="/settings/workspace">{t("workspaceLink")}</Link>
+        </p>
       </Card>
       {invites ? (
         <Card>
