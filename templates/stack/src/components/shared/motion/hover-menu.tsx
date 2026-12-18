@@ -11,6 +11,7 @@
 
 import { type ReactNode, useRef, useState } from "react";
 import { useMenuAim } from "@/lib/ui/menu-aim";
+import { Press } from "./press";
 
 /** One item and the submenu it opens. */
 export type HoverMenuItem = { id: string; label: ReactNode; submenu: ReactNode };
@@ -37,8 +38,7 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
       <ul className="flex flex-col">
         {items.map((item) => (
           <li key={item.id}>
-            <button
-              type="button"
+            <Press
               aria-expanded={active === item.id}
               aria-haspopup="true"
               onPointerEnter={(e) => aim.enter({ x: e.clientX, y: e.clientY }, () => setActive(item.id))}
@@ -49,7 +49,7 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
               className={`concentric flex min-h-6 w-full items-center px-3 text-start text-sm ${active === item.id ? "bg-secondary" : ""}`}
             >
               {item.label}
-            </button>
+            </Press>
           </li>
         ))}
       </ul>

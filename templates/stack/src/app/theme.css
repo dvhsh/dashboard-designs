@@ -213,6 +213,38 @@
   }
 }
 
+/* Disclosure: the marker is ours, the content eases open where the browser can size to auto. */
+.disclosure > summary {
+  list-style: none;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-chevron {
+  display: inline-block;
+  transition: rotate var(--duration-1) ease-out;
+}
+.disclosure[open] .disclosure-chevron {
+  rotate: 90deg;
+}
+:dir(rtl) .disclosure-chevron {
+  scale: -1 1;
+}
+@supports selector(::details-content) {
+  .disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .disclosure::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-2) ease-out,
+      content-visibility var(--duration-2) allow-discrete;
+  }
+  .disclosure[open]::details-content {
+    block-size: auto;
+  }
+}
 @layer base {
   *,
   ::before,
@@ -429,7 +461,8 @@
 @media (prefers-reduced-motion: reduce) {
   *:not(.animate-spin),
   ::before,
-  ::after {
+  ::after,
+  ::details-content {
     transition-duration: 0.01ms;
     animation-duration: 0.01ms;
     animation-iteration-count: 1;

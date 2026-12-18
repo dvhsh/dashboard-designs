@@ -14,6 +14,7 @@ import { EmailForm } from "@/components/settings/email-form";
 import { InvitePanel } from "@/components/settings/invite-panel";
 import { NameForm } from "@/components/settings/name-form";
 import { Card } from "@/components/shared/card";
+import { Disclosure } from "@/components/shared/disclosure";
 import { ThemeSwitch } from "@/components/shared/motion/theme-switch";
 import { Link } from "@/i18n/navigation";
 import { getAuth } from "@/lib/auth/auth";
@@ -51,7 +52,10 @@ export const SettingsBody = async () => {
           </a>
         </p>
         <p className="text-muted-fg text-sm">{t("account.downloadHint")}</p>
-        <DeleteAccount hasPassword={withPassword} />
+        {/* Deleting sits apart from everyday actions, behind a disclosure. */}
+        <Disclosure summary={t("account.danger")} className="border-border mt-3 border-t pt-3">
+          <DeleteAccount hasPassword={withPassword} />
+        </Disclosure>
       </Card>
       <Card>
         <h2 className="font-semibold">{t("appearance")}</h2>
