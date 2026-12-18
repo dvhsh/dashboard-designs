@@ -22,6 +22,7 @@ import { useReturnFocus } from "@/components/shared/use-return-focus";
 import { PALETTE_ATTR, useShortcut } from "@/components/shared/use-shortcut";
 import { NAV } from "@/constants/nav";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { paletteFilter } from "@/lib/command/fold";
 import { getRecents, type Recent, recordVisit } from "@/lib/command/recents";
 import { announce } from "@/lib/feedback/announce";
 import { fetchCommandSearch } from "@/lib/query/command-search";
@@ -90,6 +91,7 @@ export const CommandPalette = () => {
       open={open}
       onOpenChange={setOpen}
       label={t("label")}
+      filter={paletteFilter}
       {...{ [PALETTE_ATTR]: "" }}
       overlayClassName="fixed inset-0 bg-black/50"
       contentClassName="surface-3 fixed top-1/4 left-1/2 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-4"
