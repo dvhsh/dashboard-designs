@@ -130,6 +130,14 @@ Any list that can pass 100 rows (`LAYOUT_ROW_LIMIT`) renders through `<VirtualLi
 
 `<Press activateOn="pointerdown">` acts when the primary mouse button goes down instead of on release, saving about 100 ms; the click that follows does nothing more. Touch and pen keep click, because a finger landing on a button may be starting a scroll or swipe. Keyboard and screen readers keep click too. Use it only for instant, reversible UI: tabs (`TabIndicator`), toggles (`ThemeSwitch`), menus, selection. Keep submits and destructive actions on click.
 
+## 9. Keep the first load small
+
+Measured on the sample app (gzip, modern browsers): a plain page ships about 224 KB of JS, /records about 385 KB, /overview about 412 KB (React Aria for the filters and the report form). Three things grow it quietly:
+
+- **zod in the browser.** Any value import from a module that builds zod schemas ships zod (about 30 KB gz). Import constants from a zod-free module (`src/lib/observability/limits.ts`), check query params by hand (`src/lib/data-views/paging.ts`), and load a schema with `await import()` when the browser needs it on demand (the CSV import preview). `client-zod` fails a static path from a `"use client"` file to zod; `import type`, server actions and dynamic imports end the walk.
+- **Dialogs nobody opened yet.** The command palette and the `?` shortcut sheet load through `next/dynamic` with `ssr: false` (`lazy-command-palette.tsx`), keeping cmdk out of every route. A helper the comboboxes share must not import cmdk (`fold.ts` vs `palette-filter.ts`).
+- **One import that drags a library.** Before adding a client import, check where it lands: build, then sum the chunks each `.next/server/app/<locale>/<route>.html` references (skip `noModule` scripts).
+
 ## Check a page
 
 ```bash

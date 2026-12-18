@@ -4,10 +4,12 @@
  * @created {{created}}
  * @description Performance checks: data loads through the query cache (no fetch in effects),
  *   inline query functions pass their AbortSignal on, images go through <Img> with `sizes` when
- *   they fill, and fonts load through next/font.
+ *   they fill, fonts load through next/font, and no client bundle carries zod.
  * @whererun [SERVER]
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import { code, violation } from "./design";
 import { read, sourceFiles, stripComments, type Violation } from "./files";
 
@@ -148,3 +150,60 @@ export const checkFontLoading = (root: string): Violation[] =>
       ? [violation("font-loading", file, "load fonts with next/font in src/app/fonts.ts")]
       : [];
   });
+
+/** Static value imports: `import type`, all-`type` braces and dynamic `import()` are skipped. */
+const valueImports = (source: string): string[] =>
+  [
+    ...stripComments(source).matchAll(
+      /(?:^|[\s;])(?:import|export)\s+(?!type\b)([^"'`;]*?)\s*from\s*["']([^"']+)["']|(?:^|[\s;])import\s*["']([^"']+)["']/g,
+    ),
+  ]
+    .filter((m) => {
+      const clause = (m[1] ?? "").trim();
+      const braces = /^\{([^}]*)\}$/.exec(clause);
+      return !braces || braces[1]?.split(",").some((n) => n.trim() && !/^type\s/.test(n.trim()));
+    })
+    .map((m) => (m[2] ?? m[3]) as string);
+
+/** `@/x` or `./x` from `file` to a src file, or undefined for a package. */
+const resolveLocal = (root: string, file: string, spec: string): string | undefined => {
+  const base = spec.startsWith("@/")
+    ? path.join("src", spec.slice(2))
+    : spec.startsWith(".")
+      ? path.join(path.dirname(file), spec)
+      : undefined;
+  if (base === undefined) return undefined;
+  return ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+    .map((ext) => base + ext)
+    .find((f) => /\.tsx?$/.test(f) && fs.existsSync(path.join(root, f)));
+};
+
+const directive = (source: string, name: string): boolean =>
+  new RegExp(`^\\s*(?:/\\*[\\s\\S]*?\\*/\\s*)?["']${name}["']`).test(source);
+
+/**
+ * Nothing a client component reaches through static imports imports zod: it costs about 30 KB gz
+ * of first load on every page that reaches it. Validate on the server; in the browser, use plain
+ * checks or import constants and types from a zod-free module. Server actions (`"use server"`)
+ * and dynamic `import()` end the walk, since neither lands in the first load.
+ * @param root Project root.
+ */
+export const checkClientZod = (root: string): Violation[] => {
+  const seen = new Set<string>();
+  const out: Violation[] = [];
+  const visit = (file: string, from: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = read(root, file);
+    if (file !== from && directive(source, "use server")) return;
+    for (const spec of valueImports(source)) {
+      if (spec === "zod" || spec.startsWith("zod/"))
+        out.push(violation("client-zod", file, `imports zod and is in ${from}'s client bundle`));
+      const next = resolveLocal(root, file, spec);
+      if (next) visit(next, from);
+    }
+  };
+  for (const file of sourceFiles(root, "src", /\.tsx?$/))
+    if (directive(read(root, file), "use client")) visit(file, file);
+  return out;
+};
