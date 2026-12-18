@@ -92,6 +92,11 @@ First public release.
 
 ### Security
 
+- better-auth's own rate limits now key on the trusted client IP header (`clientIpHeader`: `TRUSTED_IP_HEADER`, default `X-Real-IP`, or `CF-Connecting-IP` on Workers). Before, they read `X-Forwarded-For`, which a caller without a proxy could set, and which behind Traefik carried two entries whenever a caller sent their own, so every such caller fell into one shared bucket.
+- `Cross-Origin-Resource-Policy: same-origin` on every response.
+- The Cloudflare target adds `public/_headers`: files from Workers Static Assets skipped `next.config.ts` headers, so `_next/static` went out without nosniff or HSTS (and without the immutable cache).
+- The sample `DELETE /api/records/[id]` and `POST /api/records/reset` refuse cross-site requests.
+- `SECURITY.md` for the plugin repo (private vulnerability reporting).
 - Security review (`docs/superpowers/reviews/2026-12-17-security.md`). Off Workers, webhook hosts are resolved before each send, and private addresses are refused (`resolveHost`, `checkResolved`). `clientIp` reads only `TRUSTED_IP_HEADER` (default `x-real-ip`). Deleting a workspace purges its data (`afterDeleteOrganization`). Uploads that are not inline images are served as `application/octet-stream`, and the quota counts every row. Test webhooks are capped at `TEST_SENDS_PER_MINUTE` (5). Passkey enrolments are purged with the account. The Cloudflare target overrides terser to `^5.51.3` (GHSA-6jpm-p5cq-9q44).
 
 ### Fixed

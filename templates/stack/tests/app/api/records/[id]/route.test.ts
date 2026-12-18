@@ -22,4 +22,16 @@ describe("DELETE /api/records/[id]", () => {
     expect((await del("rec-0001")).status).toBe(204);
     expect((await del("rec-0001")).status).toBe(404);
   });
+
+  test("403 from another site: a cross-site form or fetch cannot delete", async () => {
+    const res = await DELETE(
+      new Request("http://localhost:3000/api/records/rec-0001", {
+        method: "DELETE",
+        headers: { "sec-fetch-site": "cross-site", origin: "https://evil.test" },
+      }),
+      { params: Promise.resolve({ id: "rec-0001" }) },
+    );
+    expect(res.status).toBe(403);
+    expect((await del("rec-0001")).status).toBe(204);
+  });
 });
