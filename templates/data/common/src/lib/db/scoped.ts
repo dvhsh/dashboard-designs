@@ -7,6 +7,7 @@
  */
 
 import { COLLECTIONS } from "@/lib/db/collections";
+import { type WebhookDelivery, webhookDeliveries } from "@/lib/db/collections/webhooks";
 import type { Collection, Db, Doc, Repo, Where } from "@/lib/db/types";
 
 /** A workspace's repo: the same calls, with `orgId` filled in and never taken from the caller. */
@@ -60,4 +61,25 @@ export const purgeWorkspaceData = async (db: Db, orgId: string): Promise<void> =
       page = await repo.findMany({ where: { orgId } as Where<Doc>, limit: 200 });
     }
   }
+};
+
+/**
+ * The one cross-workspace read: webhook deliveries due for sending, for the cron run (a system
+ * actor). Each one is then handled through its own workspace's scopedRepo.
+ * @param db The database.
+ * @param now The current time.
+ * @param limit The most to return.
+ */
+export const dueDeliveries = async (
+  db: Db,
+  now: Date,
+  limit: number,
+): Promise<WebhookDelivery[]> => {
+  const page = await db
+    .repo(webhookDeliveries)
+    .findMany({ where: { status: "pending" }, limit: 200 });
+  return page.items
+    .filter((d) => d.nextAttemptAt <= now.toISOString())
+    .sort((a, b) => a.nextAttemptAt.localeCompare(b.nextAttemptAt))
+    .slice(0, limit);
 };
