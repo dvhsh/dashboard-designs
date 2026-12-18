@@ -72,8 +72,15 @@ export const listNotifications = async (
 export const unreadCount = async (actor: Actor, { db }: Deps): Promise<number> => {
   const userId = ownerOf(actor);
   if (!userId) return 0;
-  return (await allOf(userId, db)).filter((n) => n.readAt === null).length;
+  // One indexed read of at most UNREAD_CAP rows: the bell shows "99+" past that.
+  const page = await db
+    .repo(notifications)
+    .findMany({ where: { userId, readAt: null }, limit: UNREAD_CAP });
+  return page.items.length;
 };
+
+/** The most unread notifications counted; the bell shows 99+ beyond 99. */
+export const UNREAD_CAP = 100;
 
 /**
  * Marks the caller's notifications read: the ids given (others' ids are skipped), or all.
@@ -88,13 +95,21 @@ export const markRead = async (
 ): Promise<void> => {
   const userId = ownerOf(actor);
   if (!userId) return;
-  const wanted = which === "all" ? null : new Set(which);
+  if (which === "all") {
+    // One statement, however many there are.
+    await db
+      .repo(notifications)
+      .updateMany({ userId, readAt: null }, { readAt: now().toISOString() });
+    return;
+  }
+  // Named ids: each checked against the caller, so another person's id changes nothing.
   const at = now().toISOString();
   const repo = db.repo(notifications);
-  const targets = (await allOf(userId, db)).filter(
-    (n) => n.readAt === null && (!wanted || wanted.has(n.id)),
+  await Promise.all(
+    [...new Set(which)]
+      .slice(0, 200)
+      .map((id) => repo.updateIf(id, { userId, readAt: null }, { readAt: at })),
   );
-  await Promise.all(targets.map((n) => repo.update(n.id, { readAt: at })));
 };
 
 /** Email settings with each kind's default filled in. */

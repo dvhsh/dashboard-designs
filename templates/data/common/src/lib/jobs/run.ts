@@ -21,6 +21,9 @@ export const JOB_TIMEOUT_MS = 60_000;
 /** How long a claim holds before another run may take the job. */
 export const JOB_LEASE_MS = 120_000;
 
+/** How long one run keeps starting jobs. */
+export const RUN_BUDGET_MS = 25_000;
+
 /** Finished jobs are kept this long. */
 const KEEP_MS = 7 * 86_400_000;
 
@@ -83,6 +86,7 @@ export const runJobs = async ({
   now = () => new Date(),
   limit = 20,
   timeoutMs = JOB_TIMEOUT_MS,
+  budgetMs = RUN_BUDGET_MS,
 }: {
   db: Db;
   handlers?: JobHandlers;
@@ -90,15 +94,25 @@ export const runJobs = async ({
   limit?: number;
   /** A handler's time limit; JOB_TIMEOUT_MS unless a test needs less. */
   timeoutMs?: number;
+  /** Stop starting jobs after this long; the next run takes the rest. */
+  budgetMs?: number;
 }): Promise<{ ran: number }> => {
   const repo = db.repo(jobs);
   const at = now();
-  const due = (await scan(db, { status: "pending" }))
-    .filter((j) => j.runAt <= at.toISOString())
-    .sort((a, b) => a.runAt.localeCompare(b.runAt) || a.createdAt.localeCompare(b.createdAt))
-    .slice(0, limit);
+  // One indexed query: due jobs only, oldest first.
+  const due = (
+    await repo.findMany({
+      where: { status: "pending" },
+      atMost: { runAt: at.toISOString() },
+      sortBy: "runAt",
+      limit,
+    })
+  ).items;
+  const started = Date.now();
   let ran = 0;
   for (const job of due) {
+    // A wall-time budget, so a run ends well inside a minute and runs never pile up.
+    if (Date.now() - started > budgetMs) break;
     try {
       const claimed = await claimJob(db, job, now());
       if (!claimed) continue;

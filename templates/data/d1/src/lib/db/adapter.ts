@@ -148,11 +148,34 @@ const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Q
       const sql = `select doc from ${t} where ${whereSql(cleanWhere(where), params)} limit 1`;
       return parse<T>((await rows(sql, params))[0]);
     },
-    findMany: async ({ where, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
+    findMany: async ({
+      where,
+      limit,
+      after,
+      order = "asc",
+      sortBy,
+      atMost,
+    }: FindManyOptions<T> = {}) => {
       const size = pageSize(limit);
       const dir = order === "asc" ? "asc" : "desc";
       const params: unknown[] = [];
       const filter = whereSql(cleanWhere(where), params);
+      if (sortBy !== undefined || atMost !== undefined) {
+        const bounds = Object.entries(cleanWhere(atMost ?? {}))
+          .map(([k, v]) => {
+            params.push(v);
+            return ` and json_extract(doc, ${pathOf(k)}) <= ?`;
+          })
+          .join("");
+        const key =
+          sortBy === undefined ? "id" : `json_extract(doc, ${pathOf(assertName(sortBy))})`;
+        params.push(size);
+        const found = await rows(
+          `select doc from ${t} where ${filter}${bounds} order by ${key} ${dir}, id ${dir} limit ?`,
+          params,
+        );
+        return { items: found.map((row) => parse<T>(row) as T), next: null };
+      }
       let cursor = "";
       if (after !== undefined) {
         params.push(assertId(after));
@@ -171,6 +194,19 @@ const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Q
       const doc = { ...cleanFields(input), id } as T;
       await exec(`insert into ${t} (id, doc) values (?, ?)`, [id, JSON.stringify(doc)]);
       return doc;
+    },
+    updateMany: async (where, patch) => {
+      const fields = Object.entries(cleanFields(patch));
+      if (fields.length === 0) return 0;
+      const sets = fields.map(([f]) => `${pathOf(f)}, json(?)`).join(", ");
+      const params: unknown[] = fields.map(([, v]) => JSON.stringify(v));
+      const filter = whereSql(cleanWhere(where), params);
+      return (
+        await rows(
+          `update ${t} set doc = json_set(doc, ${sets}) where ${filter} returning id`,
+          params,
+        )
+      ).length;
     },
     updateIf: async (id, expect, patch) => {
       const key = assertId(id);
