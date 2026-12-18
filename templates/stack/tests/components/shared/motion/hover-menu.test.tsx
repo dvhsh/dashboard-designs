@@ -32,7 +32,9 @@ describe("HoverMenu", () => {
   test("ArrowRight opens it from the keyboard", () => {
     render(<HoverMenu items={items} />);
     act(() => {
-      button("Export").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      button("Export").dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
     });
     expect(document.body.textContent).toContain("Export as file");
   });

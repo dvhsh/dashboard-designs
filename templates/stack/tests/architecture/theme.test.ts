@@ -31,7 +31,10 @@ describe("border token", () => {
 /** Lightness, chroma of each arm of `--color-<name>: light-dark(...)`. */
 const arms = (name: string): [number, number][] => {
   const value = new RegExp(`--color-${name}:\\s*light-dark\\((.+)\\);`).exec(css)?.[1] ?? "";
-  return [...value.matchAll(/oklch\(([\d.]+)\s+([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  return [...value.matchAll(/oklch\(([\d.]+)\s+([\d.]+)/g)].map((m) => [
+    Number(m[1]),
+    Number(m[2]),
+  ]);
 };
 
 describe("dark mode", () => {

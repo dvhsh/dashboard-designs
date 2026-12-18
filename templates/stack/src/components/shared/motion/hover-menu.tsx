@@ -41,7 +41,9 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
             <Press
               aria-expanded={active === item.id}
               aria-haspopup="true"
-              onPointerEnter={(e) => aim.enter({ x: e.clientX, y: e.clientY }, () => setActive(item.id))}
+              onPointerEnter={(e) =>
+                aim.enter({ x: e.clientX, y: e.clientY }, () => setActive(item.id))
+              }
               onClick={() => setActive(item.id)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowRight") setActive(item.id);

@@ -68,7 +68,6 @@ import {
   checkRawImg,
 } from "./rules/performance";
 import { checkFocusRing, checkPreviewImage, checkThinText } from "./rules/polish";
-import { checkTextAlign, checkUiCase } from "./rules/ui-case";
 import { checkBannerBlindness, checkOnePrimary } from "./rules/principles";
 import {
   checkBoundaryInventory,
@@ -88,6 +87,7 @@ import {
   parseAllowedDeps,
 } from "./rules/structure";
 import { checkTenantScope } from "./rules/tenant";
+import { checkTextAlign, checkUiCase } from "./rules/ui-case";
 
 const root = process.cwd();
 const allowed = parseAllowedDeps(
