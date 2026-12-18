@@ -43,6 +43,7 @@ export const Field = ({
   id: given,
   onBlur,
   onInput,
+  "aria-describedby": describedBy,
   ...props
 }: FieldProps) => {
   const text = useText();
@@ -55,9 +56,14 @@ export const Field = ({
   if (seen !== attempt) {
     setSeen(attempt);
     setEdited(false);
+    // The submit answered: a client check from before it (say, before a password manager filled
+    // the field without an input event) must not outrank the server.
+    setLocal(undefined);
   }
   const shown = local ?? (edited ? undefined : error);
-  const note = shown ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const own = shown ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  // A caller's own description stays; ours joins it.
+  const note = [describedBy, own].filter(Boolean).join(" ") || undefined;
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     setLocal(check(event.currentTarget));

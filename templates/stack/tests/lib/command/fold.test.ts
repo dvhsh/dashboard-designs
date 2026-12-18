@@ -14,6 +14,11 @@ describe("foldSearch", () => {
     expect(foldSearch("Résumé")).toBe("resume");
   });
 
+  test("sharp s folds to ss", () => {
+    expect(foldSearch("Straße")).toBe("strasse");
+    expect(foldSearch("STRAẞE")).toBe("strasse");
+  });
+
   test("dotted capital I folds without throwing", () => {
     expect(foldSearch("İstanbul")).toContain("istanbul");
   });

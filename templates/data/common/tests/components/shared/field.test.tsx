@@ -92,6 +92,30 @@ describe("Field", () => {
     expect(shown(view.container)).toBe("An account with that email already exists.");
   });
 
+  test("a new attempt clears a stale client error, so the server's verdict shows", () => {
+    const view = mount({ attempt: {} });
+    leave(view.input);
+    expect(shown(view.container)).toBe("Fill in this field.");
+    view.rerender(
+      <Field
+        name="email"
+        label="Email"
+        type="email"
+        required
+        error="account.errors.emailTaken"
+        attempt={{}}
+      />,
+    );
+    expect(shown(view.container)).toBe("An account with that email already exists.");
+  });
+
+  test("a caller's aria-describedby is kept beside the error", () => {
+    const { input } = mount({ "aria-describedby": "extra" });
+    expect(input.getAttribute("aria-describedby")).toBe("extra");
+    leave(input);
+    expect(input.getAttribute("aria-describedby")).toBe("extra field-email-error");
+  });
+
   test("aria-invalid and aria-describedby follow the shown error", () => {
     const { input } = mount();
     expect(input.getAttribute("aria-invalid")).toBeNull();
