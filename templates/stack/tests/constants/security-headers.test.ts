@@ -18,6 +18,21 @@ describe("contentSecurityPolicy", () => {
     expect(csp).not.toContain("unsafe-eval");
   });
 
+  test("no extra sources: no frame-src, and script and connect stay self", () => {
+    const csp = contentSecurityPolicy(false, { script: [], frame: [], connect: [] });
+    expect(csp).toBe(contentSecurityPolicy(false));
+    expect(csp).not.toContain("frame-src");
+    expect(csp).toContain("connect-src 'self';");
+  });
+
+  test("extra sources join script-src, connect-src and a frame-src", () => {
+    const o = "https://captcha.test";
+    const csp = contentSecurityPolicy(false, { script: [o], frame: [o], connect: [o] });
+    expect(csp).toContain(`script-src 'self' 'unsafe-inline' ${o}`);
+    expect(csp).toContain(`connect-src 'self' ${o}`);
+    expect(csp).toContain(`frame-src ${o}`);
+  });
+
   test("development allows eval for React's debug tooling", () => {
     expect(contentSecurityPolicy(true)).toContain("'unsafe-eval'");
   });

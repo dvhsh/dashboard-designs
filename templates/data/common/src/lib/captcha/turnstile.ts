@@ -7,9 +7,10 @@
  * @whererun [SHARED]
  */
 
+import { TURNSTILE_ORIGIN } from "@/constants/captcha";
 import type { CaptchaProvider } from "./provider";
 
-const ORIGIN = "https://challenges.cloudflare.com";
+const ORIGIN = TURNSTILE_ORIGIN;
 export const TURNSTILE_VERIFY_URL = `${ORIGIN}/turnstile/v0/siteverify`;
 
 type TurnstileApi = {
@@ -27,7 +28,6 @@ export const turnstileLanguage = (locale: string): string => (locale === "en-XA"
 export const turnstile: CaptchaProvider = {
   script: `${ORIGIN}/turnstile/v0/api.js?render=explicit`,
   ready: () => Boolean(api()),
-  csp: { script: [ORIGIN], frame: [ORIGIN], connect: [ORIGIN] },
   render: (el, { siteKey, mode, locale, onToken }) => {
     const widget = api();
     if (!widget) return () => {};
