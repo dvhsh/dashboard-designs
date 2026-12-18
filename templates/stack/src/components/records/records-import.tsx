@@ -19,11 +19,7 @@ import { type CheckedRows, checkRows } from "@/lib/csv/check";
 import { CsvError, parseCsv } from "@/lib/csv/parse";
 import { announce } from "@/lib/feedback/announce";
 import { queryKeys } from "@/lib/query/keys";
-import {
-  type ImportedRecord,
-  MAX_IMPORT_ROWS,
-  RECORD_IMPORT_SCHEMA,
-} from "@/lib/sample/record-schema";
+import type { ImportedRecord } from "@/lib/sample/record-schema";
 import type { ImportResult } from "@/lib/sample/records-import";
 
 /** The largest file read, in bytes. */
@@ -60,6 +56,8 @@ export const RecordsImport = ({ importAction, onDone }: RecordsImportProps) => {
     const [file] = files;
     if (!file) return;
     try {
+      // Loaded on first use: the schema brings zod, which stays out of the page's first load.
+      const { MAX_IMPORT_ROWS, RECORD_IMPORT_SCHEMA } = await import("@/lib/sample/record-schema");
       setChecked(
         checkRows(parseCsv(await file.text(), { maxRows: MAX_IMPORT_ROWS }), RECORD_IMPORT_SCHEMA),
       );
