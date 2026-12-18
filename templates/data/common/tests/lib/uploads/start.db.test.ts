@@ -105,3 +105,20 @@ describe("startUpload", () => {
     expect(await codeOf(startUpload(big, ben, deps()))).toBe("ok");
   });
 });
+
+test("the quota counts every upload the person holds, not only the newest 200", async () => {
+  const each = Math.ceil(100_000_000 / 201);
+  for (let i = 0; i < 201; i++)
+    await db.repo(uploads).insert({
+      userId: "ana",
+      kind: "avatar",
+      name: `p${i}.png`,
+      type: "image/png",
+      size: each,
+      key: `u/ana/${i}`,
+      status: "ready",
+      createdAt: T0.toISOString(),
+      usedAt: T0.toISOString(),
+    });
+  expect(await codeOf(startUpload({ ...png, size: 1 }, ana, deps()))).toBe("errors.uploadQuota");
+});

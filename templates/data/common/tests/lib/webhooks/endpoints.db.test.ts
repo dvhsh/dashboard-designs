@@ -18,6 +18,8 @@ import {
   listDeliveries,
   listEndpoints,
   redeliver,
+  sendTest,
+  TEST_SENDS_PER_MINUTE,
 } from "@/lib/webhooks/endpoints";
 import { runDue } from "@/lib/webhooks/run";
 import { signUp, testAuth } from "../../_helpers/test-auth";
@@ -78,5 +80,18 @@ describe("endpoints", () => {
     await expect(redeliver(ana.actor, d?.id as string, deps())).rejects.toMatchObject({
       code: "CONFLICT",
     });
+  });
+});
+
+test("test sends are capped per endpoint per minute", async () => {
+  const ana = await workspace("ana@x.dev", "a");
+  const { endpoint } = await createEndpoint(
+    ana.actor,
+    { url: "https://hooks.example.com/x", events: ["project.created"] },
+    deps(),
+  );
+  for (let i = 0; i < TEST_SENDS_PER_MINUTE; i++) await sendTest(ana.actor, endpoint.id, deps());
+  await expect(sendTest(ana.actor, endpoint.id, deps())).rejects.toMatchObject({
+    code: "RATE_LIMITED",
   });
 });

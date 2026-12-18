@@ -82,6 +82,8 @@ describe("serveUpload", () => {
     expect(cd).toMatch(/^attachment; filename="[^"\r\n]*"; filename\*=UTF-8''/);
     expect(cd).not.toMatch(/[\r\n]/);
     expect(cd).toContain("%C3%A9");
+    // The browser-declared type is never echoed back for a download.
+    expect(res.headers.get("content-type")).toBe("application/octet-stream");
   });
 
   test("a pending upload is not served", async () => {
