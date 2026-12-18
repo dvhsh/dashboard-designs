@@ -105,7 +105,6 @@ Generated apps read their settings from the environment. Two files describe ever
 
 `src/lib/env.ts` validates them at boot. `tests/env-examples.test.ts` fails when the examples, the compose files or `wrangler.jsonc` drift from what the templates read.
 
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the plugin gate, how to scaffold a test app from the templates, and the code rules. Agents working on this repo also read [AGENTS.md](AGENTS.md).
