@@ -72,10 +72,13 @@ describe("bottom-bar rule", () => {
         'export const O = () => <div className="above-bottom-bar fixed bottom-0 z-40" />;',
       "src/components/shared/tab-bar.tsx":
         'export const B = () => <nav className="tab-bar fixed bottom-0 z-30" />;',
+      "src/components/cn.tsx":
+        'export const C = () => <div className={cn("fixed", open && "bottom-4")} />;',
       "src/components/top.tsx":
         'export const P = () => <div className="fixed top-0" />;',
     });
     expect(checkBottomBar(root).map((v) => v.path)).toEqual([
+      "src/components/cn.tsx",
       "src/components/toast.tsx",
     ]);
   });

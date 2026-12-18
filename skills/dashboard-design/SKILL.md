@@ -86,7 +86,7 @@ Accent marks the one thing to act on or notice: the primary button, the focused 
 
 | Rule | How | Checked by |
 |---|---|---|
-| Sentence case | Buttons, labels, headings and menus capitalise only the first word and names ("Save changes", not "Save Changes"). | `ui-case`: an English message of three or more words, every one capitalised, fails. Product names go in `UI_CASE_ALLOW` (`tests/architecture/rules/ui-case.ts`). Two-word labels are not checked. |
+| Sentence case | Buttons, labels, headings and menus capitalise only the first word and names ("Save changes", not "Save Changes"). | `ui-case`: an English message of two or more words, every one capitalised, fails. Proper names go in `UI_CASE_ALLOW` (`tests/architecture/rules/ui-case.ts`) and are taken out of a message before it is judged. |
 | Left-align long text | Paragraphs read from a straight left edge (the start edge in RTL). Centre only a short heading, a button or a one-line empty message. | `text-align`: `text-justify` anywhere, and `text-center` on a `prose` or `max-w-prose` block, fail. |
 | Tight headlines, open body | `text-xl` and up set at most 1.25 times their size; `text-base` at least 1.4. Body text stays `font-normal`. | `theme.test.ts` and `thin-text` |
 | Space above headings | A heading sits closer to what it introduces than to what came before. The MDX `Heading` uses `mt-5 mb-2`. Follow the same ratio in cards and forms. | by eye |
