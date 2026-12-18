@@ -147,7 +147,7 @@ Run the steps in this order. Each one names its check.
 
 9. **Env.** Copy `.env.example` to `.env.local` if missing (it is git-ignored). `check` builds with `SKIP_ENV_VALIDATION=true`, so it passes before real values exist; a deploy build never sets it.
 
-10. **Gate.** `bunx biome check --write .` (it also formats Markdown, including `docs/dependencies.md`), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so `dashboard-learn` can fold it back into the plugin.
+10. **Gate.** `bunx biome check --write .` (Biome skips Markdown), then `bun run check`. Fix until it passes. Never weaken `tests/architecture/` or `biome.json` rules to get green. Anything you fixed that a template should have prevented is **template drift**: list it in the final report so it can be fixed in the plugin's templates.
 
 11. **Commit.** `git add -A && git commit -m "chore: scaffold dashboard stack"`. If stage 1 created a GitHub repo, push only after the user confirms.
 

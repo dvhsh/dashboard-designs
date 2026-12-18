@@ -1,20 +1,68 @@
 # dashboard-designs
 
-A Claude Code plugin that builds a full dashboard base in one run: repo governance, stack, house rules and architecture tests, plus enforced UI/UX rules for design, motion, performance, commands and data views. Core features follow. Stack: Bun, Next.js, React, Tailwind CSS.
+A Claude Code plugin that builds production dashboards and keeps them that way. Its house rules ship as architecture tests inside every app it generates, and a Playwright bench gates phone layout, accessibility and speed, so a rule that slips fails the build.
 
-Work in progress, not released yet. The design is in [`docs/superpowers/specs/`](docs/superpowers/specs/).
+Stack: Bun, Next.js (App Router), React, Tailwind CSS, TypeScript, Biome, Vitest and better-auth.
 
 ## Install
 
+In Claude Code, add this repo as a marketplace, then install the plugin from it:
+
 ```
-/plugin install dashboard-designs --marketplace dvhsh/dashboard-designs
+/plugin marketplace add dvhsh/dashboard-designs
+/plugin install dashboard-designs@dvhsh
 ```
+
+The plugin expects these alongside it. The skills check for them and say what is missing.
+
+- [superpowers](https://github.com/obra/superpowers)
+- [modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance): `/plugin install modern-web-guidance@googlechrome`
+- Context7 MCP, for current library docs
+- shadcn MCP, for components
+
+## What you get
+
+- **29 skills.** One entry point (`dashboard-start`), then one skill per area: design, motion, data views, auth, i18n, accessibility and the rest (table below).
+- **77 architecture checks** in `tests/architecture/` of every generated app. They cover folder layout, file headers, design tokens, motion values, cache scope, tenant scope, i18n keys, accessibility patterns and more, and run with `bun run test`.
+- **A Playwright bench** with four gates: `bench:mobile` (phone layout and axe), `bench:a11y` (9 checks: axe, headings, keyboard walk, forced colors, reflow, text resize, text spacing, target size, popovers), `bench:speed` (compared against a saved baseline) and `bench:pseudo` (untranslated text in the `en-XA` test language).
+- **Tests that ship with the app**: 273 test files in the templates, including a repository contract every database adapter must pass.
+- **2 deploy targets and 3 databases** behind one `Repo` interface, in 4 supported pairs (see below).
+- **Pages every app needs**: sign-in, invite-only register with the first account as admin, password reset, settings, security (password, devices, API keys), 404 and error pages, help pages in MDX, and an optional SaaS legal layer.
+
+## Targets and data tiers
+
+|                         | Coolify (Docker) | Cloudflare Workers    |
+| ----------------------- | ---------------- | --------------------- |
+| Postgres                | yes              | yes, through Hyperdrive |
+| MongoDB                 | yes              | no (driver unreliable on Workers) |
+| D1                      | no (Cloudflare only) | yes               |
+
+Feature code only touches `getDb()` and `Repo`, so swapping a database is one adapter file. Coolify gets a Dockerfile, pino logs, Prometheus metrics, Redis KV and disk storage. Cloudflare gets `wrangler.jsonc`, Workers KV, R2 storage, Analytics Engine metrics and Workers AI.
+
+## Example prompts
+
+- "Build an admin dashboard for our support team on Postgres and Coolify."
+- "Bring this Next.js dashboard up to standard." (runs the audit, then adopts skills one at a time)
+- "Port this Create React App dashboard with MUI to the dashboard stack."
+- "Add a records table with filters, CSV export and import."
+- "Turn on passkeys and require two-factor for admins."
+- "Make this app work in Spanish and German."
+- "Prove this app meets WCAG 2.2 AA and write the accessibility statement."
+
+## How the gates work
+
+1. **Architecture tests.** `tests/architecture/architecture.test.ts` runs every rule against the app's own source. A violation names the file and the rule. Skills are told never to weaken a rule to get green; exceptions go in a reviewed allowlist.
+2. **`bun run check`** in the app runs lint (Biome), typecheck, tests and a production build.
+3. **`bun run bench`** builds the app if needed, starts it on a free port, then runs `bench:mobile`, `bench:a11y` and `bench:compare` with Playwright and axe. The speed bench fails when a page gets slower than its baseline.
+
+The generated `.github` CI runs `bun audit`, lint, typecheck, tests with coverage and the build on every push. Run the bench locally before a release.
 
 ## Start here
 
-Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one of three paths: **create** a new dashboard, **improve** one already on the house stack piece by piece (`dashboard-improve`), or **port** one from another stack against a parity checklist (`dashboard-port`).
+Ask for a dashboard, or run the `dashboard-start` skill (or `bun scripts/audit.ts <folder>`). It looks at the folder and picks one of three paths: **create** a new dashboard, **improve** one already on the stack piece by piece (`dashboard-improve`), or **port** one from another stack against a parity checklist (`dashboard-port`).
 
 ## Skills
+
 
 | Skill                  | What it does                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -48,19 +96,21 @@ Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one o
 | `dashboard-i18n` | Every string in `messages/<locale>/` through next-intl: English at today's URLs and other languages under `/<locale>/`, a remembered language cookie, a language menu, mail in the reader's language, the `en-XA` test language with `bench:pseudo`, and rules for JSX text, message keys and links. |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
-## Works with
+## Configuration
 
-These are required. The skills check for them and tell you what is missing.
+Generated apps read their settings from env, validated with zod at boot. The committed examples list every key with a comment:
 
-- [superpowers](https://github.com/obra/superpowers)
-- [modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance): `/plugin install modern-web-guidance@googlechrome`
-- Context7 MCP, for current library docs
-- shadcn MCP, for components (used from the design stage on)
+- [`templates/governance/.env.example`](templates/governance/.env.example): all targets (database, auth secret, mail, captcha and the rest).
+- [`templates/target/cloudflare/.dev.vars.example`](templates/target/cloudflare/.dev.vars.example): local Workers development.
 
-## Activity
+## Contributing
 
-![Alt](https://repobeats.axiom.co/api/embed/ce69ed3fd83c5130c9daee5ce9d12e366b664651.svg "Repobeats analytics image")
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the plugin gate, how to scaffold a test app from the templates, and the code rules. Agents working on this repo also read [AGENTS.md](AGENTS.md).
+
+## Security
+
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md). Do not open a public issue.
 
 ## License
 
-MIT
+[MIT](LICENSE), by David Heffler ([@dvhsh](https://github.com/dvhsh)).
