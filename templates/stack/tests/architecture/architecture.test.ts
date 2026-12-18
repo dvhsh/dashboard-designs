@@ -49,6 +49,7 @@ import {
 import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
+import { checkAriaImports } from "./rules/inputs";
 import type { Violation } from "./rules/files";
 import { checkNoDashes, checkReachability } from "./rules/governance";
 import { checkI18nLinks, checkJsxText, checkMessageKeys } from "./rules/i18n";
@@ -164,6 +165,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["sign-in methods", () => checkSignInMethods(root)],
   ["auth client imports", () => checkAuthClientImports(root)],
   ["focus ring", () => checkFocusRing(root)],
+  ["aria imports", () => checkAriaImports(root)],
 ];
 
 describe("architecture", () => {

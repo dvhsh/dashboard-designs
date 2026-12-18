@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { foldSearch, paletteFilter } from "@/lib/command/fold";
+import { foldContains, foldSearch, paletteFilter } from "@/lib/command/fold";
 
 describe("foldSearch", () => {
   test("drops accents and case", () => {
@@ -35,5 +35,16 @@ describe("paletteFilter", () => {
 
   test("no match scores 0", () => {
     expect(paletteFilter("Settings", "x")).toBe(0);
+  });
+});
+
+describe("foldContains", () => {
+  test("matches across accents, case and ß", () => {
+    expect(foldContains("Café Ünïon", "cafe un")).toBe(true);
+    expect(foldContains("Straße", "strasse")).toBe(true);
+  });
+
+  test("no match is false", () => {
+    expect(foldContains("abc", "x")).toBe(false);
   });
 });
