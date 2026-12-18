@@ -14,6 +14,7 @@ import {
   type ListQuery,
   type OffsetPage,
 } from "@/lib/data-views/paging";
+import { dayAfterIso } from "@/lib/dates/calendar-date";
 import type { SampleRecord } from "@/lib/query/records";
 
 export { RECORD_SORTS, type SampleRecord } from "@/lib/query/records";
@@ -69,7 +70,15 @@ const keyOf = (row: SampleRecord, sort: string): Cursor => ({
 const matching = (query: ListQuery, signal: AbortSignal): SampleRecord[] => {
   signal.throwIfAborted();
   const needle = query.q.toLowerCase();
-  const rows = needle ? ROWS.filter((r) => r.title.toLowerCase().includes(needle)) : [...ROWS];
+  // createdAt is ISO in UTC, so comparing strings compares instants; the end day is inclusive.
+  const from = query.createdFrom ? `${query.createdFrom}T00:00:00.000Z` : "";
+  const before = query.createdTo ? `${dayAfterIso(query.createdTo)}T00:00:00.000Z` : "";
+  const rows = ROWS.filter(
+    (r) =>
+      (!needle || r.title.toLowerCase().includes(needle)) &&
+      (!from || r.createdAt >= from) &&
+      (!before || r.createdAt < before),
+  );
   return rows.sort((a, b) => compareKey(keyOf(a, query.sort), keyOf(b, query.sort), query.dir));
 };
 

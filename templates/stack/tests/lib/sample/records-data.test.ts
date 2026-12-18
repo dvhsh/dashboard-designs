@@ -113,3 +113,28 @@ describe("deleteRecord and resetRecords", () => {
     expect(deleteRecord("nope")).toBe(false);
   });
 });
+
+describe("listRecords created range", () => {
+  // Sample rows are hourly from 2026-01-01T00:00Z.
+  test("To includes the whole last day in UTC and nothing after", () => {
+    const page = listRecords(q({ createdTo: "2026-01-01", size: "50" }), live());
+    expect(page.total).toBe(24);
+    for (const r of page.rows) expect(r.createdAt < "2026-01-02T00:00:00.000Z").toBe(true);
+    expect(page.rows.some((r) => r.createdAt === "2026-01-01T23:00:00.000Z")).toBe(true);
+  });
+
+  test("one day from both ends", () => {
+    const page = listRecords(q({ createdFrom: "2026-01-02", createdTo: "2026-01-02" }), live());
+    expect(page.total).toBe(24);
+  });
+
+  test("From alone filters only the start", () => {
+    expect(listRecords(q({ createdFrom: "2026-03-25" }), live()).total).toBe(8);
+  });
+
+  test("the keyset list filters too", () => {
+    const page = listRecordsByCursor(q({ createdTo: "2026-01-01", size: "50" }), live());
+    expect(page.rows).toHaveLength(24);
+    expect(page.nextCursor).toBeNull();
+  });
+});
