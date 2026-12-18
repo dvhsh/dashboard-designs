@@ -2,7 +2,7 @@
  * @file run.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Accessibility audit on every route at phone and desktop, with and without reduced motion: axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules and the heading outline. On desktop also the keyboard walk (normal and forced colors), text resize, text spacing and target size; at 320 px, reflow. Public pages run again signed out. Any finding fails. Usage: bun run bench:a11y [--build].
+ * @description Accessibility audit on every route at phone and desktop, with and without reduced motion: axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules and the heading outline. On desktop also every input popover opened and scanned, the keyboard walk (normal and forced colors), text resize, text spacing and target size; at 320 px, reflow. Public pages run again signed out. Any finding fails. Usage: bun run bench:a11y [--build].
  * @whererun [SERVER]
  */
 
@@ -93,6 +93,19 @@ const scan = async (page: Page) => [
   ...tag("headings", headingFindings(await headingLevels(page))),
 ];
 
+/** Opens each input popover (calendar, option list) in turn and scans it while open. */
+const popovers = async (page: Page) => {
+  const found: string[] = [];
+  const triggers = page.locator("[data-a11y-open]");
+  for (let i = 0; i < (await triggers.count()); i++) {
+    await triggers.nth(i).click();
+    await page.locator('[role="dialog"], [role="listbox"]').first().waitFor();
+    found.push(...(await axeFindings(page)));
+    await page.keyboard.press("Escape");
+  }
+  return tag("popovers", found);
+};
+
 const keyboard = (forced: boolean) => async (page: Page) => {
   const { stops, expected } = await walk(page);
   return tag(forced ? "forced-colors" : "keyboard", walkFindings(stops, expected, { forced }));
@@ -129,6 +142,7 @@ const checkRoute = async (browser: Browser, url: string, route: string, signedIn
       "forced-colors   ",
       await visit(browser, url, route, signedIn, { ...d, forcedColors: "active" }, keyboard(true)),
     );
+    report("popovers        ", await visit(browser, url, route, signedIn, d, popovers));
     report("text-resize     ", await visit(browser, url, route, signedIn, d, text("text-resize")));
     report("text-spacing    ", await visit(browser, url, route, signedIn, d, text("text-spacing")));
     report(

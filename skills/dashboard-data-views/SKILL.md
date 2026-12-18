@@ -31,6 +31,7 @@ const query = parseListQuery(params, { sorts: ["createdAt", "title", "amount"], 
 
 - Bad values fall back to defaults: `?page=-1` is page 1, `?size=7` is 25, an unknown sort is the default sort. A stale or hand-edited link always opens a working page; the route never errors on params.
 - Any filter, sort or size change deletes the page position: `set("sort", id, { reset: PAGE_PARAMS })`. Changing a filter never lands on page 7 of 2.
+- A date filter is a pair of `YYYY-MM-DD` keys (`createdFrom`, `createdTo` on `/records`), written together with `setMany` from a controlled `DateRangePicker` (`dashboard-inputs`). `parseListQuery` drops a bad end on its own and a reversed pair whole. The range is UTC and the end day counts: a real tier queries `created_at >= from AND created_at < dayAfterIso(to)`.
 - A search box writes after `SEARCH_DEBOUNCE_MS`. A new search pushes one history entry; refining it replaces that entry, so Back returns to the view before the search, not to each keystroke. Page, sort and filter changes `push`, so Back undoes them.
 - The box follows the URL: Back, Forward and Clear filters change `q` from outside, and the box adopts the new value without writing (`RecordsTable` keeps a ref of the last value it wrote or adopted).
 - A page past the end comes back clamped; the list replaces `?page=` with the page the server returned, so the URL and the cache key agree.

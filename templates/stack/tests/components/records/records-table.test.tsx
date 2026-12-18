@@ -191,3 +191,16 @@ describe("RecordsTable", () => {
     act(() => resetToasts());
   });
 });
+
+describe("RecordsTable created filter", () => {
+  test("a one-sided date filter shows and clears", () => {
+    stubFetch();
+    const { container } = mount("createdFrom=2026-03-01");
+    expect(container.textContent).toContain("From Mar 1, 2026");
+    const clear = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Clear dates",
+    ) as HTMLButtonElement;
+    act(() => clear.click());
+    expect(push.mock.calls.at(-1)?.[0]).not.toContain("createdFrom");
+  });
+});

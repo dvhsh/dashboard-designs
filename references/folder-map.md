@@ -30,6 +30,8 @@ When a second area needs a component, move it to `shared/` and generalize it (`A
 
 `components/shared/motion/` holds every motion pattern, and `motion/expressive/` the playful ones, fenced away from data, tables and forms (`dashboard-motion`). `components/motion-gallery/` is the area behind the flagged `/motion` gallery.
 
+`components/shared/inputs/` holds the React Aria inputs: Combobox, MultiSelect, DatePicker, DateRangePicker, FileInput and their field shell (`dashboard-inputs`); nothing else imports `react-aria-components`.
+
 `components/mdx/` holds what help pages render with: headings, code blocks, links, tables, `Callout`, `Kbd` and `Steps` (`dashboard-mdx`).
 
 `docs/a11y/` holds the accessibility conformance report (`acr.md`) and the manual screen-reader script (`manual.md`); `bench/a11y/` holds the a11y bench, its check ids and page probes (`dashboard-a11y`).

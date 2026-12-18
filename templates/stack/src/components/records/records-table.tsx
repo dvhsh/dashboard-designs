@@ -13,6 +13,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResetRecords } from "@/components/records/reset-records";
 import { type Column, DataTable } from "@/components/shared/data-table";
+import { DateRangePicker } from "@/components/shared/inputs/date-range-picker";
 import { Press } from "@/components/shared/motion/press";
 import { OffsetPager } from "@/components/shared/offset-pager";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
@@ -82,7 +83,9 @@ export const recordsQuery = (query: ListQuery) => ({
 export const RecordsTable = () => {
   const t = useTranslations("records");
   const format = useFormatter();
-  const { params, set } = useUrlParams();
+  const utcDay = (iso: string) =>
+    format.dateTime(new Date(`${iso}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
+  const { params, set, setMany } = useUrlParams();
   const query = parseListQuery(params, RECORDS_LIST);
   const [text, setText] = useState(query.q);
   const debounced = useDebouncedValue(text);
@@ -170,6 +173,41 @@ export const RecordsTable = () => {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <DateRangePicker
+          name="created"
+          label={t("createdFilter")}
+          presets
+          timeZone="UTC"
+          value={
+            query.createdFrom && query.createdTo
+              ? { from: query.createdFrom, to: query.createdTo }
+              : null
+          }
+          onChange={(range) =>
+            setMany(
+              { createdFrom: range?.from ?? null, createdTo: range?.to ?? null },
+              { reset: PAGE_PARAMS, scroll: false },
+            )
+          }
+        />
+        {/* A link may carry one end only: the picker cannot show half a range, so say it here. */}
+        {(query.createdFrom || query.createdTo) && !(query.createdFrom && query.createdTo) ? (
+          <p className="flex items-center gap-2 text-sm">
+            {query.createdFrom
+              ? t("createdFromOnly", { date: utcDay(query.createdFrom) })
+              : t("createdUntilOnly", { date: utcDay(query.createdTo ?? "") })}
+          </p>
+        ) : null}
+        {query.createdFrom || query.createdTo ? (
+          <Press
+            className="concentric border px-3 py-1 text-sm"
+            onClick={() =>
+              setMany({ createdFrom: null, createdTo: null }, { reset: PAGE_PARAMS, scroll: false })
+            }
+          >
+            {t("clearDates")}
+          </Press>
+        ) : null}
         <fieldset className="flex items-center gap-1 text-sm">
           <legend className="sr-only">{t("rowsPerPage")}</legend>
           {PAGE_SIZES.map((size) => (

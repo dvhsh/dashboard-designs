@@ -37,6 +37,8 @@ export const recordsSearch = (query: ListQuery): string => {
   if (query.dir !== RECORDS_LIST.defaultDir) p.set("dir", query.dir);
   if (query.size !== PAGE_SIZE) p.set("size", String(query.size));
   if (query.page > 1) p.set("page", String(query.page));
+  if (query.createdFrom) p.set("createdFrom", query.createdFrom);
+  if (query.createdTo) p.set("createdTo", query.createdTo);
   return p.toString();
 };
 

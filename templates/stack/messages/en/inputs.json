@@ -1,0 +1,24 @@
+{
+  "noResults": "Nothing matches.",
+  "loading": "Searching…",
+  "removeChip": "Remove {label}",
+  "maxReached": "You can choose up to {max}.",
+  "showOptions": "Show options",
+  "dateTooEarly": "Pick a date from {min} on.",
+  "dateTooLate": "Pick a date up to {max}.",
+  "rangeReversed": "The end comes before the start.",
+  "presets": {
+    "today": "Today",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "thisMonth": "This month"
+  },
+  "presetsLabel": "Quick ranges",
+  "openCalendar": "Open calendar",
+  "fileTooBig": "{name} is over {max}.",
+  "fileWrongType": "{name} is not a file type this field takes.",
+  "chooseFiles": "Choose files",
+  "chooseFile": "Choose a file",
+  "dropHere": "or drop them here",
+  "removeFile": "Remove {name}"
+}

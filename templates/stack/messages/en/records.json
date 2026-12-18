@@ -20,5 +20,9 @@
     "confirm": "Reset",
     "done": "Sample data reset",
     "confirmWord": "reset"
-  }
+  },
+  "createdFilter": "Created between",
+  "createdFromOnly": "From {date}",
+  "createdUntilOnly": "Until {date}",
+  "clearDates": "Clear dates"
 }

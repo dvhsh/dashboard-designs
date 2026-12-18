@@ -22,6 +22,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { listActivity } from "@/lib/sample/activity-data";
 import { Activity } from "./activity";
 import { RefreshAction } from "./refresh-action";
+import { ReportForm } from "./report-form";
 
 export const generateMetadata = titled("overview.title");
 
@@ -32,7 +33,7 @@ export const generateMetadata = titled("overview.title");
 const OverviewPage = () => {
   const t = useTranslations("overview");
   return (
-    <Messages ns={["overview"]}>
+    <Messages ns={["overview", "inputs"]}>
       <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold">{t("title")}</h1>
@@ -64,6 +65,7 @@ const OverviewPage = () => {
         <Card>
           <SearchBox />
         </Card>
+        <ReportForm />
       </main>
     </Messages>
   );
