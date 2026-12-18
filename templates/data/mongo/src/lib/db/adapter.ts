@@ -71,7 +71,7 @@ const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
     return await run();
   } catch (error) {
     if (error instanceof MongoServerError && error.code === DUPLICATE_KEY)
-      throw new AppError("CONFLICT", "That already exists.");
+      throw new AppError("CONFLICT", "account.errors.exists");
     throw error;
   }
 };

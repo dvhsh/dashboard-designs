@@ -9,12 +9,14 @@
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useText } from "@/i18n/use-text";
 
 /** Props: the input's own, plus its label and error. */
 export type FieldProps = ComponentProps<"input"> & { name: string; label: string; error?: string };
 
 /** One form field. The error is announced with the field and marks it invalid. */
 export const Field = ({ name, label, error, id: given, ...props }: FieldProps) => {
+  const text = useText();
   // Two forms on one page may share a field name; give one of them its own id.
   const id = given ?? `field-${name}`;
   return (
@@ -29,7 +31,7 @@ export const Field = ({ name, label, error, id: given, ...props }: FieldProps) =
       />
       {error ? (
         <p id={`${id}-error`} className="text-danger text-sm">
-          {error}
+          {text(error)}
         </p>
       ) : null}
     </div>

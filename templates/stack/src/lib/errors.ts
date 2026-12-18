@@ -22,7 +22,8 @@ export type AppErrorCode =
   | "INTERNAL";
 
 /** Copy for anything that is not an AppError. Never show a raw error message. */
-export const GENERIC_ERROR_COPY = "Something went wrong. Try again.";
+/** Message key of the copy shown for an unexpected error. */
+export const GENERIC_ERROR_COPY = "errors.INTERNAL";
 
 /** HTTP status per code. */
 export const ERROR_STATUS: Record<AppErrorCode, number> = {
@@ -40,23 +41,11 @@ export const ERROR_STATUS: Record<AppErrorCode, number> = {
   INTERNAL: 500,
 };
 
-/** Default user-facing copy per code. */
-export const ERROR_COPY: Record<AppErrorCode, string> = {
-  UNAUTHORIZED: "Your session ended. Sign in again.",
-  FORBIDDEN: "You do not have access to that.",
-  NOT_FOUND: "We could not find that.",
-  VALIDATION: "Check the highlighted fields and try again.",
-  CONFLICT: "That changed while you were editing. Reload and try again.",
-  UNSUPPORTED_MEDIA: "Send the request as JSON.",
-  TOO_LARGE: "That request is too large.",
-  RATE_LIMITED: "Too many requests. Wait a moment and try again.",
-  UPSTREAM: "A service we depend on did not answer. Try again in a moment.",
-  UNAVAILABLE: "This is unavailable right now. Try again in a moment.",
-  NOT_CONFIGURED: "This feature is not set up on this server.",
-  INTERNAL: GENERIC_ERROR_COPY,
-};
-
-/** An error that is safe to show: its message is user copy, never internals. */
+/**
+ * An error that is safe to show. Its message is a message key (`errors.NOT_FOUND`,
+ * `account.errors.emailTaken`), never internals; whatever shows it translates the key, and an
+ * API client reads `code`. English for every code is in messages/en/errors.json.
+ */
 export class AppError extends Error {
   readonly code: AppErrorCode;
   readonly status: number;
@@ -65,11 +54,11 @@ export class AppError extends Error {
 
   /**
    * @param code What went wrong.
-   * @param message User copy. Defaults to ERROR_COPY[code].
-   * @param fields Per-field messages, for forms.
+   * @param message Message key of the copy. Defaults to `errors.<code>`.
+   * @param fields Per-field message keys, for forms.
    */
   constructor(code: AppErrorCode, message?: string, fields?: Record<string, string>) {
-    super(message ?? ERROR_COPY[code]);
+    super(message ?? `errors.${code}`);
     this.name = "AppError";
     this.code = code;
     this.status = ERROR_STATUS[code];

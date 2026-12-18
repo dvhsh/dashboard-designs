@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   disableTotpAction,
   regenerateBackupCodesAction,
@@ -19,17 +20,22 @@ import { TwoFactorSetup } from "@/components/settings/two-factor-setup";
  * @param props Whether TOTP is on, and whether the policy keeps it on (no "Turn off").
  */
 export const TwoFactorPanel = ({ enabled, required }: { enabled: boolean; required: boolean }) => {
+  const t = useTranslations("settings");
   if (!enabled) return <TwoFactorSetup next="/settings/security" />;
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm">Two-factor is on. Sign-in asks for a code from your app.</p>
+      <p className="text-sm">{t("twoFactor.onDetail")}</p>
       <PasswordAction
         run={regenerateBackupCodesAction}
-        label="New backup codes"
-        pending="Making codes"
+        label={t("twoFactor.newCodes")}
+        pending={t("twoFactor.making")}
       />
       {required ? null : (
-        <PasswordAction run={disableTotpAction} label="Turn off two-factor" pending="Turning off" />
+        <PasswordAction
+          run={disableTotpAction}
+          label={t("twoFactor.turnOff")}
+          pending={t("twoFactor.turningOff")}
+        />
       )}
     </div>
   );

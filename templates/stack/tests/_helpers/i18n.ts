@@ -8,6 +8,7 @@
 
 import { createTranslator } from "next-intl";
 import { ENGLISH } from "@/i18n/english";
+import { textOf } from "@/i18n/use-text";
 
 /**
  * A loosely typed English translator for one namespace, as library code receives it.
@@ -15,7 +16,11 @@ import { ENGLISH } from "@/i18n/english";
  * @returns `(key, values) => text`.
  */
 export const english = (namespace?: string) => {
+  // Full keys read as the app reads server text: a key with values in a query, or plain text.
+  if (!namespace)
+    return (key: string | undefined) =>
+      textOf(createTranslator({ locale: "en", messages: ENGLISH }) as never)(key);
   const t = createTranslator({ locale: "en", messages: ENGLISH, namespace: namespace as never });
-  return (key: string, values?: Record<string, string | number>) =>
-    t(key as never, values as never) as string;
+  return (key: string | undefined, values?: Record<string, string | number>) =>
+    t((key ?? "") as never, values as never) as string;
 };

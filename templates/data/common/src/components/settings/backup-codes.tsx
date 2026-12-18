@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Press } from "@/components/shared/motion/press";
 import { PWA_APP } from "@/constants/pwa";
 import { toast } from "@/lib/feedback/toast-store";
@@ -16,13 +17,11 @@ import { toast } from "@/lib/feedback/toast-store";
  * @param props The codes.
  */
 export const BackupCodes = ({ codes }: { codes: string[] }) => {
+  const t = useTranslations("settings");
   const text = codes.join("\n");
   return (
     <div className="surface-2 concentric flex flex-col gap-2 p-3">
-      <p className="text-sm font-medium">
-        Backup codes. Save them now: they are not shown again. Each works once if you lose your
-        phone.
-      </p>
+      <p className="text-sm font-medium">{t("backupCodes")}</p>
       <ul className="grid grid-cols-2 gap-1 font-mono text-sm">
         {codes.map((c) => (
           <li key={c}>{c}</li>
@@ -34,13 +33,13 @@ export const BackupCodes = ({ codes }: { codes: string[] }) => {
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(text);
-              toast("Copied");
+              toast(t("copied"));
             } catch {
-              toast("Copy failed. Select the codes and copy them.", { kind: "error" });
+              toast(t("copyCodesFailed"), { kind: "error" });
             }
           }}
         >
-          Copy
+          {t("copy")}
         </Press>
         <Press
           className="concentric border px-3 py-1 text-sm"
@@ -52,7 +51,7 @@ export const BackupCodes = ({ codes }: { codes: string[] }) => {
             URL.revokeObjectURL(link.href);
           }}
         >
-          Download
+          {t("download")}
         </Press>
       </div>
     </div>

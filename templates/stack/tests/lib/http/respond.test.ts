@@ -15,7 +15,7 @@ describe("respond", () => {
     const res = jsonError("NOT_FOUND");
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
-      error: { code: "NOT_FOUND", message: "We could not find that." },
+      error: { code: "NOT_FOUND", message: "errors.NOT_FOUND" },
     });
   });
 

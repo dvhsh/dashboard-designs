@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { registerAction } from "@/app/[locale]/(auth)/actions";
 import { PasskeyEnrol } from "@/components/auth/passkey-enrol";
@@ -18,6 +19,7 @@ import { PASSWORD_MIN, SIGN_IN } from "@/constants/auth";
 
 /** The register form. `token` comes from an invite link; `email` is fixed when the invite names one. */
 export const RegisterForm = ({ token, email }: { token?: string; email?: string | null }) => {
+  const t = useTranslations("auth");
   const [state, submit] = useActionState(registerAction, {});
   if (state.enrol)
     return (
@@ -32,7 +34,7 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
       {token ? <Input type="hidden" name="token" value={token} /> : null}
       <Field
         name="name"
-        label="Name"
+        label={t("form.name")}
         autoComplete="name"
         required
         defaultValue={state.values?.name}
@@ -40,7 +42,7 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
       />
       <Field
         name="email"
-        label="Email"
+        label={t("form.email")}
         type="email"
         autoComplete="email"
         required
@@ -51,16 +53,18 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
       {SIGN_IN.password ? (
         <Field
           name="password"
-          label="Password"
+          label={t("form.password")}
           type="password"
           autoComplete="new-password"
           required
           minLength={PASSWORD_MIN}
-          error={state.fields?.password ?? `At least ${PASSWORD_MIN} characters.`}
+          error={state.fields?.password ?? t("form.passwordHint", { min: PASSWORD_MIN })}
         />
       ) : null}
       <FormError message={state.error} />
-      <SubmitButton pendingLabel="Creating account">Create account</SubmitButton>
+      <SubmitButton pendingLabel={t("form.creatingAccount")}>
+        {t("form.createAccount")}
+      </SubmitButton>
     </form>
   );
 };

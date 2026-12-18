@@ -12,6 +12,7 @@
 import a11y from "../../messages/en/a11y.json";
 import charts from "../../messages/en/charts.json";
 import common from "../../messages/en/common.json";
+import errors from "../../messages/en/errors.json";
 import feedback from "../../messages/en/feedback.json";
 import help from "../../messages/en/help.json";
 import nav from "../../messages/en/nav.json";
@@ -26,6 +27,7 @@ export const ENGLISH = {
   a11y,
   charts,
   common,
+  errors,
   feedback,
   help,
   nav,

@@ -8,6 +8,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { lostPasskeyAction } from "@/app/[locale]/(auth)/actions";
 import { Field } from "@/components/shared/field";
@@ -17,13 +18,15 @@ import { RECOVER_SENT } from "@/constants/auth";
 
 /** The lost-passkey form, replaced by the same message for every email once sent. */
 export const LostPasskeyForm = () => {
+  const t = useTranslations("auth");
+  const tr = useTranslations();
   const [state, submit] = useActionState(lostPasskeyAction, {});
-  if (state.ok) return <p>{RECOVER_SENT}</p>;
+  if (state.ok) return <p>{tr(RECOVER_SENT)}</p>;
   return (
     <form action={submit} className="flex flex-col gap-4" noValidate>
       <Field
         name="email"
-        label="Email"
+        label={t("form.email")}
         type="email"
         autoComplete="email"
         required
@@ -31,7 +34,7 @@ export const LostPasskeyForm = () => {
         error={state.fields?.email}
       />
       <FormError message={state.error} />
-      <SubmitButton pendingLabel="Sending link">Send link</SubmitButton>
+      <SubmitButton pendingLabel={t("form.sending")}>{t("form.sendLink")}</SubmitButton>
     </form>
   );
 };

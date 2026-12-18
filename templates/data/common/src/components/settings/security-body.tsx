@@ -7,6 +7,7 @@
  */
 
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { KeyPanel } from "@/components/settings/key-panel";
 import { PasskeysPanel } from "@/components/settings/passkeys-panel";
 import { PasswordForm } from "@/components/settings/password-form";
@@ -23,6 +24,7 @@ import { getDb } from "@/lib/db";
 
 /** The request-time part: sessions and keys. */
 export const SecurityBody = async () => {
+  const t = await getTranslations("settings");
   const actor = await requirePageUser("/settings/security");
   const deps = { auth: await getAuth(), headers: await headers() };
   const [sessions, keys] = await Promise.all([listSessions(deps), listKeys(deps)]);
@@ -36,28 +38,28 @@ export const SecurityBody = async () => {
     <>
       {SIGN_IN.password ? (
         <Card>
-          <h2 className="font-semibold">Password</h2>
+          <h2 className="font-semibold">{t("sections.password")}</h2>
           <PasswordForm />
         </Card>
       ) : null}
       {SIGN_IN.passkey ? (
         <Card>
-          <h2 className="font-semibold">Passkeys</h2>
+          <h2 className="font-semibold">{t("sections.passkeys")}</h2>
           <PasskeysPanel passkeys={passkeys} removable={canRemove(passkeys.length, password)} />
         </Card>
       ) : null}
       {SIGN_IN.totp && password ? (
         <Card>
-          <h2 className="font-semibold">Two-factor</h2>
+          <h2 className="font-semibold">{t("sections.twoFactor")}</h2>
           <TwoFactorPanel enabled={totpOn} required={totpRequired(SIGN_IN.totp, actor.role)} />
         </Card>
       ) : null}
       <Card>
-        <h2 className="font-semibold">Devices</h2>
+        <h2 className="font-semibold">{t("sections.devices")}</h2>
         <SessionList sessions={sessions} />
       </Card>
       <Card>
-        <h2 className="font-semibold">API keys</h2>
+        <h2 className="font-semibold">{t("sections.keys")}</h2>
         <KeyPanel keys={keys} permissions={heldPermissions(actor)} />
       </Card>
     </>

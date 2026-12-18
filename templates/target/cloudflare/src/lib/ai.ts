@@ -27,7 +27,7 @@ export type AiLike = {
  */
 export const workerAi = (env: () => CloudflareEnv | undefined = maybeBindings): AiLike => {
   const ai = (env() as { AI?: AiLike } | undefined)?.AI;
-  if (!ai) throw new AppError("UNAVAILABLE", "AI is not available right now.");
+  if (!ai) throw new AppError("UNAVAILABLE", "admin.errors.aiUnavailable");
   return ai;
 };
 
@@ -45,7 +45,7 @@ export const runText = async (
   deps: { ai: () => AiLike } = { ai: () => workerAi() },
 ): Promise<string> => {
   if (new TextEncoder().encode(prompt).length > MAX_PROMPT_BYTES)
-    throw new AppError("VALIDATION", "That text is too long.");
+    throw new AppError("VALIDATION", "errors.textTooLong");
   const messages = [
     ...(opts.system ? [{ role: "system" as const, content: opts.system }] : []),
     { role: "user" as const, content: prompt },
@@ -55,7 +55,7 @@ export const runText = async (
     max_tokens: opts.maxTokens ?? DEFAULT_MAX_TOKENS,
   });
   const text = (reply as { response?: unknown } | null)?.response;
-  if (typeof text !== "string") throw new AppError("UNAVAILABLE", "The model gave no answer.");
+  if (typeof text !== "string") throw new AppError("UNAVAILABLE", "admin.errors.noAnswer");
   return text;
 };
 

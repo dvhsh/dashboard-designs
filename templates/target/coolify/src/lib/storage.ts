@@ -23,8 +23,7 @@ const codeOf = (error: unknown): unknown => (error as { code?: unknown } | null)
 const missing = (error: unknown): boolean => codeOf(error) === "ENOENT";
 const clash = (error: unknown): boolean => CLASH.has(String(codeOf(error)));
 
-const conflict = (): AppError =>
-  new AppError("CONFLICT", "That file name clashes with another stored file.");
+const conflict = (): AppError => new AppError("CONFLICT", "errors.fileClash");
 
 /**
  * Whether `key` can hold a file under `base`: every folder on the way is a real folder (not a

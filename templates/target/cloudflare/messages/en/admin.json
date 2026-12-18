@@ -2,5 +2,10 @@
   "nav": {
     "metrics": "Metrics",
     "keywords": "requests errors latency"
+  },
+  "errors": {
+    "aiUnavailable": "AI is not available right now.",
+    "noAnswer": "The model gave no answer.",
+    "metricsUnavailable": "Metrics are unavailable right now."
   }
 }

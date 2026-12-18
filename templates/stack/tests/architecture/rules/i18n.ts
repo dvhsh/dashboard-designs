@@ -135,8 +135,9 @@ const LITERAL = /(["'])([\w.-]+)\1/g;
 const KEY_PREFIX = /`([\w.-]*)\$\{/g;
 
 /**
- * Keys code uses: a full key in a string, a key inside a namespace the same file opens, or a
- * template literal whose static start is a key prefix (`kinds.${kind}`).
+ * Keys code uses: a full key in a string, a key inside a namespace the same file opens (or names
+ * with an `i18n-namespace: <ns>` header, for a translator passed in as a prop), or a template
+ * literal whose static start is a key prefix (`kinds.${kind}`).
  * @param root Project root.
  * @returns Exact keys used, and key prefixes used.
  */
@@ -145,7 +146,12 @@ const usedKeys = (root: string): { exact: Set<string>; prefixes: string[] } => {
   const prefixes: string[] = [];
   for (const file of sourceFiles(root, "src", /\.tsx?$/)) {
     const source = read(root, file);
-    const spaces = ["", ...[...source.matchAll(NAMESPACE)].map((m) => `${m[1]}.`)];
+    const spaces = [
+      "",
+      ...[...source.matchAll(NAMESPACE)].map((m) => `${m[1]}.`),
+      // A component handed a translator as a prop names its namespace in its header.
+      ...[...source.matchAll(/i18n-namespace:\s*([\w.-]+)/g)].map((m) => `${m[1]}.`),
+    ];
     for (const m of source.matchAll(LITERAL)) for (const ns of spaces) exact.add(`${ns}${m[2]}`);
     for (const m of source.matchAll(KEY_PREFIX))
       for (const ns of spaces) prefixes.push(`${ns}${m[1]}`);

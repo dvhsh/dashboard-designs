@@ -117,6 +117,9 @@ describe("i18n-keys", () => {
         'export const NAV = [{ label: "nav.overview" }, { label: "nav.records" }];',
       "src/a.tsx":
         'const t = useTranslations("records.table"); t("empty"); t(`kinds.${kind}`);',
+      "messages/en/email.json": JSON.stringify({ invite: { heading: "Hi" } }),
+      "src/emails/invite.tsx":
+        '/** @description Invite. i18n-namespace: email */\nexport const E = ({ t }) => t("invite.heading");',
     });
     expect(messages(checkMessageKeys(root))).toEqual([
       'messages/en/records.json: "unused" is used nowhere',

@@ -8,6 +8,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FormError } from "@/components/shared/form-error";
 import { PendingButton } from "@/components/shared/pending-button";
@@ -28,6 +29,7 @@ export const PasskeyEnrol = ({
   signIn: boolean;
   next: string;
 }) => {
+  const t = useTranslations("auth");
   const router = useRouter();
   const [error, setError] = useState<string>();
 
@@ -39,13 +41,13 @@ export const PasskeyEnrol = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <p>Your device saves a passkey for this account. You sign in with it from now on.</p>
+      <p>{t("passkey.enrolIntro")}</p>
       <PendingButton
         action={start}
-        pendingLabel="Waiting for passkey"
+        pendingLabel={t("passkey.waiting")}
         className="bg-accent text-accent-fg concentric px-4 py-2 text-sm font-medium"
       >
-        Create your passkey
+        {t("passkey.create")}
       </PendingButton>
       <FormError message={error} />
     </div>

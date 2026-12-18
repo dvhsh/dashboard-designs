@@ -3,29 +3,34 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description The sign-in link email: one click signs in, once, for a few minutes.
+ *   i18n-namespace: email
  * @whererun [SERVER]
  */
-
 import { Heading, Text } from "@react-email/components";
 import { EmailAction } from "@/emails/action";
 import { EmailLayout, mailText } from "@/emails/layout";
-
-/** Subject line. */
-export const MAGIC_LINK_SUBJECT = "Your sign-in link";
+import type { EmailText } from "@/lib/mail/text";
 
 /**
- * @param props The link and how many minutes it works.
+ * @param props The link, its lifetime, and the recipient's translator and locale.
  */
-export const MagicLinkEmail = ({ url, minutes }: { url: string; minutes: number }) => (
-  <EmailLayout preview="Sign in with one click">
+export const MagicLinkEmail = ({
+  url,
+  minutes,
+  t,
+  lang,
+}: {
+  url: string;
+  minutes: number;
+  t: EmailText;
+  lang: string;
+}) => (
+  <EmailLayout preview={t("magicLink.preview")} lang={lang} t={t}>
     <Heading as="h1" style={mailText.heading}>
-      Sign in
+      {t("magicLink.heading")}
     </Heading>
-    <Text style={mailText.body}>Someone asked to sign in to the account for this email.</Text>
-    <EmailAction href={url} label="Sign in" />
-    <Text style={mailText.muted}>
-      The link works once, for {minutes} minutes. If you did not ask, ignore this email: nobody can
-      sign in without it.
-    </Text>
+    <Text style={mailText.body}>{t("magicLink.body")}</Text>
+    <EmailAction href={url} label={t("magicLink.action")} t={t} />
+    <Text style={mailText.muted}>{t("magicLink.note", { minutes })}</Text>
   </EmailLayout>
 );
