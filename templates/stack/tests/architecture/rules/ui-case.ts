@@ -13,7 +13,11 @@ import { code, violation } from "./design";
 import { read, sourceFiles, stripComments, type Violation } from "./files";
 
 /** Product and proper names that are Title Case by right ("Acme Cloud"). Add yours here. */
-export const UI_CASE_ALLOW = new Set<string>([]);
+export const UI_CASE_ALLOW = new Set<string>([
+  // Legal document names are proper names (legal mode).
+  "Privacy Policy",
+  "Refund Policy",
+]);
 
 /** A word that counts toward Title Case: a capital, then at least one lowercase letter. */
 const CAPITALISED = /^[A-Z][a-z]/;

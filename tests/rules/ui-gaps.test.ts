@@ -84,15 +84,22 @@ describe("text-align rule", () => {
 
 describe("ui-case: two words and names inside", () => {
   test("a two-word Title Case label fails", () => {
-    const root = project({ "messages/en/a.json": JSON.stringify({ a: "Danger Zone" }) });
+    const root = project({
+      "messages/en/a.json": JSON.stringify({ a: "Danger Zone" }),
+    });
     expect(checkUiCase(root).map((v) => v.rule)).toEqual(["ui-case"]);
   });
 
   test("an allowed name inside a longer message passes, the rest still checked", () => {
     const root = project({
-      "messages/en/a.json": JSON.stringify({ a: "Open Acme Cloud", b: "Open Acme Cloud Now Please" }),
+      "messages/en/a.json": JSON.stringify({
+        a: "Open Acme Cloud",
+        b: "Open Acme Cloud Now Please",
+      }),
     });
-    expect(checkUiCase(root, new Set(["Acme Cloud"])).map((v) => v.message)).toEqual([
+    expect(
+      checkUiCase(root, new Set(["Acme Cloud"])).map((v) => v.message),
+    ).toEqual([
       'messages/en/a.json: "b" is Title Case: use sentence case ("Open Acme Cloud Now Please")',
     ]);
   });
