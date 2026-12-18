@@ -75,7 +75,9 @@ describe("NavDrawer", () => {
     const more = dialog().querySelector<HTMLButtonElement>('button[aria-label="Open Settings"]');
     act(() => more?.click());
     expect(dialog().textContent).toContain("Security");
-    const back = [...dialog().querySelectorAll("button")].find((b) => b.textContent?.includes("Back"));
+    const back = [...dialog().querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Back"),
+    );
     expect(document.activeElement).toBe(back);
     act(() => back?.click());
     expect(dialog().textContent).toContain("Records");

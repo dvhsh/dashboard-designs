@@ -46,8 +46,10 @@ describe("TabBar", () => {
   test("marks the current section, including pages below it", () => {
     pathname = "/settings/security";
     render(<TabBar />);
-    expect(links().find((a) => a.getAttribute("aria-current") === "page")?.getAttribute("href")).toBe(
-      "/settings",
-    );
+    expect(
+      links()
+        .find((a) => a.getAttribute("aria-current") === "page")
+        ?.getAttribute("href"),
+    ).toBe("/settings");
   });
 });

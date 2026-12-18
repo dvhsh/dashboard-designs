@@ -7,13 +7,18 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { checkTextAlign, checkUiCase } from "../../templates/stack/tests/architecture/rules/ui-case";
+import {
+  checkTextAlign,
+  checkUiCase,
+} from "../../templates/stack/tests/architecture/rules/ui-case";
 import { project } from "../_helpers/project";
 
 describe("ui-case rule", () => {
   test("a Title Case message of three or more words fails", () => {
     const root = project({
-      "messages/en/a.json": JSON.stringify({ save: { label: "Save All Changes" } }),
+      "messages/en/a.json": JSON.stringify({
+        save: { label: "Save All Changes" },
+      }),
     });
     expect(checkUiCase(root).map((v) => v.message)).toEqual([
       'messages/en/a.json: "save.label" is Title Case: use sentence case ("Save All Changes")',
@@ -34,7 +39,9 @@ describe("ui-case rule", () => {
   });
 
   test("other locales are not checked", () => {
-    const root = project({ "messages/de/a.json": JSON.stringify({ a: "Alle Daten Speichern Jetzt" }) });
+    const root = project({
+      "messages/de/a.json": JSON.stringify({ a: "Alle Daten Speichern Jetzt" }),
+    });
     expect(checkUiCase(root)).toEqual([]);
   });
 });
@@ -42,8 +49,10 @@ describe("ui-case rule", () => {
 describe("text-align rule", () => {
   test("justified text and centred prose fail", () => {
     const root = project({
-      "src/components/a.tsx": 'export const A = () => <div className="text-justify" />;',
-      "src/components/b.tsx": 'export const B = () => <p className="max-w-prose text-center">x</p>;',
+      "src/components/a.tsx":
+        'export const A = () => <div className="text-justify" />;',
+      "src/components/b.tsx":
+        'export const B = () => <p className="max-w-prose text-center">x</p>;',
     });
     expect(checkTextAlign(root).map((v) => v.path)).toEqual([
       "src/components/a.tsx",
