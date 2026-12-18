@@ -32,7 +32,8 @@
     "nameKey": "Name the key.",
     "namePasskey": "Name the passkey.",
     "exists": "That already exists.",
-    "passwordShort": "Use at least {min} characters."
+    "passwordShort": "Use at least {min} characters.",
+    "lastAdmin": "You are the only admin. Make someone else an admin first."
   },
   "notices": {
     "mailFailed": "The email may not have been sent. Copy the link instead.",

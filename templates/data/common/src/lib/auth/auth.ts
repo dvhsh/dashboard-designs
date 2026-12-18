@@ -28,6 +28,7 @@ import {
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
 import { currentLocale } from "@/i18n/current-locale";
+import { purgeAccountData } from "@/lib/account/purge";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { captchaConfig } from "@/lib/captcha/config";
@@ -52,6 +53,8 @@ import {
 import { type Mail, sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
 import type { Mailer } from "@/lib/mail/types";
+import { reportError } from "@/lib/observability/report-error";
+import { storage as fileStorage } from "@/lib/storage";
 
 /** The header an API key travels in. */
 export const API_KEY_HEADER = "x-api-key";
@@ -140,6 +143,8 @@ export type AuthConfig = {
    * for a real one. Unset: sends are awaited (tests).
    */
   background?: (task: Promise<unknown>) => void;
+  /** Removes the app's own data for a deleted account (purgeAccountData). */
+  purge?: (userId: string) => Promise<void>;
   /** Sign-in refuses unverified emails. Defaults to REQUIRE_EMAIL_VERIFICATION. */
   requireVerification?: boolean;
   /** Which sign-in methods are on. Defaults to SIGN_IN. */
@@ -172,6 +177,7 @@ export const createAuth = ({
   mailer,
   mailDb,
   background,
+  purge,
   requireVerification = REQUIRE_EMAIL_VERIFICATION,
   signIn = SIGN_IN,
   captcha = false,
@@ -271,6 +277,26 @@ export const createAuth = ({
     secret,
     baseURL,
     secondaryStorage: storage(kv),
+    user: {
+      deleteUser: {
+        enabled: true,
+        // The last admin cannot leave: nobody could manage the app. A purge failure is reported
+        // and the deletion goes on: the account must not outlive the person's wish to go.
+        beforeDelete: async (user) => {
+          const ctx = await instance.$context;
+          const admins = await ctx.adapter.count({
+            model: "user",
+            where: [{ field: "role", value: "admin" }],
+          });
+          const role = String((user as { role?: unknown }).role ?? "");
+          if (role.split(",").includes("admin") && admins <= 1)
+            throw new APIError("FORBIDDEN", { message: "account.errors.lastAdmin" });
+          await purge?.(user.id).catch((error: unknown) =>
+            reportError("error", error, { area: "account", step: "purge" }),
+          );
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // The passkey plugin always loads (its table and types stay put); off, its endpoints 404.
@@ -425,6 +451,7 @@ const buildAuth = (): Auth =>
     mailer: getMailer(),
     mailDb: getDb,
     background: (task) => after(task),
+    purge: async (userId) => purgeAccountData(userId, { db: await getDb(), storage: fileStorage }),
     captcha: captchaConfig() !== null,
   });
 
