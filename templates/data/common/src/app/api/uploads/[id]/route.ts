@@ -10,6 +10,7 @@ import { getDb } from "@/lib/db";
 import { defineRoute } from "@/lib/http/define-route";
 import { storage } from "@/lib/storage";
 import { receiveUpload } from "@/lib/uploads/receive";
+import { serveUpload } from "@/lib/uploads/serve";
 
 const idOf = (params: Record<string, string | string[]>): string => String(params.id ?? "");
 
@@ -23,4 +24,9 @@ export const PUT = defineRoute(
     });
     return { id: upload.id, status: upload.status };
   },
+);
+
+/** Reads the file: the owner or an admin. */
+export const GET = defineRoute({ auth: "user", name: "uploads.get" }, async ({ actor, params }) =>
+  serveUpload(idOf(params), actor as NonNullable<typeof actor>, { db: await getDb(), storage }),
 );
