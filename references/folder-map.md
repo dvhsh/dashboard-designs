@@ -30,6 +30,8 @@ When a second area needs a component, move it to `shared/` and generalize it (`A
 
 `components/shared/motion/` holds every motion pattern, and `motion/expressive/` the playful ones, fenced away from data, tables and forms (`dashboard-motion`). `components/motion-gallery/` is the area behind the flagged `/motion` gallery.
 
+`lib/notifications/` and `app/api/notifications/` hold the inbox and `notify()` (`dashboard-notifications`).
+
 `lib/uploads/` and `app/api/uploads/[id]/` hold uploads: start, receive, serve and the browser client (`dashboard-uploads`).
 
 `components/shared/inputs/` holds the React Aria inputs: Combobox, MultiSelect, DatePicker, DateRangePicker, FileInput and their field shell (`dashboard-inputs`); nothing else imports `react-aria-components`.

@@ -31,6 +31,7 @@ describe("mail messages", () => {
       "add-passkey",
       "invite",
       "magic-link",
+      "notification",
       "password-changed",
       "reset-password",
       "verify-email",

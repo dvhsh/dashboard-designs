@@ -16,8 +16,9 @@ import { NavList } from "./nav-list";
 /**
  * Frame for every dashboard page. Pages render their own `<main id="main">`.
  * @param props.children The page.
+ * @param props.status Shown in the phone header and atop the sidebar (the data tier puts its notification bell here).
  */
-export const AppShell = ({ children }: { children: ReactNode }) => {
+export const AppShell = ({ children, status }: { children: ReactNode; status?: ReactNode }) => {
   const t = useTranslations();
   return (
     <div className="min-h-svh lg:flex">
@@ -29,8 +30,10 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
       </a>
       <header className="border-border flex items-center gap-3 border-b px-4 py-1 lg:hidden">
         <NavDrawer />
+        {status ? <div className="ms-auto">{status}</div> : null}
       </header>
       <aside className="border-border hidden w-3xs shrink-0 border-r p-4 lg:block">
+        {status ? <div className="mb-4">{status}</div> : null}
         <nav aria-label={t("shell.mainNav")}>
           <NavList />
         </nav>
