@@ -25,7 +25,7 @@ CAPTCHA_PROVIDERS.test = {
     options = o;
     return reset;
   },
-  verify: async () => true,
+  verify: async () => ({ success: true, codes: [] }),
 };
 const config: CaptchaConfig = { provider: "test", siteKey: "site", mode: "interactive" };
 
@@ -34,7 +34,7 @@ const mount = (value: CaptchaConfig | null, attempt: unknown = {}) => {
   const view = render(
     <CaptchaScope config={value}>
       <form>
-        <Captcha attempt={attempt} />
+        <Captcha attempt={attempt} action="magic-link" />
       </form>
     </CaptchaScope>,
   );
@@ -63,6 +63,7 @@ describe("Captcha", () => {
   test("the token reaches the form", () => {
     mount(config);
     expect(options?.siteKey).toBe("site");
+    expect(options?.action).toBe("magic-link");
     act(() => options?.onToken("abc"));
     expect(token()).toBe("abc");
   });
@@ -71,14 +72,14 @@ describe("Captcha", () => {
     const first = {};
     const view = render(
       <CaptchaScope config={config}>
-        <Captcha attempt={first} />
+        <Captcha attempt={first} action="sign-in" />
       </CaptchaScope>,
     );
     views.push(view);
     act(() => options?.onToken("used"));
     view.rerender(
       <CaptchaScope config={config}>
-        <Captcha attempt={{ error: "account.errors.captcha" }} />
+        <Captcha attempt={{ error: "account.errors.captcha" }} action="sign-in" />
       </CaptchaScope>,
     );
     expect(reset).toHaveBeenCalledTimes(1);

@@ -9,6 +9,7 @@
 
 import { z } from "zod";
 import { PASSWORD_MIN } from "@/constants/auth";
+import type { CaptchaAction } from "@/constants/captcha";
 import { FORGOT_MIN_MS } from "@/constants/mail";
 import { currentLocale } from "@/i18n/current-locale";
 import { type Auth, signInMethods } from "@/lib/auth/auth";
@@ -57,8 +58,8 @@ export type FormDeps = {
   defer?: (task: Promise<unknown>) => void;
   /** Forgot-password's shortest answer; FORGOT_MIN_MS by default. */
   minResponseMs?: number;
-  /** Checks the form's captcha token. Unset: captcha is off. */
-  verifyCaptcha?: (form: FormData) => Promise<boolean>;
+  /** Checks the form's captcha token was made for `action`. Unset: captcha is off. */
+  verifyCaptcha?: (form: FormData, action: CaptchaAction) => Promise<boolean>;
 };
 
 /** Sign-in, register and forgot-password attempts per IP per minute. */
@@ -117,9 +118,12 @@ const mayMail = async ({ limiter }: FormDeps, address: string): Promise<boolean>
 /** The answer when the captcha check fails. */
 export const CAPTCHA_FAILED = "account.errors.captcha";
 
-/** True when captcha is off or the form's token checks out. */
-const captchaPassed = async ({ verifyCaptcha }: FormDeps, form: FormData): Promise<boolean> =>
-  verifyCaptcha ? verifyCaptcha(form) : true;
+/** True when captcha is off or the form's token checks out for `action`. */
+const captchaPassed = async (
+  { verifyCaptcha }: FormDeps,
+  form: FormData,
+  action: CaptchaAction,
+): Promise<boolean> => (verifyCaptcha ? verifyCaptcha(form, action) : true);
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -138,7 +142,7 @@ export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormSt
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  if (!(await captchaPassed(deps, form))) return { error: CAPTCHA_FAILED, values };
+  if (!(await captchaPassed(deps, form, "sign-in"))) return { error: CAPTCHA_FAILED, values };
   const parsed = signInSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   try {
@@ -171,7 +175,7 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
   const raw = read(form);
   const values = { name: raw.name ?? "", email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  if (!(await captchaPassed(deps, form))) return { error: CAPTCHA_FAILED, values };
+  if (!(await captchaPassed(deps, form, "register"))) return { error: CAPTCHA_FAILED, values };
   const withPassword = Boolean(deps.auth.options.emailAndPassword?.enabled);
   const parsed = (withPassword ? registerSchema : passkeyRegisterSchema).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -216,7 +220,7 @@ export const forgotPasswordForm = async (form: FormData, deps: FormDeps): Promis
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  if (!(await captchaPassed(deps, form))) {
+  if (!(await captchaPassed(deps, form, "forgot-password"))) {
     await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
     return { error: CAPTCHA_FAILED, values };
   }
@@ -240,7 +244,7 @@ export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<F
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  if (!(await captchaPassed(deps, form))) {
+  if (!(await captchaPassed(deps, form, "lost-passkey"))) {
     await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
     return { error: CAPTCHA_FAILED, values };
   }
@@ -283,7 +287,7 @@ export const magicLinkForm = async (form: FormData, deps: FormDeps): Promise<For
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
-  if (!(await captchaPassed(deps, form))) {
+  if (!(await captchaPassed(deps, form, "magic-link"))) {
     await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
     return { error: CAPTCHA_FAILED, values };
   }

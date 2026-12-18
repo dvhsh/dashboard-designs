@@ -26,7 +26,9 @@ describe("turnstile.verify", () => {
 
   test("an error status and a failed or timed-out request are network failures", async () => {
     const network = { success: false, codes: ["network"] };
-    expect(await turnstile.verify("s", "t", undefined, answer({ success: true }, 500))).toEqual(network);
+    expect(await turnstile.verify("s", "t", undefined, answer({ success: true }, 500))).toEqual(
+      network,
+    );
     for (const name of ["Error", "AbortError", "TimeoutError"]) {
       const broken = vi.fn(async () => {
         throw new DOMException("gone", name);
