@@ -35,6 +35,7 @@ import { createInvite } from "@/lib/auth/invites";
 import { createServiceKey } from "@/lib/auth/keys";
 import { resolveEnrolment } from "@/lib/auth/passkeys";
 import type { Db } from "@/lib/db/types";
+import { needsAcceptance } from "@/lib/legal/acceptance";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { memoryKv } from "@/lib/kv";
 import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
@@ -96,6 +97,16 @@ describe("signInForm", () => {
 });
 
 describe("registerForm", () => {
+  test("in legal mode the age and terms box is required, and the acceptance is recorded", async () => {
+    const legal = { ...deps, legal: { version: "2026-01-01", minAge: 13 } };
+    const fields = { name: "A", email: "a@x.dev", password };
+    expect((await registerForm(form(fields), legal)).fields?.acceptLegal).toBe("account.errors.acceptLegal");
+    expect(await registerForm(form({ ...fields, acceptLegal: "on" }), legal)).toEqual({ ok: true });
+    const ctx = await auth.$context;
+    const user = await ctx.internalAdapter.findUserByEmail("a@x.dev");
+    expect(await needsAcceptance(user?.user.id as string, { db, version: "2026-01-01" })).toBe(false);
+  });
+
   test("the first account registers; the next needs an invite", async () => {
     const fields = { name: "A", email: "a@x.dev", password };
     expect(await registerForm(form(fields), deps)).toEqual({ ok: true });

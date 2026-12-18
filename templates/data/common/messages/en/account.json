@@ -33,7 +33,8 @@
     "namePasskey": "Name the passkey.",
     "exists": "That already exists.",
     "passwordShort": "Use at least {min} characters.",
-    "lastAdmin": "You are the only admin. Make someone else an admin first."
+    "lastAdmin": "You are the only admin. Make someone else an admin first.",
+    "acceptLegal": "Confirm your age and accept the terms to create an account."
   },
   "notices": {
     "mailFailed": "The email may not have been sent. Copy the link instead.",
@@ -43,5 +44,11 @@
     "magicLinkSent": "If that email has an account, we sent a sign-in link.",
     "totpRequired": "Set up two-factor authentication to continue.",
     "sentTo": "Sent to {to}."
+  },
+  "acceptTerms": {
+    "title": "Updated terms",
+    "body": "Our Terms of Service or Privacy Policy changed. Read them, then accept to carry on.",
+    "accept": "Accept and continue",
+    "accepting": "Saving…"
   }
 }
