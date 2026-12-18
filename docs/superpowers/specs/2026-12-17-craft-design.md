@@ -126,8 +126,13 @@ Optical centering is guidance only. No code can know which glyph is lopsided.
   - A new `attempt` with the same error shows it again.
   - `aria-invalid` follows the shown error.
 - `tests/lib/command/fold.test.ts`: `"Résumé"` folds to `"resume"`. `paletteFilter("Réglages", "regl")` scores above 0, and so does a match on keywords.
-- `tests/constants/theme.test.ts`: `--color-border` carries an alpha in both `light-dark` arms, and the `prefers-contrast` value has none. This is the one CSS assertion, because a later "fix" that makes it solid again would undo the goal silently.
+- `tests/architecture/theme.test.ts` (the mirror rule only maps `.ts` sources, so a CSS check lives with the project-wide tests): `--color-border` carries an alpha in both `light-dark` arms, and the `prefers-contrast` value has none. This is the one CSS assertion, because a later "fix" that makes it solid again would undo the goal silently.
 - No test for `text-wrap`: it is declarative CSS with nothing to break in logic.
+
+### Made during the build
+
+- **`Field` gains `hint`.** Four forms passed a hint ("At least 12 characters") through `error`. That marked the field invalid before anything was wrong, and with the edit rule it would vanish on the first keystroke. Hints now go in `hint`: muted, linked by `aria-describedby`, and replaced by an error when there is one.
+- **The mail border stays solid.** Mail clients drop alpha, so `MAIL_TOKENS.border` is the translucent token flattened over `surface-1`: `oklch(0.92 0.002 265)`. `tests/lib/mail/theme.test.ts` checks the flattening instead of string equality for a translucent token.
 
 ## Left to the builder
 
