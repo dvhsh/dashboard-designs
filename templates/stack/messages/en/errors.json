@@ -25,5 +25,11 @@
   "uploadName": "That file name cannot be used.",
   "uploadIncomplete": "The upload did not finish. Try again.",
   "uploadMismatch": "The file's contents do not match its type.",
-  "uploadQuota": "You have used all your upload space. Remove some files first."
+  "uploadQuota": "You have used all your upload space. Remove some files first.",
+  "csvRequired": "required",
+  "csvInvalid": "not valid",
+  "csvAmount": "use a number with up to 2 decimals",
+  "csvDate": "use a date like 2026-12-17",
+  "csvTooManyRows": "The file has too many rows.",
+  "csvUnclosedQuote": "A quote is never closed."
 }

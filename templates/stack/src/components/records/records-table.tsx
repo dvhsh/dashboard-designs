@@ -29,6 +29,7 @@ import {
   deleteRecordRequest,
   fetchRecords,
   RECORDS_LIST,
+  recordsSearch,
   type SampleRecord,
 } from "@/lib/query/records";
 
@@ -221,6 +222,14 @@ export const RecordsTable = () => {
             </Press>
           ))}
         </fieldset>
+        {/* A download, not a page: a plain link with the list's own query. */}
+        <a
+          href={`/api/records/export?${recordsSearch(query)}`}
+          download
+          className="concentric border px-3 py-1 text-sm"
+        >
+          {t("exportCsv")}
+        </a>
         <ResetRecords />
       </div>
       {isError && (
