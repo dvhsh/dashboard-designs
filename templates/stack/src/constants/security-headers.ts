@@ -6,23 +6,30 @@
  * @whererun [SHARED]
  */
 
+import { CSP_EXTRA, type CspExtra } from "./csp-extra";
+
 /** A response header as next.config's `headers()` takes it. */
 export type Header = { key: string; value: string };
+
+/** " a b" for a list of sources, "" for none. */
+const more = (sources: string[]): string => sources.map((s) => ` ${s}`).join("");
 
 /**
  * The CSP. Static on purpose: Cache Components prerender pages, and a nonce would force every
  * page to render per request, so the inline bootstrap scripts are allowed with 'unsafe-inline'.
  * Everything else stays locked down. Development adds 'unsafe-eval' for React's debug tooling.
  * @param dev True under `next dev`.
+ * @param extra Sources a tier adds, such as a captcha provider's.
  */
-export const contentSecurityPolicy = (dev: boolean): string =>
+export const contentSecurityPolicy = (dev: boolean, extra: CspExtra = CSP_EXTRA): string =>
   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}${more(extra.script)}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${more(extra.connect)}`,
+    ...(extra.frame.length ? [`frame-src ${extra.frame.join(" ")}`] : []),
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

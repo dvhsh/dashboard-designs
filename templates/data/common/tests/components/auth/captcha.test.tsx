@@ -21,7 +21,6 @@ const reset = vi.fn();
 CAPTCHA_PROVIDERS.test = {
   script: "https://captcha.test/api.js",
   ready: () => loaded,
-  csp: { script: [], frame: [], connect: [] },
   render: (_, o) => {
     options = o;
     return reset;
