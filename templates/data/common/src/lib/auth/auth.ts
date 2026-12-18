@@ -300,6 +300,19 @@ export const createAuth = ({
             String(r ?? "")
               .split(",")
               .map((x) => x.trim());
+          // An owner of a workspace that others still use must hand it over first.
+          const owned = await ctx.adapter.findMany<{ organizationId: string; role: string }>({
+            model: "member",
+            where: [{ field: "userId", value: user.id }],
+          });
+          for (const m of owned.filter((x) => role(x.role).includes("owner"))) {
+            const others = await ctx.adapter.count({
+              model: "member",
+              where: [{ field: "organizationId", value: m.organizationId }],
+            });
+            if (others > 1)
+              throw new APIError("FORBIDDEN", { message: "workspaces.errors.ownerLeft" });
+          }
           if (!role((user as { role?: unknown }).role).includes("admin")) return;
           const maybe = await ctx.adapter.findMany<{ id: string; role?: string }>({
             model: "user",

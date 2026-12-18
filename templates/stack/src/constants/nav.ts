@@ -75,6 +75,15 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // Dev only: the log mailer points here instead of sending.
   "/dev/emails": { parent: "/overview", file: "src/lib/mail/log.ts", link: "/dev/emails" },
   "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
+  // The workspace switcher links to the active workspace's projects; settings to its members.
+  "/projects": { parent: "/overview", file: "src/components/workspaces/workspace-switcher.tsx" },
+  "/settings/workspace": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
+  // Workspace invitations arrive by mail.
+  "/workspace-invite": {
+    parent: "/settings",
+    file: "src/lib/auth/auth.ts",
+    link: "/workspace-invite?id=",
+  },
   // The bell in the app shell links here on every page.
   "/notifications": { parent: "/overview", file: "src/components/shared/notification-bell.tsx" },
   // Invite links are made in settings and copied out by an admin.

@@ -4,6 +4,40 @@
     "notMember": "You are not a member of this workspace.",
     "projectName": "A project name is 1 to 80 characters.",
     "otherEmail": "This invitation is for another email address. Sign in with that address.",
-    "ownerLeft": "You own a workspace with other members. Hand it over or delete it first."
-  }
+    "ownerLeft": "You own a workspace with other members. Hand it over or delete it first.",
+    "refused": "That did not work. You may not have the role for it.",
+    "name": "A workspace name is 1 to 60 characters."
+  },
+  "title": "Workspace",
+  "inviteTitle": "Workspace invitation",
+  "projects": "Projects",
+  "switch": "Workspace",
+  "none": "No workspace",
+  "new": "New workspace",
+  "newName": "Workspace name",
+  "create": "Create",
+  "rename": "Name",
+  "save": "Save",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "members": "Members",
+  "roleOf": "Role of {name}",
+  "remove": "Remove",
+  "leave": "Leave this workspace",
+  "invite": "Invite someone",
+  "email": "Email address",
+  "role": "Role",
+  "send": "Send invitation",
+  "cancel": "Cancel",
+  "accept": "Join the workspace",
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member"
+  },
+  "projectsTitle": "Projects",
+  "projectName": "Project name",
+  "addProject": "Add project",
+  "noProjects": "No projects in this workspace yet.",
+  "settingsLink": "Workspace settings"
 }
