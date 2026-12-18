@@ -32,5 +32,6 @@
   "csvDate": "use a date like 2026-12-17",
   "csvTooManyRows": "The file has too many rows.",
   "csvUnclosedQuote": "A quote is never closed.",
-  "notificationHref": "A notification can only link inside the app."
+  "notificationHref": "A notification can only link inside the app.",
+  "jobPayload": "A background job's data must be plain JSON."
 }
