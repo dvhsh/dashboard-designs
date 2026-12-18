@@ -11,14 +11,11 @@
 import { headers } from "next/headers";
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/constants/notifications";
 import { currentLocale } from "@/i18n/current-locale";
-import { getText } from "@/i18n/get-text";
 import { getAuth } from "@/lib/auth/auth";
 import { actorFrom } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getMailer } from "@/lib/mail";
-import { notificationMail } from "@/lib/mail/messages";
-import { sendMail } from "@/lib/mail/send";
+import { enqueue } from "@/lib/jobs/enqueue";
 import { mailLang } from "@/lib/mail/text";
 import { setPrefs } from "@/lib/notifications/inbox";
 import { sendTestNotification } from "@/lib/notifications/test-notification";
@@ -36,23 +33,22 @@ export const sendTestNotificationAction = async (): Promise<{ ok: boolean }> => 
   if (!who) return { ok: false };
   const db = await getDb();
   const session = await who.auth.api.getSession({ headers: who.requestHeaders });
-  const text = await getText();
   const lang = await mailLang(await currentLocale());
   const ok = await sendTestNotification(who.actor, {
     db,
     verified: Boolean(session?.user.emailVerified),
+    // The mail goes out from a background job, so this answers without waiting for the provider.
     email: async (n) =>
       session?.user.email
-        ? sendMail(
-            notificationMail(
-              session.user.email,
-              {
-                text: text(n.text),
-                url: new URL(n.href ?? "/notifications", env.APP_URL).toString(),
-              },
-              lang,
-            ),
-            { mailer: getMailer(), db },
+        ? enqueue(
+            "notification.email",
+            {
+              notificationId: n.id,
+              to: session.user.email,
+              locale: lang.locale,
+              appUrl: env.APP_URL,
+            },
+            { db },
           )
         : false,
   });
