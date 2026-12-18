@@ -33,17 +33,19 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
   useEffect(() => {
     if (focusIn && active) submenu.current?.focus();
   }, [focusIn, active]);
-  // Escape or ArrowLeft inside the submenu closes it (a listener: the panel is not a control).
+  // Escape or ArrowLeft inside the submenu closes it. One listener on the always-mounted box,
+  // because the panel is not a control and mounts per item.
   const closeRef = useRef(() => {});
   useEffect(() => {
-    const panel = submenu.current;
-    if (!panel) return;
+    const root = box.current;
+    if (!root) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "ArrowLeft") closeRef.current();
+      const inPanel = e.target instanceof Node && submenu.current?.contains(e.target);
+      if (inPanel && (e.key === "Escape" || e.key === "ArrowLeft")) closeRef.current();
     };
-    panel.addEventListener("keydown", onKey);
-    return () => panel.removeEventListener("keydown", onKey);
-  }, [active]);
+    root.addEventListener("keydown", onKey);
+    return () => root.removeEventListener("keydown", onKey);
+  }, []);
   const close = () => {
     const opener = active;
     setActive(null);
