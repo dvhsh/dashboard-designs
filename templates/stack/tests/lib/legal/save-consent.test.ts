@@ -22,7 +22,7 @@ test("a Lax cookie, Secure on https, read back, and the page told", () => {
   saveConsent({ analytics: true });
   expect(doc.cookie).toMatch(/; Max-Age=31536000; Path=\/; SameSite=Lax; Secure$/);
   expect(readConsent(doc.cookie.split(";")[0])).toEqual({ analytics: true });
-  expect((dispatchEvent.mock.calls[0]?.[0] as Event).type).toBe(CONSENT_EVENT);
+  expect(dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: CONSENT_EVENT }));
 });
 
 test("not Secure on plain http (local development)", () => {
