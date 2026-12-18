@@ -25,6 +25,8 @@ Pages in `src/app/[locale]/(dashboard)/` sit in `AppShell`. Each page renders it
 - A page is in the menu when it is in `NAV` (`src/constants/nav.ts`); the palette reads the same list. The bench visits every `NAV` route except those in `BENCH_SKIP` (`bench/lib/routes.ts`), which need a signed-in user and a database.
 - The current page, and pages below it (`/records/12`), are marked `aria-current="page"`.
 - The drawer closes on any page change: a link, Back, the palette.
+- **Tab bar.** Below `lg`, `TabBar` fixes the `NAV` items marked `tab: true` to the bottom (the first four count). It pads for the home indicator and sets `--bottom-bar-h`, so the page keeps room for it and focused items scroll clear. Mark the three or four places people go most; everything else stays in the drawer and ⌘K.
+- **Layered drawer.** A `NAV` item with `children` lists them under it in the sidebar. In the phone drawer, it gets an open button that slides in a second layer (`MenuMorph`) with Back. Focus moves to Back on the way in and back to the open button on the way out.
 
 ## 2. Sheets
 

@@ -11,6 +11,7 @@
 
 import { useState } from "react";
 import { FieldFeedback } from "@/components/shared/motion/field-feedback";
+import { HoverMenu } from "@/components/shared/motion/hover-menu";
 import { InputClear } from "@/components/shared/motion/input-clear";
 import { MenuMorph } from "@/components/shared/motion/menu-morph";
 import { PopoverMotion } from "@/components/shared/motion/popover-motion";
@@ -52,6 +53,21 @@ export const MenuDemos = () => {
             <p>Grows from the button.</p>
           </PopoverMotion>
         </div>
+      </GalleryTile>
+      <GalleryTile name="HoverMenu">
+        <HoverMenu
+          className="surface-2 frame"
+          items={["Export", "Share", "Move"].map((label) => ({
+            id: label,
+            label,
+            submenu: (
+              <ul>
+                <li>{label} as file</li>
+                <li>{label} as link</li>
+              </ul>
+            ),
+          }))}
+        />
       </GalleryTile>
       <GalleryTile name="MenuMorph">
         <MenuMorph

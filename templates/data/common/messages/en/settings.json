@@ -131,7 +131,8 @@
     "confirmWord": "Type delete to confirm.",
     "wrongPassword": "That password is not right.",
     "deleted": "Account deleted",
-    "signInAgain": "For your safety, sign out and in again, then delete your account."
+    "signInAgain": "For your safety, sign out and in again, then delete your account.",
+    "danger": "Danger zone"
   },
   "workspaceLink": "Workspace: members and invitations"
 }

@@ -7,9 +7,11 @@
  */
 
 import { getTranslations } from "next-intl/server";
+import { SharedElement } from "@/components/shared/shared-element";
 import { helpIndex } from "@/content/help/index";
 import { titled } from "@/i18n/metadata";
 import { Link } from "@/i18n/navigation";
+import { sharedName } from "@/lib/ui/shared-name";
 
 export const generateMetadata = titled("help.title");
 
@@ -24,7 +26,9 @@ const HelpPage = async () => {
         {pages.map((page) => (
           <li key={page.slug} className="flex flex-col gap-1">
             <Link href={`/help/${page.slug}`} className="text-accent font-medium underline">
-              {page.title}
+              <SharedElement name={sharedName("help", page.slug)}>
+                <span>{page.title}</span>
+              </SharedElement>
             </Link>
             <p className="text-muted-fg text-sm">{page.summary}</p>
           </li>

@@ -79,5 +79,8 @@
   },
   "moved": "Moved {item} to position {position} of {total}",
   "language": "Language",
-  "switchTo": "Switch language to {name}"
+  "switchTo": "Switch language to {name}",
+  "back": "Back",
+  "openSection": "Open {label}",
+  "tabs": "Main sections"
 }

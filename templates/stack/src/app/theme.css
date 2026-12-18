@@ -115,7 +115,7 @@
   --color-danger: light-dark(oklch(0.58 0.22 27), oklch(0.65 0.2 27));
   --color-danger-fg: oklch(0.99 0 0);
   --color-warning: light-dark(oklch(0.75 0.16 75), oklch(0.8 0.15 75));
-  --color-success: light-dark(oklch(0.6 0.15 150), oklch(0.7 0.15 150));
+  --color-success: light-dark(oklch(0.6 0.15 150), oklch(0.7 0.13 150));
   /* Chart colours (dashboard-charts). Categorical in series order; each at least 3:1 on surface-1. */
   --color-chart-1: light-dark(oklch(0.55 0.16 265), oklch(0.72 0.15 265));
   --color-chart-2: light-dark(oklch(0.56 0.16 165), oklch(0.75 0.15 165));
@@ -213,6 +213,67 @@
   }
 }
 
+/* Phone tab bar: clear of the home indicator; while it shows, the page keeps room for it and
+   focused items scroll clear of it (scroll-padding reads --bottom-bar-h). */
+.tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (width < 64rem) {
+  :root:has(.tab-bar) {
+    --bottom-bar-h: calc(var(--spacing-6) + env(safe-area-inset-bottom));
+  }
+  body:has(.tab-bar) {
+    padding-bottom: var(--bottom-bar-h);
+  }
+}
+
+/* Fixed bottom overlays (toasts, toolbars, banners) sit above the tab bar; 0 where none shows. */
+.above-bottom-bar {
+  margin-bottom: var(--bottom-bar-h);
+}
+
+/* Change highlighting: a value that just changed gets an accent halo that fades out. A halo, not a
+   fill, so it shows on an accent badge too. Reduced motion drops the fade (the global rule). */
+[data-change-flash] {
+  transition: box-shadow var(--duration-3) ease-out;
+}
+[data-change-flash][data-changed] {
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-accent) 35%, transparent);
+  transition: none;
+}
+
+/* Disclosure: the marker is ours, the content eases open where the browser can size to auto. */
+.disclosure > summary {
+  list-style: none;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-chevron {
+  display: inline-block;
+  transition: rotate var(--duration-1) ease-out;
+}
+:dir(rtl) .disclosure-chevron {
+  scale: -1 1;
+}
+.disclosure[open] .disclosure-chevron {
+  rotate: 90deg;
+}
+@supports selector(::details-content) {
+  .disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .disclosure::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-2) ease-out,
+      content-visibility var(--duration-2) allow-discrete;
+  }
+  .disclosure[open]::details-content {
+    block-size: auto;
+  }
+}
 @layer base {
   *,
   ::before,
@@ -429,7 +490,11 @@
 @media (prefers-reduced-motion: reduce) {
   *:not(.animate-spin),
   ::before,
-  ::after {
+  ::after,
+  ::details-content,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     transition-duration: 0.01ms;
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
