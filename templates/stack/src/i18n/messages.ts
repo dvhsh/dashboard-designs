@@ -1,0 +1,70 @@
+/**
+ * @file messages.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description Loads a locale's messages from messages/<locale>/<namespace>.json by static import, so Workers bundles them with no file reads. A key or file a translation lacks falls back to English. en-XA is generated from English.
+ * @whererun [SERVER]
+ */
+
+import { pseudoTree } from "./pseudo";
+import { PSEUDO } from "./routing";
+
+/** One file per area of the app, so each translator gets small files with clear owners. */
+export const NAMESPACES = ["common"] as const;
+
+/** A namespace name. */
+export type Namespace = (typeof NAMESPACES)[number];
+
+/** Nested message tree. */
+export type Tree = { [key: string]: string | Tree };
+
+/** Reads one namespace file of one locale; an empty tree when there is none. */
+export type Reader = (locale: string, ns: Namespace) => Promise<Tree>;
+
+/**
+ * Lay `over` on top of `base`, key by key.
+ * @param base - the English tree
+ * @param over - the translated tree, possibly partial
+ * @returns the merged tree
+ */
+const merge = (base: Tree, over: Tree): Tree => {
+  const out: Tree = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    const b = out[k];
+    out[k] = typeof v === "object" && typeof b === "object" ? merge(b, v) : v;
+  }
+  return out;
+};
+
+/**
+ * Import a namespace file. The template literal keeps the import visible to the bundler.
+ * @param locale - the locale folder
+ * @param ns - the namespace
+ * @returns the tree, or an empty one when the file does not exist
+ */
+const importFile: Reader = async (locale, ns) => {
+  try {
+    return (await import(`../../messages/${locale}/${ns}.json`)).default as Tree;
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Every namespace for a locale, English underneath.
+ * @param locale - the locale to load
+ * @param read - the file reader; tests pass their own
+ * @returns messages keyed by namespace
+ */
+export const loadMessages = async (
+  locale: string,
+  read: Reader = importFile,
+): Promise<Record<Namespace, Tree>> => {
+  const out = {} as Record<Namespace, Tree>;
+  for (const ns of NAMESPACES) {
+    const en = await read("en", ns);
+    out[ns] =
+      locale === PSEUDO ? pseudoTree(en) : locale === "en" ? en : merge(en, await read(locale, ns));
+  }
+  return out;
+};
