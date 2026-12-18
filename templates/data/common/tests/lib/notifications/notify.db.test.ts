@@ -25,20 +25,34 @@ const ana = { kind: "user" as const, id: "ana", role: "user" };
 describe("notify", () => {
   test("stores the notification, unread, with its text intact", async () => {
     const text = "notifications.text.inviteAccepted?email=a%26b%3Dc%40x.com";
-    const n = await notify({ userId: "ana", kind: "invite", text, href: "/settings" }, { db, now: at(0) });
+    const n = await notify(
+      { userId: "ana", kind: "invite", text, href: "/settings" },
+      { db, now: at(0) },
+    );
     const stored = await db.repo(notifications).findById(n.id);
-    expect(stored).toMatchObject({ userId: "ana", kind: "invite", text, href: "/settings", readAt: null });
+    expect(stored).toMatchObject({
+      userId: "ana",
+      kind: "invite",
+      text,
+      href: "/settings",
+      readAt: null,
+    });
   });
 
   test("keeps the newest 200 per person", async () => {
     for (let i = 0; i < 203; i++)
-      await notify({ userId: "ana", kind: "system", text: `n${i}`, href: null }, { db, now: at(i * 1000) });
+      await notify(
+        { userId: "ana", kind: "system", text: `n${i}`, href: null },
+        { db, now: at(i * 1000) },
+      );
     await notify({ userId: "ben", kind: "system", text: "b", href: null }, { db, now: at(0) });
     const mine = await db.repo(notifications).findMany({ where: { userId: "ana" }, limit: 200 });
     expect(mine.items).toHaveLength(200);
     expect(mine.items.some((n) => n.text === "n0")).toBe(false);
     expect(mine.items.some((n) => n.text === "n202")).toBe(true);
-    expect((await db.repo(notifications).findMany({ where: { userId: "ben" } })).items).toHaveLength(1);
+    expect(
+      (await db.repo(notifications).findMany({ where: { userId: "ben" } })).items,
+    ).toHaveLength(1);
   });
 
   test("emails only kinds left on, and a mail failure does not fail notify", async () => {
