@@ -77,4 +77,39 @@ describe("checkReport", () => {
       files: 0,
     });
   });
+
+  test("the browser's today counts when it is within a day of the server's", () => {
+    const due = "2026-12-17";
+    const near = checkReport(
+      form([
+        ["owner", "ana"],
+        ["due", due],
+        ["today", due],
+      ]),
+      "2026-12-18",
+    );
+    expect(near.ok).toBe(true);
+    const far = checkReport(
+      form([
+        ["owner", "ana"],
+        ["due", "2026-12-10"],
+        ["today", "2026-12-10"],
+      ]),
+      "2026-12-18",
+    );
+    expect(far.fields?.due).toBe("overview.report.dueInPast");
+  });
+
+  test("a repeated tag counts once", () => {
+    const state = checkReport(
+      form([
+        ["owner", "ana"],
+        ["due", TODAY],
+        ["tags", "ops"],
+        ["tags", "ops"],
+      ]),
+      TODAY,
+    );
+    expect(state.values?.tags).toEqual(["ops"]);
+  });
 });

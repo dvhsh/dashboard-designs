@@ -83,6 +83,8 @@ export const recordsQuery = (query: ListQuery) => ({
 export const RecordsTable = () => {
   const t = useTranslations("records");
   const format = useFormatter();
+  const utcDay = (iso: string) =>
+    format.dateTime(new Date(`${iso}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
   const { params, set, setMany } = useUrlParams();
   const query = parseListQuery(params, RECORDS_LIST);
   const [text, setText] = useState(query.q);
@@ -175,6 +177,7 @@ export const RecordsTable = () => {
           name="created"
           label={t("createdFilter")}
           presets
+          timeZone="UTC"
           value={
             query.createdFrom && query.createdTo
               ? { from: query.createdFrom, to: query.createdTo }
@@ -187,6 +190,24 @@ export const RecordsTable = () => {
             )
           }
         />
+        {/* A link may carry one end only: the picker cannot show half a range, so say it here. */}
+        {(query.createdFrom || query.createdTo) && !(query.createdFrom && query.createdTo) ? (
+          <p className="flex items-center gap-2 text-sm">
+            {query.createdFrom
+              ? t("createdFromOnly", { date: utcDay(query.createdFrom) })
+              : t("createdUntilOnly", { date: utcDay(query.createdTo ?? "") })}
+          </p>
+        ) : null}
+        {query.createdFrom || query.createdTo ? (
+          <Press
+            className="concentric border px-3 py-1 text-sm"
+            onClick={() =>
+              setMany({ createdFrom: null, createdTo: null }, { reset: PAGE_PARAMS, scroll: false })
+            }
+          >
+            {t("clearDates")}
+          </Press>
+        ) : null}
         <fieldset className="flex items-center gap-1 text-sm">
           <legend className="sr-only">{t("rowsPerPage")}</legend>
           {PAGE_SIZES.map((size) => (

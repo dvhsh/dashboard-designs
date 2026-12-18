@@ -56,7 +56,13 @@ export const FileInput = ({
   const [refused, setRefused] = useState<string[]>([]);
   const { shown, edit } = useShownError(error, attempt);
 
-  useEffect(() => setHydrated(true), []);
+  // A file picked in the plain input before hydration joins the list, through the same checks.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, at hydration.
+  useEffect(() => {
+    setHydrated(true);
+    const early = [...(named.current?.files ?? [])];
+    if (early.length > 0) add(early);
+  }, []);
 
   // Keep the named input's files equal to the list, once the list has been changed here.
   useEffect(() => {
@@ -163,8 +169,10 @@ export const FileInput = ({
           ))}
         </ul>
       ) : null}
-      {refused.map((problem) => (
-        <p key={problem} className="text-danger text-sm">
+      {refused.map((problem, i) => (
+        // Two refused files can share a name and a reason.
+        // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced whole, never reordered.
+        <p key={i} className="text-danger text-sm">
           {problem}
         </p>
       ))}

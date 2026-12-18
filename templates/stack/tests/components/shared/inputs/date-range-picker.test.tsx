@@ -61,4 +61,18 @@ describe("DateRangePicker", () => {
     act(() => button.click());
     expect(onChange).toHaveBeenLastCalledWith({ from: "2026-12-11", to: "2026-12-17" });
   });
+
+  test("presets can count in UTC, as a UTC filter needs", () => {
+    // 20:00 on Dec 17 in Los Angeles is already Dec 18 in UTC.
+    vi.setSystemTime(new Date(2026, 11, 17, 20));
+    const onChange = vi.fn();
+    const { container } = mount(
+      <DateRangePicker name="created" label="Created" presets timeZone="UTC" onChange={onChange} />,
+    );
+    const button = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Today",
+    ) as HTMLButtonElement;
+    act(() => button.click());
+    expect(onChange).toHaveBeenLastCalledWith({ from: "2026-12-18", to: "2026-12-18" });
+  });
 });

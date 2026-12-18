@@ -7,8 +7,9 @@
  */
 
 import { NextIntlClientProvider } from "next-intl";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { FileInput } from "@/components/shared/inputs/file-input";
 import { ENGLISH } from "@/i18n/english";
 import { fakeFile, pick, stubFiles } from "../../../_helpers/files";
@@ -84,5 +85,35 @@ describe("FileInput", () => {
     const input = doc.querySelector('input[type="file"][name="files"]');
     expect(input).not.toBeNull();
     expect(input?.hasAttribute("hidden")).toBe(false);
+  });
+
+  test("a file picked before hydration is listed after it and kept when another is added", () => {
+    const tree = (
+      <NextIntlClientProvider locale="en" messages={ENGLISH}>
+        <form>
+          <FileInput name="files" label="Files" multiple />
+        </form>
+      </NextIntlClientProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    const named = container.querySelector('input[name="files"]') as HTMLInputElement;
+    named.files = [fakeFile("early.txt", 10)] as unknown as FileList;
+    act(() => {
+      hydrateRoot(container, tree);
+    });
+    expect(container.textContent).toContain("early.txt");
+    const picker = container.querySelector('input[type="file"]:not([name])') as HTMLInputElement;
+    act(() => pick(picker, [fakeFile("late.txt", 10)]));
+    expect([...(named.files ?? [])].map((f) => f.name)).toEqual(["early.txt", "late.txt"]);
+  });
+
+  test("two refusals with the same text do not collide", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { picker } = mount(<FileInput name="files" label="Files" multiple maxBytes={5} />);
+    act(() => pick(picker, [fakeFile("a.txt", 10), new File([new Uint8Array(20)], "a.txt")]));
+    expect(errors.mock.calls.flat().join(" ")).not.toContain("same key");
+    errors.mockRestore();
   });
 });
