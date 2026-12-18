@@ -69,7 +69,7 @@ export const SwipeRow = ({
               to(0);
               action.onAction();
             }}
-            className={`w-7 text-sm ${action.tone === "danger" ? "bg-danger text-danger-fg" : "bg-secondary text-secondary-fg"}`}
+            className={`w-7 px-1 text-sm leading-tight ${action.tone === "danger" ? "bg-danger text-danger-fg" : "bg-secondary text-secondary-fg"}`}
           >
             {action.label}
           </Press>
