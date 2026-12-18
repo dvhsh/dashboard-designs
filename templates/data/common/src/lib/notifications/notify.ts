@@ -25,6 +25,8 @@ export type NotifyDeps = {
   db: Db;
   now?: () => Date;
   email?: (n: Notification) => Promise<unknown>;
+  /** How many to keep; NOTIFICATIONS_KEPT unless a test needs fewer. */
+  keep?: number;
 };
 
 /**
