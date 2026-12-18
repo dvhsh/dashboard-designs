@@ -21,7 +21,8 @@ export const fieldMessage = (
 ): string | undefined => {
   if (validity.valid) return undefined;
   if (validity.valueMissing) return "errors.fieldRequired";
-  if (validity.typeMismatch) return input.type === "email" ? "errors.fieldEmail" : "errors.fieldFormat";
+  if (validity.typeMismatch)
+    return input.type === "email" ? "errors.fieldEmail" : "errors.fieldFormat";
   if (validity.tooShort) return `errors.fieldShort?min=${input.minLength}`;
   if (validity.tooLong) return `errors.fieldLong?max=${input.maxLength}`;
   return "errors.fieldFormat";
