@@ -57,6 +57,8 @@ export type FormDeps = {
   defer?: (task: Promise<unknown>) => void;
   /** Forgot-password's shortest answer; FORGOT_MIN_MS by default. */
   minResponseMs?: number;
+  /** Checks the form's captcha token. Unset: captcha is off. */
+  verifyCaptcha?: (form: FormData) => Promise<boolean>;
 };
 
 /** Sign-in, register and forgot-password attempts per IP per minute. */
@@ -112,6 +114,13 @@ const limited = async ({ limiter, headers }: FormDeps): Promise<boolean> =>
 const mayMail = async ({ limiter }: FormDeps, address: string): Promise<boolean> =>
   limiter ? (await limiter.hit(MAIL_TO_LIMIT, await hashToken(address))).allowed : true;
 
+/** The answer when the captcha check fails. */
+export const CAPTCHA_FAILED = "account.errors.captcha";
+
+/** True when captcha is off or the form's token checks out. */
+const captchaPassed = async ({ verifyCaptcha }: FormDeps, form: FormData): Promise<boolean> =>
+  verifyCaptcha ? verifyCaptcha(form) : true;
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const status = (error: unknown): number | undefined =>
@@ -129,6 +138,7 @@ export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormSt
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
+  if (!(await captchaPassed(deps, form))) return { error: CAPTCHA_FAILED, values };
   const parsed = signInSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   try {
@@ -161,6 +171,7 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
   const raw = read(form);
   const values = { name: raw.name ?? "", email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
+  if (!(await captchaPassed(deps, form))) return { error: CAPTCHA_FAILED, values };
   const withPassword = Boolean(deps.auth.options.emailAndPassword?.enabled);
   const parsed = (withPassword ? registerSchema : passkeyRegisterSchema).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -205,6 +216,10 @@ export const forgotPasswordForm = async (form: FormData, deps: FormDeps): Promis
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
+  if (!(await captchaPassed(deps, form))) {
+    await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
+    return { error: CAPTCHA_FAILED, values };
+  }
   const parsed = forgotSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   // Past the per-address cap the answer is the same; only the email is skipped.
@@ -225,6 +240,10 @@ export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<F
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
+  if (!(await captchaPassed(deps, form))) {
+    await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
+    return { error: CAPTCHA_FAILED, values };
+  }
   const parsed = forgotSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   const ctx = await deps.auth.$context;
@@ -264,6 +283,10 @@ export const magicLinkForm = async (form: FormData, deps: FormDeps): Promise<For
   const raw = read(form);
   const values = { email: raw.email ?? "" };
   if (await limited(deps)) return { error: SLOW_DOWN, values };
+  if (!(await captchaPassed(deps, form))) {
+    await sleep((deps.minResponseMs ?? FORGOT_MIN_MS) - (Date.now() - started));
+    return { error: CAPTCHA_FAILED, values };
+  }
   const parsed = forgotSchema.safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   const ctx = await deps.auth.$context;

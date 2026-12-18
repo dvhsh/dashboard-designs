@@ -11,6 +11,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { forgotPasswordAction } from "@/app/[locale]/(auth)/actions";
+import { Captcha } from "@/components/auth/captcha";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -33,6 +34,7 @@ export const ForgotPasswordForm = () => {
         defaultValue={state.values?.email}
         error={state.fields?.email}
       />
+      <Captcha attempt={state} />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.sending")}>{t("form.sendResetLink")}</SubmitButton>
     </form>

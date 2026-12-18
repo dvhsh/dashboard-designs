@@ -47,6 +47,14 @@ const fields = {
   I18N_LOCALES: z.string().default("en"),
   /** Where people report accessibility problems: an email or a URL. Shown on /accessibility. */
   A11Y_CONTACT: z.string().min(3).optional(),
+  /** Which captcha service guards the public auth forms. Data tier: see src/lib/captcha/. */
+  CAPTCHA_PROVIDER: z.string().min(1).default("turnstile"),
+  /** The captcha's public site key. Unset with the secret: no captcha. */
+  CAPTCHA_SITE_KEY: z.string().min(1).optional(),
+  /** The captcha's secret key, a secret. Set together with CAPTCHA_SITE_KEY. */
+  CAPTCHA_SECRET_KEY: z.string().min(1).optional(),
+  /** invisible shows the widget only when the service needs the person; interactive always does. */
+  CAPTCHA_MODE: z.enum(["invisible", "interactive"]).default("interactive"),
 };
 
 const schema = z.object(fields);
@@ -74,6 +82,8 @@ const PLACEHOLDERS: Env = {
   MAIL_DISABLED: true,
   MOTION_GALLERY: false,
   I18N_LOCALES: "en",
+  CAPTCHA_PROVIDER: "turnstile",
+  CAPTCHA_MODE: "interactive",
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */
@@ -114,6 +124,10 @@ export const parseEnv = (
   for (const key of REQUIRED[target]) if (!values[key]) problems.push(`${key}: required`);
   if (values.RESEND_API_KEY && !values.MAIL_FROM)
     problems.push("MAIL_FROM: required when RESEND_API_KEY is set");
+  if (values.CAPTCHA_SITE_KEY && !values.CAPTCHA_SECRET_KEY)
+    problems.push("CAPTCHA_SECRET_KEY: required when CAPTCHA_SITE_KEY is set");
+  if (values.CAPTCHA_SECRET_KEY && !values.CAPTCHA_SITE_KEY)
+    problems.push("CAPTCHA_SITE_KEY: required when CAPTCHA_SECRET_KEY is set");
   if (values.NODE_ENV === "production" && source.NEXT_PHASE !== NEXT_BUILD) {
     for (const key of PRODUCTION_ONLY[target])
       if (!values[key]) problems.push(`${key}: required in production`);

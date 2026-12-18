@@ -626,3 +626,41 @@ describe("two-factor forms", () => {
     expect(tries.at(-1)?.fields).toBeUndefined();
   });
 });
+
+describe("captcha", () => {
+  const refuse = { verifyCaptcha: async () => false };
+  const fields = { name: "Bo", email: "a@x.dev", password, confirm: password };
+  const guarded = { signInForm, registerForm, forgotPasswordForm, lostPasskeyForm, magicLinkForm };
+
+  test.each(Object.entries(guarded))(
+    "%s refuses a failed check before anything else",
+    async (_, run) => {
+      await signUp(auth, "a@x.dev");
+      const before = mailer.sent.length;
+      const state = await run(form(fields), { ...deps, ...refuse });
+      expect(state.error).toBe("account.errors.captcha");
+      expect(state.values?.email).toBe("a@x.dev");
+      expect(mailer.sent).toHaveLength(before);
+    },
+  );
+
+  test("a refused register makes no account", async () => {
+    await registerForm(form({ ...fields, email: "new@x.dev" }), { ...deps, ...refuse });
+    const ctx = await auth.$context;
+    expect(await ctx.internalAdapter.findUserByEmail("new@x.dev")).toBeNull();
+  });
+
+  test("a passed check signs in as before", async () => {
+    await signUp(auth, "a@x.dev");
+    const pass = { verifyCaptcha: async () => true };
+    expect(await signInForm(form({ email: "a@x.dev", password }), { ...deps, ...pass })).toEqual({
+      ok: true,
+    });
+  });
+
+  test("forgot-password keeps its minimum time when the check fails", async () => {
+    const started = Date.now();
+    await forgotPasswordForm(form({ email: "a@x.dev" }), { ...deps, ...refuse, minResponseMs: 60 });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(55);
+  });
+});

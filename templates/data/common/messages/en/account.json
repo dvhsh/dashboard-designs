@@ -2,6 +2,7 @@
   "errors": {
     "wrong": "Wrong email or password.",
     "slowDown": "Too many tries. Wait a minute and try again.",
+    "captcha": "Confirm you're human, then try again.",
     "unverified": "Confirm your email first. We sent you a new link.",
     "resetInvalid": "This reset link has expired or was used. Ask for a new one.",
     "enterEmail": "Enter an email address.",
