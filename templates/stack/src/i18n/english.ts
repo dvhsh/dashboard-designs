@@ -16,6 +16,7 @@ import errors from "../../messages/en/errors.json";
 import feedback from "../../messages/en/feedback.json";
 import help from "../../messages/en/help.json";
 import inputs from "../../messages/en/inputs.json";
+import legal from "../../messages/en/legal.json";
 import nav from "../../messages/en/nav.json";
 import overview from "../../messages/en/overview.json";
 import records from "../../messages/en/records.json";
@@ -32,6 +33,7 @@ export const ENGLISH = {
   feedback,
   help,
   inputs,
+  legal,
   nav,
   overview,
   records,

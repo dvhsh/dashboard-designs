@@ -30,3 +30,27 @@ export const parseConsent = (raw: string | undefined | null): Consent | null => 
   const m = /^v1\.analytics=(yes|no)$/.exec(raw ?? "");
   return m ? { analytics: m[1] === "yes" } : null;
 };
+
+/**
+ * Whether analytics may run: always when legal mode is off, otherwise only with consent.
+ * @param legalOn Legal mode.
+ * @param cookieHeader The Cookie header, or `document.cookie`.
+ */
+export const mayMeasure = (legalOn: boolean, cookieHeader: string | null | undefined): boolean =>
+  !legalOn || readConsent(cookieHeader)?.analytics === true;
+
+/**
+ * The choice in a Cookie header (or `document.cookie`), or null when there is none.
+ * @param cookieHeader The cookies.
+ */
+export const readConsent = (cookieHeader: string | null | undefined): Consent | null => {
+  const raw = (cookieHeader ?? "")
+    .split(/;\s*/)
+    .find((c) => c.startsWith(`${CONSENT_COOKIE}=`))
+    ?.slice(CONSENT_COOKIE.length + 1);
+  try {
+    return parseConsent(raw ? decodeURIComponent(raw) : null);
+  } catch {
+    return null; // a cookie that is not valid percent-encoding is no choice
+  }
+};

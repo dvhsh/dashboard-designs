@@ -7,7 +7,7 @@
  */
 
 import { expect, test } from "vitest";
-import { consentValue, parseConsent } from "@/lib/legal/consent";
+import { consentValue, mayMeasure, parseConsent } from "@/lib/legal/consent";
 
 test("round-trips", () => {
   expect(parseConsent(consentValue({ analytics: true }))).toEqual({ analytics: true });
@@ -16,4 +16,15 @@ test("round-trips", () => {
 
 test.each([undefined, "", "garbage", "v1.analytics=maybe", "%"])("%s is no consent yet", (raw) => {
   expect(parseConsent(raw)).toBeNull();
+});
+
+test("analytics run without legal mode, and with it only after consent", () => {
+  expect(mayMeasure(false, "")).toBe(true);
+  expect(mayMeasure(true, "")).toBe(false);
+  expect(
+    mayMeasure(true, `a=1; consent=${encodeURIComponent(consentValue({ analytics: false }))}`),
+  ).toBe(false);
+  expect(
+    mayMeasure(true, `consent=${encodeURIComponent(consentValue({ analytics: true }))}; b=2`),
+  ).toBe(true);
 });
