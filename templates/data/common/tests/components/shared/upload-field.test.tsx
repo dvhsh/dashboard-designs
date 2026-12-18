@@ -48,7 +48,9 @@ describe("UploadField", () => {
     act(() => pick(picker, [fakeFile("me.png", 10, "image/png")]));
     await flush();
     expect(container.textContent).toContain("do not match its type");
-    const retry = [...container.querySelectorAll("button")].find((b) => b.textContent === "Try again");
+    const retry = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Try again",
+    );
     act(() => retry?.click());
     await flush();
     expect(new FormData(form).getAll("avatar")).toEqual(["u2"]);

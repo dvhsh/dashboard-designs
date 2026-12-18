@@ -12,5 +12,6 @@ Agreed with David 2026-12-17. Source: a grep audit of `cps-sh/dash` (2bc8e18) an
 | 6 | `dashboard-streaming` | SSE and stream readers; sanctioned exception to the effect-fetch check | built |
 | 7 | governance additions | `no-dashes`, `metadata`, `reachability`, `cache-scope` from cps; `typedRoutes`; re-test Cloudflare `cacheComponents` (ANPR runs it on OpenNext) | built |
 | 8 | `dashboard-inputs` | combobox, multi-select, date and range pickers, file input on React Aria; records date filter | built |
+| 9 | `dashboard-uploads` | ticketed streaming uploads into the target's storage, limits, sniffing, private reads, profile picture | built |
 
 Each skill follows the existing shape: SKILL.md, template code in `templates/stack/src/`, a sample on the overview page, architecture checks where a static check can catch the mistake, all four apps green.

@@ -103,5 +103,15 @@
     "signOut": "Sign out",
     "signingOut": "Signing out",
     "signedOut": "Signed out"
+  },
+  "avatar": {
+    "label": "Profile picture",
+    "hint": "PNG, JPEG or WebP, up to 2 MB.",
+    "current": "Your profile picture",
+    "none": "No picture yet",
+    "save": "Use this picture",
+    "saving": "Saving…",
+    "saved": "Picture saved",
+    "required": "Upload a PNG, JPEG or WebP picture first."
   }
 }
