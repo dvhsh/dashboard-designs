@@ -20,5 +20,6 @@
     "confirm": "Reset",
     "done": "Sample data reset",
     "confirmWord": "reset"
-  }
+  },
+  "createdFilter": "Created between"
 }

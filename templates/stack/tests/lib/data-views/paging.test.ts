@@ -55,3 +55,23 @@ describe("cursors", () => {
     expect(decodeCursor(btoa(JSON.stringify({ nope: 1 })))).toBeNull();
   });
 });
+
+describe("parseListQuery created range", () => {
+  test("reads both ends", () => {
+    const q = parseListQuery({ createdFrom: "2026-12-01", createdTo: "2026-12-17" }, opts);
+    expect(q.createdFrom).toBe("2026-12-01");
+    expect(q.createdTo).toBe("2026-12-17");
+  });
+
+  test("a bad date drops that end only", () => {
+    const q = parseListQuery({ createdFrom: "2026-02-30", createdTo: "2026-12-17" }, opts);
+    expect(q.createdFrom).toBeUndefined();
+    expect(q.createdTo).toBe("2026-12-17");
+  });
+
+  test("a reversed range drops both ends", () => {
+    const q = parseListQuery({ createdFrom: "2026-12-17", createdTo: "2026-12-01" }, opts);
+    expect(q.createdFrom).toBeUndefined();
+    expect(q.createdTo).toBeUndefined();
+  });
+});

@@ -17,6 +17,13 @@ import {
 } from "@/lib/query/records";
 
 describe("recordsSearch", () => {
+  test("keeps the created range, and leaves it out when unset", () => {
+    const raw = { createdFrom: "2026-01-01", createdTo: "2026-01-31" };
+    expect(recordsSearch(parseListQuery(raw, RECORDS_LIST))).toBe(
+      "createdFrom=2026-01-01&createdTo=2026-01-31",
+    );
+  });
+
   test("defaults are left out", () => {
     expect(recordsSearch(parseListQuery({}, RECORDS_LIST))).toBe("");
   });

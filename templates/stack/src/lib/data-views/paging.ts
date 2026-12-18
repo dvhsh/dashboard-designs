@@ -8,6 +8,7 @@
 
 import { z } from "zod";
 import { PAGE_SIZE, PAGE_SIZES } from "@/constants/data-views";
+import { parseIsoDate, toIsoDate } from "@/lib/dates/calendar-date";
 
 /** Sort direction. */
 export type SortDir = "asc" | "desc";
@@ -21,6 +22,10 @@ export type ListQuery = {
   page: number;
   cursor?: string;
   before?: string;
+  /** Created on or after this day, `YYYY-MM-DD`, UTC. */
+  createdFrom?: string;
+  /** Created on or before this day, `YYYY-MM-DD`, UTC: the whole day counts. */
+  createdTo?: string;
 };
 
 /** One page of an offset list, with the total for a numbered pager. */
@@ -69,6 +74,13 @@ export const parseListQuery = (
   const before = first(raw, "before");
   if (cursor) query.cursor = cursor;
   if (before) query.before = before;
+  // Each end is dropped on its own when it is not a real day; a reversed pair drops both.
+  const from = parseIsoDate(first(raw, "createdFrom"));
+  const to = parseIsoDate(first(raw, "createdTo"));
+  if (!(from && to && to.compare(from) < 0)) {
+    if (from) query.createdFrom = toIsoDate(from);
+    if (to) query.createdTo = toIsoDate(to);
+  }
   return query;
 };
 

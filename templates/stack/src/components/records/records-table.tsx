@@ -13,6 +13,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResetRecords } from "@/components/records/reset-records";
 import { type Column, DataTable } from "@/components/shared/data-table";
+import { DateRangePicker } from "@/components/shared/inputs/date-range-picker";
 import { Press } from "@/components/shared/motion/press";
 import { OffsetPager } from "@/components/shared/offset-pager";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
@@ -82,7 +83,7 @@ export const recordsQuery = (query: ListQuery) => ({
 export const RecordsTable = () => {
   const t = useTranslations("records");
   const format = useFormatter();
-  const { params, set } = useUrlParams();
+  const { params, set, setMany } = useUrlParams();
   const query = parseListQuery(params, RECORDS_LIST);
   const [text, setText] = useState(query.q);
   const debounced = useDebouncedValue(text);
@@ -169,6 +170,22 @@ export const RecordsTable = () => {
           placeholder={t("search")}
           value={text}
           onChange={(e) => setText(e.target.value)}
+        />
+        <DateRangePicker
+          name="created"
+          label={t("createdFilter")}
+          presets
+          value={
+            query.createdFrom && query.createdTo
+              ? { from: query.createdFrom, to: query.createdTo }
+              : null
+          }
+          onChange={(range) =>
+            setMany(
+              { createdFrom: range?.from ?? null, createdTo: range?.to ?? null },
+              { reset: PAGE_PARAMS, scroll: false },
+            )
+          }
         />
         <fieldset className="flex items-center gap-1 text-sm">
           <legend className="sr-only">{t("rowsPerPage")}</legend>
