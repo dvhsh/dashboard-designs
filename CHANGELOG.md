@@ -6,6 +6,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Added
 
+- UI pattern gaps (phase 13): a phone `TabBar` (`NAV` items with `tab: true`) and a layered drawer (`NavItem.children`, a second layer with Back); `Disclosure` on native `<details>`, with settings' Delete account moved into a danger section; `useChangeFlash` change highlighting on the unread count; `SharedElement` view transitions from the help index to each help page; `HoverMenu` with menu aim (`inSafeTriangle`, `useMenuAim`). Architecture rules `ui-case` (sentence case) and `text-align` (no justified text or centred prose); theme tests for tight headline leading and muted dark-mode colour. Design skill section 7 lists the text and layout rules.
 - `dashboard-design` skill: golden-ratio spacing (4, 8, 12, 16, 28, 44, 72, 116 px), √φ type scale, concentric radius, four elevation levels with three-layer shadows, 60:30:10 colour roles in light and dark, skeleton loaders. Tokens in `src/app/theme.css`; `Surface`, `Card`, `Skeleton`, `CardSkeleton` and a sample `/overview` page.
 - Architecture rules `arbitrary-values`, `raw-colors`, `spacing-scale`, `shadows` and `skeletons`.
 - `dashboard-motion` skill: durations on φ (120, 190, 310 ms), one ease-out curve, springs without bounce, one reduced-motion rule, and 24 motion patterns in `src/components/shared/motion/` on `motion`. Theme switching (system, light, dark) through `light-dark()` colours and `ThemeScript`. Sample `/overview` activity panel.
