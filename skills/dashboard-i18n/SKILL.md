@@ -58,7 +58,7 @@ Outside production every page is also served at `/en-XA/…`. Every message ther
 - Plain English on an en-XA page is text that skipped the message files.
 - Clipped or overflowing text is a layout that will break in a longer language.
 
-`bun run bench:pseudo` visits every bench route in en-XA after it loads, and fails on plain words outside brackets. `bun run bench:a11y --locale en-XA` runs the accessibility checks (reflow, target size, text spacing) on the longer text. The bench build serves en-XA because `bench/lib/app.ts` sets `I18N_PSEUDO=true`. Never set that in a real deployment.
+`bun run bench:pseudo` visits every bench route in en-XA after it loads, and fails on plain words outside brackets. `bun run bench:a11y --locale en-XA` runs the accessibility checks (reflow, target size, text spacing) on the longer text. The bench build serves en-XA because `bench/lib/app.ts` sets `I18N_PSEUDO=bench`. Never set that in a real deployment: it serves en-XA in production. Only the exact value `bench` counts.
 
 Data is not interface text. Record cells, activity items, chart ticks and chart tables carry `translate="no"`, which the bench skips, and so do browser translators. Mark any region that shows data the same way.
 

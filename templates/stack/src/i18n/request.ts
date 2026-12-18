@@ -6,26 +6,23 @@
  * @whererun [SERVER]
  */
 
-import { cookies } from "next/headers";
 import { locale as rootLocale } from "next/root-params";
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
+import { localeFromRequest } from "./from-request";
 import { loadMessages } from "./messages";
 import { routing } from "./routing";
 
 /**
- * The [locale] root param, or the NEXT_LOCALE cookie where there is none (a server action).
+ * The [locale] root param, or, where there is none (a server action), the page the request came
+ * from or the NEXT_LOCALE cookie.
  * @returns The locale asked for, possibly not a served one.
  */
 const fromRoute = async (): Promise<string | undefined> => {
   try {
     return await rootLocale();
   } catch {
-    try {
-      return (await cookies()).get("NEXT_LOCALE")?.value;
-    } catch {
-      return undefined;
-    }
+    return localeFromRequest();
   }
 };
 

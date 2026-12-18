@@ -33,10 +33,11 @@ export const LOCALE_NAMES: Record<string, string> = {
 /**
  * The locales a build serves: English first, then I18N_LOCALES in order, deduplicated, then
  * en-XA outside production. en-XA in the list is dropped in production. The benches build for
- * production and check en-XA, so I18N_PSEUDO=true adds it there; a real deployment never sets it.
+ * production and check en-XA, so I18N_PSEUDO=bench adds it there. Only that exact value counts,
+ * so a guessed "true" does nothing; a real deployment never sets it.
  * @param raw - I18N_LOCALES, a comma list
  * @param nodeEnv - NODE_ENV
- * @param pseudo - I18N_PSEUDO ("true" adds en-XA to a production build)
+ * @param pseudo - I18N_PSEUDO ("bench" adds en-XA to a production build)
  * @returns the locale codes
  */
 export const enabledLocales = (raw: string, nodeEnv: string, pseudo = "false"): string[] => {
@@ -45,7 +46,7 @@ export const enabledLocales = (raw: string, nodeEnv: string, pseudo = "false"): 
     .map((s) => s.trim())
     .filter((s) => s && s !== PSEUDO);
   const out = [...new Set(["en", ...listed])];
-  return nodeEnv === "production" && pseudo !== "true" ? out : [...out, PSEUDO];
+  return nodeEnv === "production" && pseudo !== "bench" ? out : [...out, PSEUDO];
 };
 
 // Read from process.env directly: the proxy imports routing, and @/lib/env is server-only.
