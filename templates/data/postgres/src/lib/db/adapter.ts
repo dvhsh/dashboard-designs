@@ -161,6 +161,17 @@ const repoFor = <T extends Doc>(
         ]),
       );
     },
+    updateIf: async (id, expect, patch) => {
+      const fields = cleanFields(patch);
+      const params: unknown[] = [assertId(id), JSON.stringify(fields)];
+      const filter = whereSql(cleanWhere(expect), params);
+      return write(q, inTx, () =>
+        one(
+          `update ${t} set doc = doc || $2::jsonb where id = $1 and ${filter} returning doc`,
+          params,
+        ),
+      );
+    },
     remove: async (id) =>
       (await q.query(`delete from ${t} where id = $1 returning id`, [assertId(id)])).rows.length ===
       1,

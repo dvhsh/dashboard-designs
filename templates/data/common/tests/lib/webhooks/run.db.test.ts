@@ -18,7 +18,7 @@ import {
   listDeliveries,
   listEndpoints,
 } from "@/lib/webhooks/endpoints";
-import { runDue } from "@/lib/webhooks/run";
+import { claimDelivery, runDue } from "@/lib/webhooks/run";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -105,5 +105,13 @@ describe("runDue", () => {
     await runDue({ db, fetcher, now: () => T0, limit: 50, production: true });
     expect(fetcher).not.toHaveBeenCalled();
     expect((await listDeliveries(ana.actor, local.endpoint.id, deps()))[0]?.status).toBe("failed");
+  });
+
+  test("a run working from an old view of a delivery cannot claim it after another run did", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    const [d] = await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+    expect(await claimDelivery(db, d as never, T0)).not.toBeNull();
+    expect(await claimDelivery(db, d as never, T0)).toBeNull();
   });
 });

@@ -6,7 +6,11 @@
  * @whererun [SERVER]
  */
 
-import { webhookDeliveries, webhookEndpoints } from "@/lib/db/collections/webhooks";
+import {
+  type WebhookDelivery,
+  webhookDeliveries,
+  webhookEndpoints,
+} from "@/lib/db/collections/webhooks";
 import { dueDeliveries, scopedRepo } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/types";
 import { env } from "@/lib/env";
@@ -16,6 +20,24 @@ import { checkWebhookUrl } from "@/lib/webhooks/url";
 
 /** How long a claim holds before another run may take the delivery. */
 const LEASE_MS = DELIVERY_TIMEOUT_MS + 30_000;
+
+/**
+ * Claims a delivery as seen in `due`: atomic, so of two runs holding the same view only one wins.
+ * @param db The database.
+ * @param due The delivery as this run read it.
+ * @param now The current time.
+ * @returns The claimed delivery, or null.
+ */
+export const claimDelivery = (
+  db: Db,
+  due: WebhookDelivery,
+  now: Date,
+): Promise<WebhookDelivery | null> =>
+  scopedRepo(db, webhookDeliveries, due.orgId).updateIf(
+    due.id,
+    { status: "pending", lease: due.lease ?? null, nextAttemptAt: due.nextAttemptAt },
+    { lease: crypto.randomUUID(), nextAttemptAt: new Date(now.getTime() + LEASE_MS).toISOString() },
+  );
 
 /**
  * Sends up to `limit` due deliveries.
@@ -39,14 +61,9 @@ export const runDue = async ({
   for (const due of await dueDeliveries(db, now(), limit)) {
     try {
       const deliveries = scopedRepo(db, webhookDeliveries, due.orgId);
-      const lease = crypto.randomUUID();
-      await deliveries.update(due.id, {
-        lease,
-        nextAttemptAt: new Date(now().getTime() + LEASE_MS).toISOString(),
-      });
-      // Another run claimed it after us: it is theirs.
-      const delivery = await deliveries.findById(due.id);
-      if (!delivery || delivery.lease !== lease || delivery.status !== "pending") continue;
+      // Another run claimed it after we read it: it is theirs.
+      const delivery = await claimDelivery(db, due, now());
+      if (!delivery) continue;
       const endpoint = await scopedRepo(db, webhookEndpoints, due.orgId).findById(
         delivery.endpointId,
       );

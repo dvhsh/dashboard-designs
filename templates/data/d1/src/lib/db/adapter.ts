@@ -172,6 +172,16 @@ const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Q
       await exec(`insert into ${t} (id, doc) values (?, ?)`, [id, JSON.stringify(doc)]);
       return doc;
     },
+    updateIf: async (id, expect, patch) => {
+      const key = assertId(id);
+      const fields = Object.entries(cleanFields(patch));
+      const sets = fields.map(([f]) => `${pathOf(f)}, json(?)`).join(", ");
+      const params: unknown[] = [...fields.map(([, v]) => JSON.stringify(v)), key];
+      const filter = whereSql(cleanWhere(expect), params);
+      const body = fields.length > 0 ? `json_set(doc, ${sets})` : "doc";
+      const sql = `update ${t} set doc = ${body} where id = ? and ${filter} returning doc`;
+      return parse<T>((await rows(sql, params))[0]);
+    },
     update: async (id, patch) => {
       const key = assertId(id);
       const fields = Object.entries(cleanFields(patch));
