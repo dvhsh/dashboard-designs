@@ -17,6 +17,16 @@ export const PSEUDO = "en-XA";
  */
 export const LOCALE_NAMES: Record<string, string> = {
   en: "English",
+  de: "Deutsch",
+  es: "Español",
+  fr: "Français",
+  it: "Italiano",
+  ja: "日本語",
+  ko: "한국어",
+  nl: "Nederlands",
+  pl: "Polski",
+  pt: "Português",
+  "zh-CN": "简体中文",
   [PSEUDO]: "Ƥšéúđó",
 };
 
