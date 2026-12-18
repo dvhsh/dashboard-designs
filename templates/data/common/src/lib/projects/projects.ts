@@ -12,6 +12,7 @@ import { type Project, projects } from "@/lib/db/collections/projects";
 import { scopedRepo } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
+import { reportError } from "@/lib/observability/report-error";
 import { emit } from "@/lib/webhooks/emit";
 import { requireMember } from "@/lib/workspaces/membership";
 
@@ -48,6 +49,9 @@ export const createProject = async (
     createdBy: actor.kind === "user" ? actor.id : "",
     createdAt: now().toISOString(),
   });
-  await emit(orgId, "project.created", { id: project.id, name: project.name }, { db, now });
+  // Telling other systems is a side effect: it must never fail the project it follows.
+  await emit(orgId, "project.created", { id: project.id, name: project.name }, { db, now }).catch(
+    (error: unknown) => reportError("error", error, { area: "webhooks", step: "emit", orgId }),
+  );
   return project;
 };

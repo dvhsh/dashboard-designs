@@ -21,24 +21,48 @@ const privateV4 = (ip: string): boolean => {
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
+    (a === 192 && b === 0) ||
+    (a === 198 && b === 51) ||
+    (a === 203 && b === 0) ||
     (a === 198 && (b === 18 || b === 19)) ||
     a >= 224
   );
 };
 
-/** True for IPv6 addresses no webhook may reach, IPv4-mapped ones included. */
+/** An IPv6 address as 8 numbers, or null when it is not one. */
+const hextets = (ip: string): number[] | null => {
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const part = (x: string) => (x ? x.split(":") : []);
+  const h = part(head);
+  const t = tail === undefined ? [] : part(tail);
+  const words = [
+    ...h,
+    ...(tail === undefined ? [] : Array(8 - h.length - t.length).fill("0")),
+    ...t,
+  ];
+  if (words.length !== 8 || words.some((w) => !/^[0-9a-f]{1,4}$/.test(w))) return null;
+  return words.map((w) => Number.parseInt(w, 16));
+};
+
+const v4Of = (hi: number, lo: number): string => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+
+/**
+ * True for IPv6 addresses no webhook may reach, including every form that carries an IPv4
+ * address inside it (mapped, translated, compatible, NAT64, 6to4).
+ */
 const privateV6 = (ip: string): boolean => {
-  const v6 = ip.toLowerCase();
-  if (v6 === "::" || v6 === "::1") return true;
-  if (/^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("ff")) return true;
-  const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v6);
-  if (mapped) {
-    const hi = Number.parseInt(mapped[1] as string, 16);
-    const lo = Number.parseInt(mapped[2] as string, 16);
-    return privateV4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
-  }
-  const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
-  return dotted ? privateV4(dotted[1] as string) : false;
+  const w = hextets(ip);
+  if (!w) return true;
+  const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = w;
+  const zero = (...xs: number[]) => xs.every((x) => x === 0);
+  if (zero(a, b, c, d, e, f, g) && (h === 0 || h === 1)) return true;
+  if (zero(a, b, c, d, e) && f === 0xffff) return privateV4(v4Of(g, h));
+  if (zero(a, b, c, d) && e === 0xffff && f === 0) return privateV4(v4Of(g, h));
+  if (zero(a, b, c, d, e, f)) return privateV4(v4Of(g, h));
+  if (a === 0x64 && b === 0xff9b && zero(c, d, e, f)) return privateV4(v4Of(g, h));
+  if (a === 0x2002) return privateV4(v4Of(b, c));
+  if (a === 0x2001 && b === 0xdb8) return true;
+  return (a & 0xfe00) === 0xfc00 || (a & 0xffc0) === 0xfe80 || (a & 0xff00) === 0xff00;
 };
 
 /**
@@ -56,7 +80,8 @@ export const checkWebhookUrl = (
   } catch {
     return "webhooks.errors.url";
   }
-  const host = url.hostname.replace(/^\[|\]$/g, "");
+  // A trailing dot names the same host ("localhost." is localhost).
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (!production && url.protocol === "http:" && (host === "localhost" || host === "127.0.0.1"))
     return null;
   if (url.protocol !== "https:") return "webhooks.errors.https";

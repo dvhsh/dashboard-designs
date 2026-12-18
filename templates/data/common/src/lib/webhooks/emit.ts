@@ -14,6 +14,11 @@ import {
 import { scopedRepo } from "@/lib/db/scoped";
 import type { Db, Json } from "@/lib/db/types";
 
+import { AppError } from "@/lib/errors";
+
+/** The largest event body, in bytes. */
+export const MAX_EVENT_BYTES = 256_000;
+
 /** What emit talks to. `only` sends to that one endpoint whatever it subscribed to (a test send). */
 export type EmitDeps = { db: Db; now?: () => Date; only?: string };
 
@@ -36,6 +41,9 @@ export const emit = async (
     await scopedRepo(db, webhookEndpoints, orgId).findMany({ limit: 200 })
   ).items.filter((e) => e.enabled && (only ? e.id === only : e.events.includes(event)));
   const body = JSON.stringify({ type: event, timestamp: at, data });
+  // Each endpoint stores its own copy: keep events small.
+  if (new TextEncoder().encode(body).length > MAX_EVENT_BYTES)
+    throw new AppError("TOO_LARGE", "webhooks.errors.tooLarge");
   const repo = scopedRepo(db, webhookDeliveries, orgId);
   return Promise.all(
     endpoints.map((e) =>
@@ -50,6 +58,7 @@ export const emit = async (
         lastError: null,
         createdAt: at,
         deliveredAt: null,
+        lease: null,
       }),
     ),
   );

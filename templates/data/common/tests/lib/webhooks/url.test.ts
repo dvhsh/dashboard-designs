@@ -37,6 +37,15 @@ describe("checkWebhookUrl", () => {
     "https://db.internal/",
     "https://printer.local/",
     "https://app.localhost/",
+    "https://localhost./",
+    "https://db.internal./",
+    "https://[::127.0.0.1]/",
+    "https://[::ffff:0:7f00:1]/",
+    "https://[2002:7f00:1::]/",
+    "https://[64:ff9b::a00:1]/",
+    "https://[2001:db8::1]/",
+    "https://192.0.2.1/",
+    "https://203.0.113.9/",
     "not a url",
   ])("%s is refused", (url) => {
     expect(checkWebhookUrl(url, prod)).not.toBeNull();

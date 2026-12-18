@@ -143,11 +143,16 @@ export const listDeliveries = async (
   endpointId: string,
   { auth, db }: EndpointDeps,
 ): Promise<WebhookDelivery[]> => {
-  const page = await scopedRepo(db, webhookDeliveries, await manager(actor, auth)).findMany({
-    where: { endpointId },
-    limit: 200,
-  });
-  return page.items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50);
+  const deliveries = scopedRepo(db, webhookDeliveries, await manager(actor, auth));
+  const all: WebhookDelivery[] = [];
+  let after: string | undefined;
+  for (let pages = 0; pages < 50; pages++) {
+    const page = await deliveries.findMany({ where: { endpointId }, limit: 200, after });
+    all.push(...page.items);
+    if (!page.next) break;
+    after = page.next;
+  }
+  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50);
 };
 
 /**
@@ -161,12 +166,19 @@ export const redeliver = async (
   id: string,
   { auth, db, now = () => new Date() }: EndpointDeps,
 ) => {
-  const ok = await scopedRepo(db, webhookDeliveries, await manager(actor, auth)).update(id, {
+  const deliveries = scopedRepo(db, webhookDeliveries, await manager(actor, auth));
+  const delivery = await deliveries.findById(id);
+  if (!delivery) throw new AppError("NOT_FOUND");
+  // A delivery still waiting has its retries ahead: resending it would only restart them.
+  if (delivery.status === "pending") throw new AppError("CONFLICT", "webhooks.errors.waiting");
+  await deliveries.update(id, {
     status: "pending",
     attempts: 0,
     nextAttemptAt: now().toISOString(),
+    lastStatus: null,
+    lastError: null,
+    lease: null,
   });
-  if (!ok) throw new AppError("NOT_FOUND");
 };
 
 /**

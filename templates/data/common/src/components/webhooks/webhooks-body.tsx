@@ -13,6 +13,7 @@ import { getAuth } from "@/lib/auth/auth";
 import { requirePageUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
+import { AppError } from "@/lib/errors";
 import { listDeliveries, listEndpoints } from "@/lib/webhooks/endpoints";
 
 /** The body; owners and admins only. */
@@ -24,7 +25,11 @@ export const WebhooksBody = async () => {
     db: await getDb(),
     production: env.NODE_ENV === "production",
   };
-  const endpoints = await listEndpoints(actor, deps).catch(() => null); // not an owner or admin here
+  const endpoints = await listEndpoints(actor, deps).catch((error: unknown) => {
+    // Only "not an owner or admin here" is an answer; anything else is a real failure.
+    if (error instanceof AppError && error.code === "FORBIDDEN") return null;
+    throw error;
+  });
   if (!endpoints)
     return (
       <Card>
