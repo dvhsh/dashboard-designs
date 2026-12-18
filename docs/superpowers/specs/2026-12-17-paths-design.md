@@ -34,3 +34,33 @@ The plugin assumed an empty folder. People also bring a dashboard that mostly wo
   - The scratch e2e app comes out improve, with no findings.
   - The ANPR dashboard comes out improve, with tier-1 findings for cache scope, live regions and focus.
   - The ANPR API (Express) comes out port.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Critical: rules read only `src/`, so an App Router at the root showed an empty table, which looked clean. Such apps are now read through a `src` view, with paths mapped back, and the reason says how to move (`App Router at app/ (no src/): move it to src/app`).
+- Critical: a rule that threw was silently skipped. `runAudit` returns `skipped`, and the report lists "Rules not run".
+- An invalid `package.json` crashed the CLI. It is now a port reason.
+- Monorepos were called create or port. They are now `monorepo`, which lists the apps, and the CLI audits each one.
+- Tailwind through `@tailwindcss/*` now counts.
+- A bare `npm init` or `bun init` with no code now gives create.
+- On a port, only stack-independent rules run. Cache scope moves to tier 3 under `dashboard-stack`, since it checks the house's `CacheScope` type.
+- In the skills:
+  - Improve fixes are mechanical and keep the behaviour. Tiers 3 and 4 are fixed when a file is touched anyway, and `tests/architecture/` is created when it is missing.
+  - The port skill gains backup, idempotent migration with counts and checksums, a written rollback plan, a URL map with `308` for API paths, a redirects column, and "in an empty folder".
+- Minor, fixed:
+  - Frameworks are no longer listed twice (nuxt hides vue).
+  - React Router v7 framework mode is detected, and Express no longer forces a port.
+  - The script says "Bun".
+  - The CHANGELOG says `src/app`.
+
+Rulings on the rest:
+
+- Every rule walks the tree on its own. Fine for typical apps, and the walk already skips `node_modules`, `.next` and `coverage`. Memoising belongs with the architecture rules' own file helpers.
+- `${CLAUDE_PLUGIN_ROOT}` is the plugin's documented root variable for skills.
+
+No deferred minors.
+
