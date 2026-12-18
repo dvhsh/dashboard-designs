@@ -16,6 +16,7 @@ import { actorFrom } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { enqueue } from "@/lib/jobs/enqueue";
+import { runJobs } from "@/lib/jobs/run";
 import { mailLang } from "@/lib/mail/text";
 import { setPrefs } from "@/lib/notifications/inbox";
 import { sendTestNotification } from "@/lib/notifications/test-notification";
@@ -52,6 +53,8 @@ export const sendTestNotificationAction = async (): Promise<{ ok: boolean }> => 
           )
         : false,
   });
+  // Without a cron while developing, run the queue now so the mail is visible straight away.
+  if (ok && env.NODE_ENV !== "production") await runJobs({ db });
   return { ok };
 };
 

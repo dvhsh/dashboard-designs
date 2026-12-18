@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { jobs } from "@/lib/db/collections/jobs";
 import type { Db } from "@/lib/db/types";
 import { enqueue } from "@/lib/jobs/enqueue";
-import { JOB_RETRY_AFTER_MS, runJobs } from "@/lib/jobs/run";
+import { claimJob, JOB_LEASE_MS, JOB_RETRY_AFTER_MS, JOB_TIMEOUT_MS, runJobs } from "@/lib/jobs/run";
 import { openTestDb } from "../../_helpers/test-db";
 
 const T0 = new Date("2026-12-17T12:00:00Z");
@@ -90,4 +90,33 @@ describe("runJobs", () => {
     expect(await get(old.id)).toBeNull();
     expect(await get(waiting.id)).not.toBeNull();
   });
+
+  test("a run working from an old view of the job cannot claim it after another run did", async () => {
+    const job = await enqueue("x.run", {}, { db, now: at(0) });
+    expect(await claimJob(db, job, at(0)())).not.toBeNull();
+    expect(await claimJob(db, job, at(0)())).toBeNull();
+  });
+
+  test("a job that crashes its run counts the attempt and finally fails", async () => {
+    const job = await enqueue("x.run", {}, { db, now: at(0) });
+    let t = 0;
+    for (let i = 0; i <= JOB_RETRY_AFTER_MS.length + 1; i++) {
+      const fresh = await get(job.id);
+      if (fresh?.status !== "pending") break;
+      await claimJob(db, fresh, at(t)()); // the run dies here, leaving the claim behind
+      t += JOB_LEASE_MS + 1;
+    }
+    await runJobs({ db, handlers: { "x.run": async () => "ok" } as never, now: at(t), limit: 10 });
+    expect((await get(job.id))?.status).toBe("failed");
+  });
+
+  test("a handler that hangs past the time limit counts as a failure", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const job = await enqueue("x.run", {}, { db, now: at(0) });
+    const done = runJobs({ db, handlers: { "x.run": () => new Promise(() => {}) } as never, now: at(0), limit: 10 });
+    await vi.advanceTimersByTimeAsync(JOB_TIMEOUT_MS + 1);
+    await done;
+    vi.useRealTimers();
+    expect(await get(job.id)).toMatchObject({ status: "pending", attempts: 1, lastError: "timeout" });
+  }, 30_000);
 });

@@ -26,11 +26,17 @@ A request hands work off with `enqueue(kind, payload)` and answers at once. A cr
 - **Coolify:** a scheduled task running `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/jobs`.
 - **Cloudflare:** a cron trigger (`"crons": ["* * * * *"]`) whose `scheduled` handler fetches the route.
 
+## Locally
+
+Without a cron, run the queue by hand: `curl -X POST -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/jobs`. Outside production, the test notification runs it for you.
+
 ## Guarantees
 
-- **One at a time.** Each job is claimed with a 2-minute lease, so overlapping runs never run it twice at once. A run that overruns its lease loses the job, and its late outcome is dropped.
+- **One at a time.** Each job is claimed atomically (`Repo.updateIf`), so of two runs holding the same view only one wins. Each handler gets 60 s and an `AbortSignal` in its context, below the 2-minute lease. A run that loses its lease has its late outcome dropped.
+- **Crashes count.** The attempt is counted at the claim, so a job that kills its run still runs out of retries.
+- **Keys are best effort.** Two enqueues racing with one key can both land.
 - **Retries.** Failures retry after 1 minute, 5 minutes, 30 minutes and 2 hours, then the job fails with its last error. An unknown kind fails at once. One failing job never stops the rest.
-- **Housekeeping.** Finished jobs are kept 7 days.
+- **Housekeeping.** Finished jobs are kept 7 days, and are cleared by the run on the hour.
 
 ## When to outgrow it
 

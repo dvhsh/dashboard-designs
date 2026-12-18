@@ -60,3 +60,29 @@ Some work should not run inside a request: sending mail in bulk, building a larg
   - Two overlapping runs run a job once.
   - Finished jobs older than 7 days are removed.
 - `handlers.db.test.ts`: `notification.email` sends the mail for an existing notification and does nothing for a missing one.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Critical: the lease claim was "write, then re-read", so two runs working from the same old view could both win and run a job twice. The `Repo` gains `updateIf(id, expect, patch)`, one guarded statement per adapter: `UPDATE … WHERE … RETURNING` on Postgres and D1, `findOneAndUpdate` with a filter on Mongo. Jobs (`claimJob`) and webhook deliveries (`claimDelivery`) now claim with it, and results are written only while the lease still holds. The repository contract pins it on all four apps (`db-contract.ts`, `run.db.test.ts` for both).
+- A job that crashed its run was never counted, so it retried forever. Attempts are now counted at the claim, and a job past its retries fails as "gave up" (`run.db.test.ts`).
+- Handlers had no time limit. They now get 60 s (below the 2-minute lease) and an `AbortSignal`. A timeout is a failed attempt (`run.db.test.ts`).
+- Housekeeping scanned every finished job each minute. It now runs once an hour.
+- With no cron while developing, the test notification never mailed. Outside production, the action now runs the queue at once. The skill covers local development.
+- Minor, fixed:
+  - The mail link host is `env.APP_URL`, no longer taken from the payload.
+  - The payload's locale must be one the app serves.
+  - `lastError` is capped at 500 characters, and final failures are reported.
+  - Retry waits count from the time of failure.
+  - A result that isn't JSON is stored as null.
+
+Rulings on the rest:
+
+- A run looks through at most 10,000 pending jobs. Past that, the skill says to move to Cloudflare Queues or a worker. `Where` has no range filter, and adding one to every adapter is more than this phase needs.
+- Enqueue keys are best effort. Two enqueues racing with one key can both land, so handlers stay idempotent (JSDoc and skill).
+
+No deferred minors.
+

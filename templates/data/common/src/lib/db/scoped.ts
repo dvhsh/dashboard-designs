@@ -11,7 +11,15 @@ import { type WebhookDelivery, webhookDeliveries } from "@/lib/db/collections/we
 import type { Collection, Db, Doc, Repo, Where } from "@/lib/db/types";
 
 /** A workspace's repo: the same calls, with `orgId` filled in and never taken from the caller. */
-export type ScopedRepo<T extends Doc & { orgId: string }> = Omit<Repo<T>, "insert" | "update"> & {
+export type ScopedRepo<T extends Doc & { orgId: string }> = Omit<
+  Repo<T>,
+  "insert" | "update" | "updateIf"
+> & {
+  updateIf: (
+    id: string,
+    expect: Where<T>,
+    patch: Partial<Omit<T, "id" | "orgId">>,
+  ) => Promise<T | null>;
   insert: (doc: Omit<T, "id" | "orgId"> & { id?: string }) => Promise<T>;
   update: (id: string, patch: Partial<Omit<T, "id" | "orgId">>) => Promise<T | null>;
 };
@@ -42,6 +50,8 @@ export const scopedRepo = <T extends Doc & { orgId: string }>(
       (await mine(id))
         ? repo.update(id, { ...patch, orgId } as unknown as Partial<Omit<T, "id">>)
         : null,
+    updateIf: (id, expect, patch) =>
+      repo.updateIf(id, where(expect), { ...patch, orgId } as unknown as Partial<Omit<T, "id">>),
     remove: async (id) => ((await mine(id)) ? repo.remove(id) : false),
   };
 };

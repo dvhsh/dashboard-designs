@@ -10,8 +10,11 @@ import { type Job, jobs } from "@/lib/db/collections/jobs";
 import type { Db, Json } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 
-/** True for values that survive JSON unchanged: no dates, classes, functions or NaN. */
-const isJson = (value: unknown): value is Json => {
+/**
+ * True for values that survive JSON unchanged: no dates, classes, functions or NaN.
+ * @param value Anything.
+ */
+export const isJson = (value: unknown): value is Json => {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
   if (typeof value === "number") return Number.isFinite(value);
   if (Array.isArray(value)) return value.every(isJson);
@@ -27,7 +30,8 @@ export type EnqueueOptions = { db: Db; now?: () => Date; runAt?: Date; key?: str
  * Stores a job.
  * @param kind A key of JOB_HANDLERS.
  * @param payload Plain JSON: ids, not secrets.
- * @param options The database, clock, when to run, and an idempotency key.
+ * @param options The database, clock, when to run, and an idempotency key (best effort: two
+ *   enqueues racing with one key can both land, so handlers stay idempotent).
  * @returns The job (the pending one with that key, when there is one).
  */
 export const enqueue = async (
