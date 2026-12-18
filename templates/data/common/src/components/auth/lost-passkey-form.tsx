@@ -34,7 +34,7 @@ export const LostPasskeyForm = () => {
         defaultValue={state.values?.email}
         error={state.fields?.email}
       />
-      <Captcha attempt={state} />
+      <Captcha attempt={state} action="lost-passkey" />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.sending")}>{t("form.sendLink")}</SubmitButton>
     </form>

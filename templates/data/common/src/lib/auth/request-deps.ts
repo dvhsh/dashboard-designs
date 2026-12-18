@@ -8,6 +8,7 @@
 
 import { headers } from "next/headers";
 import { after } from "next/server";
+import type { CaptchaAction } from "@/constants/captcha";
 import { getAuth } from "@/lib/auth/auth";
 import type { FormDeps } from "@/lib/auth/forms";
 import { captchaVerifier } from "@/lib/captcha/config";
@@ -27,7 +28,12 @@ export const formDeps = async (): Promise<FormDeps> => {
     limiter: createRateLimiter({ kv: getKv() }),
     mailer: getMailer(),
     defer: (task) => after(task),
-    ...(verify ? { verifyCaptcha: (form: FormData) => verify(form, requestHeaders) } : {}),
+    ...(verify
+      ? {
+          verifyCaptcha: (form: FormData, action: CaptchaAction) =>
+            verify(form, requestHeaders, action),
+        }
+      : {}),
   };
 };
 
