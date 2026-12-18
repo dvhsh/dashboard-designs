@@ -57,7 +57,13 @@ export const actorFrom = async (requestHeaders: Headers, auth: Auth): Promise<Ac
   }
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) return null;
-  const user = { kind: "user", id: session.user.id, role: session.user.role ?? "user" } as const;
+  const user = {
+    kind: "user",
+    id: session.user.id,
+    role: session.user.role ?? "user",
+    orgId:
+      (session.session as { activeOrganizationId?: string | null }).activeOrganizationId ?? null,
+  } as const;
   return missingTotp(auth, session.user) ? { ...user, needsTotp: true } : user;
 };
 

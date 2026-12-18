@@ -11,9 +11,12 @@ import { deleteAccountForm } from "@/lib/account/delete";
 import { purgeAccountData } from "@/lib/account/purge";
 import type { Auth } from "@/lib/auth/auth";
 import { notifications } from "@/lib/db/collections/notifications";
+import { projects } from "@/lib/db/collections/projects";
 import { uploads } from "@/lib/db/collections/uploads";
+import { purgeWorkspaceData } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/types";
 import { notify } from "@/lib/notifications/notify";
+import { createProject } from "@/lib/projects/projects";
 import { serveUpload } from "@/lib/uploads/serve";
 import { startUpload } from "@/lib/uploads/start";
 import { memoryStorage } from "../../_helpers/memory-storage";
@@ -29,6 +32,7 @@ beforeEach(async () => {
   storage = memoryStorage();
   purgeSawUser = undefined;
   auth = testAuth({
+    purgeOrg: (orgId) => purgeWorkspaceData(db, orgId),
     purge: async (userId) => {
       purgeSawUser = (await (await auth.$context).internalAdapter.findUserById(userId)) !== null;
       await purgeAccountData(userId, { db, storage });
@@ -169,5 +173,74 @@ describe("deleteAccountForm", () => {
     await deleteAccountForm(form({ confirm: "delete", password }), { auth, headers: ana.headers });
     const admin = { kind: "user" as const, id: root.userId, role: "admin" };
     await expect(serveUpload(id, admin, { db, storage })).rejects.toMatchObject({ status: 404 });
+  });
+
+  test("an owner of a workspace others use must hand it over first", async () => {
+    await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    const ben = await signUp(auth, "ben@x.dev");
+    const org = await auth.api.createOrganization({
+      body: { name: "Acme", slug: "acme" },
+      headers: ana.headers,
+    });
+    await auth.api.addMember({
+      body: { userId: ben.userId, role: "member", organizationId: org?.id },
+    });
+    const state = await deleteAccountForm(form({ confirm: "delete", password }), {
+      auth,
+      headers: ana.headers,
+    });
+    expect(state.error).toBe("workspaces.errors.ownerLeft");
+  });
+
+  test("an owner with a co-owner may leave; a workspace left empty goes, with its data", async () => {
+    await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    const ben = await signUp(auth, "ben@x.dev");
+    const shared = await auth.api.createOrganization({
+      body: { name: "Shared", slug: "shared" },
+      headers: ana.headers,
+    });
+    await auth.api.addMember({
+      body: { userId: ben.userId, role: "owner", organizationId: shared?.id },
+    });
+    const solo = await auth.api.createOrganization({
+      body: { name: "Solo", slug: "solo" },
+      headers: ana.headers,
+    });
+    await auth.api.setActiveOrganization({
+      body: { organizationId: solo?.id },
+      headers: ana.headers,
+    });
+    const anaActor = { kind: "user" as const, id: ana.userId, role: "user", orgId: solo?.id };
+    await createProject(anaActor, "Solo project", { auth, db });
+    expect(
+      (
+        await deleteAccountForm(form({ confirm: "delete", password }), {
+          auth,
+          headers: ana.headers,
+        })
+      ).ok,
+    ).toBe(true);
+    const ctx = await auth.$context;
+    expect(
+      await ctx.adapter.findMany({
+        model: "member",
+        where: [{ field: "userId", value: ana.userId }],
+      }),
+    ).toEqual([]);
+    expect(
+      await ctx.adapter.findOne({
+        model: "organization",
+        where: [{ field: "id", value: solo?.id as string }],
+      }),
+    ).toBeNull();
+    expect(
+      await ctx.adapter.findOne({
+        model: "organization",
+        where: [{ field: "id", value: shared?.id as string }],
+      }),
+    ).not.toBeNull();
+    expect((await db.repo(projects).findMany()).items).toEqual([]);
   });
 });

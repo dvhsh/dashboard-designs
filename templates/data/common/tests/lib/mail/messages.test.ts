@@ -36,6 +36,7 @@ describe("mail messages", () => {
       "password-changed",
       "reset-password",
       "verify-email",
+      "workspace-invite",
     ]);
     for (const mail of mails) {
       const { text } = await renderMail(mail.react);

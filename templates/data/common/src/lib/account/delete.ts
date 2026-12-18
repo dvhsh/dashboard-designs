@@ -41,6 +41,8 @@ export const deleteAccountForm = async (
   try {
     await auth.api.deleteUser({ body: password ? { password } : {}, headers });
   } catch (error) {
+    if (messageOf(error) === "workspaces.errors.ownerLeft")
+      return { error: "workspaces.errors.ownerLeft" };
     if (messageOf(error) === "account.errors.lastAdmin")
       return { error: "account.errors.lastAdmin" };
     // No password and a session older than better-auth's freshAge: only a fresh sign-in helps.
