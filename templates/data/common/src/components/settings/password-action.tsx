@@ -38,6 +38,7 @@ export const PasswordAction = ({
         type="password"
         autoComplete="current-password"
         required
+        attempt={state}
         error={state.fields?.password}
       />
       <FormError message={state.error} />

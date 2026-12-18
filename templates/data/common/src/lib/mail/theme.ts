@@ -9,13 +9,16 @@
 
 import { type Oklch, oklchToSrgb, parseOklch } from "@/lib/charts/contrast";
 
-/** Light-mode values copied from src/app/theme.css. Change both together. */
+/**
+ * Light-mode values copied from src/app/theme.css. Change both together. Mail clients drop alpha,
+ * so a translucent token is written solid, as it looks over `surface-1` (the card).
+ */
 export const MAIL_TOKENS = {
   "surface-0": "oklch(0.985 0.002 265)",
   "surface-1": "oklch(1 0 0)",
   "dominant-fg": "oklch(0.21 0.01 265)",
   "muted-fg": "oklch(0.5 0.01 265)",
-  border: "oklch(0.9 0.005 265)",
+  border: "oklch(0.92 0.002 265)",
   accent: "oklch(0.55 0.2 265)",
   "accent-fg": "oklch(0.99 0 0)",
 } as const;
