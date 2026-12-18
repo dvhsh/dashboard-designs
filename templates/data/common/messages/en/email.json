@@ -55,5 +55,13 @@
     "preview": "{text}",
     "heading": "You have a new notification",
     "action": "Open it"
+  },
+  "changeEmail": {
+    "subject": "Confirm the change of your email address",
+    "preview": "Someone asked to move this account to {newEmail}",
+    "heading": "Change your email address?",
+    "body": "Someone asked to change this account's email address to {newEmail}. If that was you, confirm it below, then open the link we send to the new address.",
+    "ifNotYou": "If it was not you, ignore this email and change your password.",
+    "action": "Confirm the change"
   }
 }
