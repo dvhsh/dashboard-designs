@@ -19,7 +19,7 @@ export const generateMetadata = titled("settings.title");
 const SettingsPage = () => {
   const t = useTranslations("settings");
   return (
-    <Messages ns={["settings", "account", "auth"]}>
+    <Messages ns={["settings", "account", "auth", "uploads"]}>
       <main id="main" className="mx-auto flex max-w-3xl flex-col gap-5 p-5">
         <h1 className="text-xl font-semibold">{t("title")}</h1>
         <Suspense fallback={<CardSkeleton />}>

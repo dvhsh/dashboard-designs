@@ -20,5 +20,6 @@
   "chooseFiles": "Choose files",
   "chooseFile": "Choose a file",
   "dropHere": "or drop them here",
+  "dropItHere": "or drop it here",
   "removeFile": "Remove {name}"
 }

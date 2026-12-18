@@ -75,8 +75,15 @@ export const FileInput = ({
     named.current.files = transfer.files;
   }, [files, touched]);
 
+  // Under a megabyte, kilobytes: a small file reads "12 kB", not "0 MB".
   const size = (bytes: number) =>
-    format.number(bytes / 1_000_000, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
+    bytes < 1_000_000
+      ? format.number(Math.max(1, Math.round(bytes / 1000)), { style: "unit", unit: "kilobyte" })
+      : format.number(bytes / 1_000_000, {
+          style: "unit",
+          unit: "megabyte",
+          maximumFractionDigits: 1,
+        });
 
   const add = (picked: File[]) => {
     const problems: string[] = [];
@@ -149,7 +156,9 @@ export const FileInput = ({
               {text(multiple ? "inputs.chooseFiles" : "inputs.chooseFile")}
             </Button>
           </FileTrigger>
-          <span className="text-muted-fg text-sm">{text("inputs.dropHere")}</span>
+          <span className="text-muted-fg text-sm">
+            {text(multiple ? "inputs.dropHere" : "inputs.dropItHere")}
+          </span>
         </DropZone>
       ) : null}
       {files.length > 0 ? (
