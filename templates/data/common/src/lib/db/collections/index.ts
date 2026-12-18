@@ -9,6 +9,7 @@
 import { auditLog } from "@/lib/db/collections/audit-log";
 import { inviteClaims, invites } from "@/lib/db/collections/invites";
 import { passkeyEnrolments } from "@/lib/db/collections/passkey-enrolments";
+import { uploads } from "@/lib/db/collections/uploads";
 import type { Collection, Doc } from "@/lib/db/types";
 
 /** Add each new collection here. */
@@ -17,4 +18,5 @@ export const COLLECTIONS: Collection<Doc>[] = [
   invites as unknown as Collection<Doc>,
   inviteClaims as unknown as Collection<Doc>,
   passkeyEnrolments as unknown as Collection<Doc>,
+  uploads as unknown as Collection<Doc>,
 ];

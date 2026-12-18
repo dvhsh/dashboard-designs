@@ -18,5 +18,11 @@
   "fieldEmail": "Enter an email address.",
   "fieldFormat": "Check the format.",
   "fieldShort": "Use at least {min} characters.",
-  "fieldLong": "Use at most {max} characters."
+  "fieldLong": "Use at most {max} characters.",
+  "uploadTooBig": "That file is too big.",
+  "uploadWrongType": "That file type is not allowed here.",
+  "uploadEmpty": "That file is empty.",
+  "uploadName": "That file name cannot be used.",
+  "uploadIncomplete": "The upload did not finish. Try again.",
+  "uploadMismatch": "The file's contents do not match its type."
 }
