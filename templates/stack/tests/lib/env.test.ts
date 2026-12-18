@@ -28,6 +28,8 @@ describe("parseEnv", () => {
       MAIL_DISABLED: false,
       MOTION_GALLERY: false,
       I18N_LOCALES: "en",
+      CAPTCHA_PROVIDER: "turnstile",
+      CAPTCHA_MODE: "interactive",
     });
   });
 
@@ -69,6 +71,8 @@ describe("parseEnv", () => {
       MAIL_DISABLED: false,
       MOTION_GALLERY: false,
       I18N_LOCALES: "en",
+      CAPTCHA_PROVIDER: "turnstile",
+      CAPTCHA_MODE: "interactive",
     });
   });
 
@@ -120,5 +124,19 @@ describe("LOG_LEVEL", () => {
     const { RESEND_API_KEY: _, ...noKey } = prod;
     const env = { ...noKey, REDIS_URL: "redis://r:6379", MAIL_DISABLED: "1" };
     expect(parseEnv(env, "coolify").MAIL_DISABLED).toBe(true);
+  });
+
+  test("captcha keys come as a pair", () => {
+    expect(() => parseEnv({ ...base, CAPTCHA_SITE_KEY: "site" })).toThrow(
+      "CAPTCHA_SECRET_KEY: required when CAPTCHA_SITE_KEY is set",
+    );
+    expect(() => parseEnv({ ...base, CAPTCHA_SECRET_KEY: "secret" })).toThrow(
+      "CAPTCHA_SITE_KEY: required when CAPTCHA_SECRET_KEY is set",
+    );
+  });
+
+  test("captcha mode is invisible or interactive", () => {
+    expect(() => parseEnv({ ...base, CAPTCHA_MODE: "loud" })).toThrow(/CAPTCHA_MODE/);
+    expect(parseEnv({ ...base, CAPTCHA_MODE: "invisible" }).CAPTCHA_MODE).toBe("invisible");
   });
 });
