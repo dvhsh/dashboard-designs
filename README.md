@@ -21,7 +21,7 @@ Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one o
 | `dashboard-start` | Entry point: audits a folder and picks create, improve or port |
 | `dashboard-improve` | Brings an existing house-stack dashboard up to standard one skill at a time, ranked by the audit |
 | `dashboard-port` | Moves a dashboard from another stack: inventory, mapping, new app, parity checklist, switch |
-| `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates                      |
+| `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates; also every page reachable from the nav or a named parent link, `CacheScope` on every cached read, typed routes, no dashes in UI copy, and the Workers Cache Components verdict |
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
 | `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 40-odd shared motion patterns, a fenced expressive tier, and a `/motion` gallery |
@@ -38,7 +38,6 @@ Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one o
 | `dashboard-mobile` | App shell with a phone drawer, sheets, touch rules, and a Playwright + axe bench that gates phone layout, accessibility and speed |
 | `dashboard-charts` | Chart tokens checked for contrast, recharts line, area, bar and sparkline loaded lazily, toggle legends, keyboard tooltips, and a server-rendered summary and data table for every chart |
 | `dashboard-streaming` | Live data in the query cache: server-sent events routes with heartbeat and cleanup, `useEventStream` with reconnect, poll fallback and hidden-tab pause, fetch-body stream reader |
-| `dashboard-governance` | Every page reachable from the nav or a named parent link, `CacheScope` on every cached read, typed routes, no dashes in UI copy, and the Workers Cache Components verdict |
 | `dashboard-polish` | The finishing pass: one hue for every grey, tinted shadows, eased gradients, slashed zeros, hanging quotes, `svh` page frames, a link preview image, no thin text, focus rings kept |
 | `dashboard-pages` | The pages every app ships: sign-in, register (first account is admin), one-time invite links, forgot and reset password, settings, security (password, devices, API keys), 404 and error pages |
 | `dashboard-email` | Email through one `Mailer` with Resend by default: React Email templates on the theme's colours, password reset, optional email verification, emailed invites, a dev preview page |

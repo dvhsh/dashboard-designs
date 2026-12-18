@@ -59,7 +59,7 @@ An admin opens Settings, picks a role and, optionally, the one email that may us
 ## 3. Sign-in
 
 - One message for an unknown email and a wrong password ("Wrong email or password."), so the form never says which accounts exist.
-- 10 tries a minute per IP for sign-in, register and forgot-password together (`AUTH_FORM_LIMIT`). The IP comes from `clientIp`: `CF-Connecting-IP` on Workers, else `X-Real-IP`, else the last `X-Forwarded-For` hop. With none, every caller shares one `unknown` bucket, so make sure the proxy sends one.
+- 10 tries a minute per IP for sign-in, register and forgot-password together (`AUTH_FORM_LIMIT`). The IP comes from `clientIp`: `CF-Connecting-IP` on Workers; elsewhere only the one header the proxy overwrites, `TRUSTED_IP_HEADER` (default `x-real-ip`, which Traefik on Coolify sets; for `x-forwarded-for` the last hop counts). Every other header is client-supplied and ignored. With none, every caller shares one `unknown` bucket, so make sure the proxy sends it.
 - `next` goes through `safeNext`: an outside URL falls back to `/`.
 - A signed-in visitor to `/sign-in` or `/register` goes to `/overview`.
 - When the account is made but signing in fails, register sends the user to `/sign-in` instead of an error page (a resubmit would say the email exists).

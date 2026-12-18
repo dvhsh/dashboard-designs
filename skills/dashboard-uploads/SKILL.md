@@ -19,7 +19,7 @@ Files upload one at a time, as soon as they are picked, through a ticketed route
    - An image must start with its type's signature (PNG, JPEG, WebP); otherwise 415.
    - On any failure the stored object is removed and the upload stays pending.
 3. **Use.** The form submits the ids. Each finished attempt writes its own key (`u/<userId>/<id>/<attempt>`), so a failing retry can never delete the bytes of one that finished. The action resolves them with `readyUploads(ids, actor, kind)`, which keeps only the caller's own, finished uploads of that kind and drops the rest without a word.
-4. **Read.** `GET /api/uploads/<id>` serves the owner or an admin. Anyone else gets 404, never 403. Files are served with `nosniff`, and anything but an image downloads with an RFC 5987 encoded name.
+4. **Read.** `GET /api/uploads/<id>` serves the owner or an admin. Anyone else gets 404, never 403. Files are served with `nosniff`, and anything but an image downloads as `application/octet-stream` (never the type the browser declared) with an RFC 5987 encoded name. The quota counts every upload the person holds.
 
 ## Files
 

@@ -21,7 +21,7 @@ import { Messages } from "@/i18n/provider";
 import { queryKeys } from "@/lib/query/keys";
 import { listActivity } from "@/lib/sample/activity-data";
 import { Activity } from "./activity";
-import { LazyReportForm } from "./lazy-report-form";
+import { ReportForm } from "./report-form";
 import { RefreshAction } from "./refresh-action";
 
 export const generateMetadata = titled("overview.title");
@@ -65,7 +65,7 @@ const OverviewPage = () => {
         <Card>
           <SearchBox />
         </Card>
-        <LazyReportForm />
+        <ReportForm />
       </main>
     </Messages>
   );

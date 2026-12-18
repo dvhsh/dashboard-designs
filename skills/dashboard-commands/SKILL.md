@@ -47,13 +47,13 @@ useShortcut("new-invoice", () => setOpen(true));
 
 ## 2. The palette
 
-Mount it once. In `src/app/layout.tsx`, inside `<QueryProvider>`:
+Mount it once, lazily (`LazyCommandPalette` loads cmdk after the page, outside every route's first load). In `src/app/[locale]/layout.tsx`, inside `<QueryProvider>`:
 
 ```tsx
 <QueryProvider>
   <CommandActionsProvider>
     {children}
-    <CommandPalette />
+    <LazyCommandPalette />
     <ShortcutSheet />
   </CommandActionsProvider>
 </QueryProvider>
