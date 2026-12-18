@@ -4,6 +4,19 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+First public release.
+
+### Highlights
+
+- 29 skills: `dashboard-start` picks create, improve or port, then stage skills cover governance, the stack, design, motion, performance, data views, inputs, uploads, notifications, workspaces, webhooks, jobs, auth, email, i18n, accessibility, help pages and the legal layer.
+- 77 architecture checks run as Vitest tests inside every generated app, so the house rules fail the build instead of living in a style guide.
+- A Playwright bench (`bench:mobile`, `bench:a11y`, `bench:speed`, `bench:pseudo`) gates phone layout, WCAG 2.2 AA checks, speed against a baseline and untranslated text.
+- Four data and deploy pairs behind one `Repo` interface: Postgres or MongoDB on Coolify (Docker), Postgres through Hyperdrive or D1 on Cloudflare Workers.
+- Auth on better-auth: invite-only sign-up with the first account as admin, passkeys, emailed sign-in links, TOTP two-factor, optional Turnstile, workspaces with a tenant-scope rule.
+- Security and operations: Standard Webhooks signing with SSRF checks, leased cron jobs with retries, a threat model, CSP and security headers, health and readiness routes, metrics on both targets.
+
 ### Added
 
 - Env examples rewritten: `.env.example` lists every key the templates read (adds `TRUSTED_IP_HEADER`, the `LEGAL_*` keys, `SOURCE_COMMIT`, `SKIP_ENV_VALIDATION`, `I18N_PSEUDO`), grouped, each with purpose, required or optional, default, allowed values, secret generation and build-time marks; `.dev.vars.example` lists every Worker secret. Plugin test `tests/env-examples.test.ts` guards drift between the env schema, direct `process.env` reads, the examples, compose files and wrangler vars.
