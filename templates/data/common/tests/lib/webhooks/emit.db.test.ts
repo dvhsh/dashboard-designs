@@ -57,4 +57,14 @@ describe("emit", () => {
       data: { id: "p1" },
     });
   });
+
+  test("an oversized event is refused", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    await expect(
+      emit(ana.orgId, "project.created", { big: "x".repeat(300_000) }, { db, now: () => T0 }),
+    ).rejects.toMatchObject({
+      code: "TOO_LARGE",
+    });
+  });
 });

@@ -52,7 +52,13 @@ describe("runDue", () => {
     await deleteEndpoint(ana.actor, gone.endpoint.id, deps());
     const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
     expect(
-      await runDue({ db, fetcher, now: () => new Date(T0.getTime() - 1000), limit: 50 }),
+      await runDue({
+        db,
+        fetcher,
+        now: () => new Date(T0.getTime() - 1000),
+        limit: 50,
+        production: true,
+      }),
     ).toEqual({ sent: 0 });
     expect(await runDue({ db, fetcher, now: () => T0, limit: 50 })).toEqual({ sent: 1 });
     expect(
@@ -60,5 +66,44 @@ describe("runDue", () => {
     ).toEqual(["ok"]);
     const left = await db.repo(webhookDeliveries).findMany();
     expect(left.items.every((d) => d.endpointId === keep.endpoint.id)).toBe(true);
+  });
+
+  test("hundreds of rows waiting for later never starve one that is due", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    const later = new Date(T0.getTime() + 3_600_000);
+    for (let i = 0; i < 205; i++)
+      await emit(ana.orgId, "project.created", { i }, { db, now: () => later });
+    await emit(ana.orgId, "project.created", { due: true }, { db, now: () => T0 });
+    const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
+    expect(await runDue({ db, fetcher, now: () => T0, limit: 50, production: true })).toEqual({
+      sent: 1,
+    });
+  });
+
+  test("two overlapping runs send a delivery once", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+    const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
+    await Promise.all([
+      runDue({ db, fetcher, now: () => T0, limit: 50, production: true }),
+      runDue({ db, fetcher, now: () => T0, limit: 50, production: true }),
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  test("a stored URL that fails today's check is not called", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    const local = await createEndpoint(
+      ana.actor,
+      { url: "http://localhost:4000/in", events: ["project.created"] },
+      { ...deps(), production: false },
+    );
+    await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+    const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
+    await runDue({ db, fetcher, now: () => T0, limit: 50, production: true });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect((await listDeliveries(ana.actor, local.endpoint.id, deps()))[0]?.status).toBe("failed");
   });
 });

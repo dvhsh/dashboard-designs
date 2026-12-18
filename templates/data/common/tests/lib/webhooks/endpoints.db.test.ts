@@ -17,6 +17,7 @@ import {
   deleteEndpoint,
   listDeliveries,
   listEndpoints,
+  redeliver,
 } from "@/lib/webhooks/endpoints";
 import { runDue } from "@/lib/webhooks/run";
 import { signUp, testAuth } from "../../_helpers/test-auth";
@@ -68,5 +69,14 @@ describe("endpoints", () => {
         deps(),
       ),
     ).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+
+  test("a waiting delivery cannot be resent (no endless retries)", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    const [d] = await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+    await expect(redeliver(ana.actor, d?.id as string, deps())).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
   });
 });

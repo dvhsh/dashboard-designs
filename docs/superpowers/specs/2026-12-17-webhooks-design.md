@@ -78,3 +78,37 @@ Other systems want to hear when something happens in a workspace: a project crea
   - The secret shows once, and list answers without secrets.
   - Another workspace's endpoint cannot be touched.
 - No markup tests.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Critical: the run read only the first 200 pending deliveries, so rows waiting for a later retry could hide due ones for up to a day, across every workspace. `dueDeliveries` now pages through all pending rows (up to 10,000) before picking the due ones (`run.db.test.ts`).
+- Overlapping runs sent the same delivery twice. Each delivery is now claimed with a lease before sending, and a run sends only what it still holds. Delivery stays at least once, and the skill tells receivers to dedupe on `webhook-id` (`run.db.test.ts`).
+- A failing `emit` failed `createProject` after the project existed. It is now reported and never thrown (`projects.db.test.ts`).
+- SSRF gaps are closed (`url.test.ts`):
+  - trailing-dot names
+  - IPv4-compatible, IPv4-translated, NAT64 and 6to4 IPv6 forms that embed private addresses
+  - IPv6 and IPv4 documentation ranges
+
+  Each send also checks the stored URL against today's rules, so an old `http://localhost` endpoint is not called in production (`run.db.test.ts`).
+- The delivery log read 200 rows unordered. It now pages through the endpoint's deliveries before taking the newest 50.
+- Wrong cron secrets are throttled (10 a minute per client).
+- Minor, fixed:
+  - A waiting delivery cannot be resent, which would restart its retries endlessly, and resending clears the last error (`endpoints.db.test.ts`).
+  - Events over 256 KB are refused (`emit.db.test.ts`).
+  - The settings page shows "owners and admins only" only for that case. Other errors surface.
+
+Rulings on the rest:
+
+- The settings page reads deliveries endpoint by endpoint. Workspaces have a handful of endpoints.
+- The settings actions' internal `never` casts stay. The endpoint functions are typed, and the casts sit inside one helper.
+- `production` comes from `NODE_ENV`. A wrong build mode is a deploy mistake the env review catches.
+- A secret stays on screen until the next reload, by design: it is the only time it is shown.
+- `lastError` shows the error's name (`TimeoutError`, `endpoint off`) as technical detail, like an HTTP status.
+- Double clicks on settings buttons repeat idempotent actions, or ones the server refuses (a waiting resend).
+
+No deferred minors.
+

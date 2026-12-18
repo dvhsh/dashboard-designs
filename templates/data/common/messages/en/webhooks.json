@@ -27,6 +27,8 @@
     "https": "Webhooks need an https URL.",
     "private": "That address is private or internal. Use a public URL.",
     "events": "Choose at least one event.",
-    "failed": "That did not work. Try again."
+    "failed": "That did not work. Try again.",
+    "tooLarge": "That event is too large to send.",
+    "waiting": "That delivery is still waiting for its next try."
   }
 }

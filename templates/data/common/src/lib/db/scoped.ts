@@ -75,10 +75,18 @@ export const dueDeliveries = async (
   now: Date,
   limit: number,
 ): Promise<WebhookDelivery[]> => {
-  const page = await db
-    .repo(webhookDeliveries)
-    .findMany({ where: { status: "pending" }, limit: 200 });
-  return page.items
+  // Filters are equality only, so read every pending row (bounded) and pick the due ones: rows
+  // waiting for a later retry must never hide one that is due.
+  const repo = db.repo(webhookDeliveries);
+  const pending: WebhookDelivery[] = [];
+  let after: string | undefined;
+  for (let pages = 0; pages < 50; pages++) {
+    const page = await repo.findMany({ where: { status: "pending" }, limit: 200, after });
+    pending.push(...page.items);
+    if (!page.next) break;
+    after = page.next;
+  }
+  return pending
     .filter((d) => d.nextAttemptAt <= now.toISOString())
     .sort((a, b) => a.nextAttemptAt.localeCompare(b.nextAttemptAt))
     .slice(0, limit);

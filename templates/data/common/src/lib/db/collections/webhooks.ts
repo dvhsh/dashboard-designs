@@ -33,6 +33,8 @@ export type WebhookDelivery = {
   lastError: string | null;
   createdAt: string;
   deliveredAt: string | null;
+  /** Which run holds it right now, so overlapping runs send it once. */
+  lease?: string | null;
 };
 
 /** Endpoints, by workspace. */
