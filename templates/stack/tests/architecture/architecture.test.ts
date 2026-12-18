@@ -68,6 +68,7 @@ import {
   checkRawImg,
 } from "./rules/performance";
 import { checkFocusRing, checkPreviewImage, checkThinText } from "./rules/polish";
+import { checkTextAlign, checkUiCase } from "./rules/ui-case";
 import { checkBannerBlindness, checkOnePrimary } from "./rules/principles";
 import {
   checkBoundaryInventory,
@@ -154,6 +155,8 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["no dashes", () => checkNoDashes(root)],
   ["reachability", () => checkReachability(root)],
   ["thin text", () => checkThinText(root)],
+  ["sentence case", () => checkUiCase(root)],
+  ["text align", () => checkTextAlign(root)],
   ["preview image", () => checkPreviewImage(root)],
   ["default pages", () => checkDefaultPages(root)],
   ["mail imports", () => checkMailImports(root)],
