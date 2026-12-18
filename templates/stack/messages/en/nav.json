@@ -1,11 +1,13 @@
 {
   "overview": "Overview",
   "records": "Records",
+  "projects": "Projects",
   "settings": "Settings",
   "help": "Help",
   "accessibility": "Accessibility",
   "keywords": {
     "records": "table list",
+    "projects": "workspace team",
     "settings": "account profile theme invite",
     "help": "docs guide"
   },

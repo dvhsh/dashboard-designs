@@ -43,7 +43,8 @@
     "recoverSent": "If that email has an account, we sent a link to add a passkey.",
     "magicLinkSent": "If that email has an account, we sent a sign-in link.",
     "totpRequired": "Set up two-factor authentication to continue.",
-    "sentTo": "Sent to {to}."
+    "sentTo": "Sent to {to}.",
+    "mailOff": "Email is off on this server, so nothing was sent to {to}. Copy the link instead."
   },
   "acceptTerms": {
     "title": "Updated terms",

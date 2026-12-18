@@ -38,6 +38,7 @@ import { env } from "@/lib/env";
 import { getMailer } from "@/lib/mail";
 import { inviteMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
+import { sentNote } from "@/lib/mail/sent-note";
 import { mailLang } from "@/lib/mail/text";
 import { storage } from "@/lib/storage";
 import { setAvatar } from "@/lib/uploads/avatar";
@@ -113,17 +114,6 @@ const newInvite = z.object({
   send: z.boolean().default(false),
 });
 
-/** What the panel shows about the email (a message key, with `to`), or null when none was asked for. */
-const sentNote = (
-  to: string | null,
-  send: boolean,
-  ok: boolean,
-): { key: "account.notices.sentTo" | "account.notices.mailFailed"; to: string } | null => {
-  if (!send || !to) return null;
-  // A timeout does not stop the provider, so a "failed" email may still arrive.
-  return { key: ok ? "account.notices.sentTo" : "account.notices.mailFailed", to };
-};
-
 const createInviteActionRun = action(
   { input: newInvite, permission: "invite:create" },
   async ({ role, email, send }, actor) => {
@@ -137,6 +127,7 @@ const createInviteActionRun = action(
       env.APP_URL,
     ).toString();
     let ok = false;
+    const mailer = getMailer();
     if (send && to && actor.kind === "user") {
       const auth = await getAuth();
       const inviter = await (await auth.$context).internalAdapter.findUserById(actor.id);
@@ -150,10 +141,14 @@ const createInviteActionRun = action(
           },
           lang,
         ),
-        { mailer: getMailer(), db },
+        { mailer, db },
       );
     }
-    return { link, expiresAt: invite.expiresAt, sent: sentNote(to, send, ok) };
+    return {
+      link,
+      expiresAt: invite.expiresAt,
+      sent: sentNote({ to, send, ok, mailer: mailer.name }),
+    };
   },
 );
 

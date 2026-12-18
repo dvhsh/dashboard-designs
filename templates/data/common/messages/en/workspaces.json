@@ -18,6 +18,8 @@
   "new": "New workspace",
   "newName": "Workspace name",
   "create": "Create",
+  "creating": "Creating…",
+  "switchFrom": "Workspace: {name}. Switch workspace",
   "rename": "Name",
   "save": "Save",
   "saving": "Saving…",

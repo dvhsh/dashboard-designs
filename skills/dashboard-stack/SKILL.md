@@ -141,6 +141,14 @@ Run the steps in this order. Each one names its check.
    "bench": "bun run bench:mobile && bun run bench:a11y && bun run bench:compare"
    ```
 
+   Coolify target only: `next.config.ts` sets `output: "standalone"`, where `next start` warns on every start and is not what the image runs. Set `start` to run the standalone server the way the Dockerfile does, with the static files copied in beside it:
+
+   ```json
+   "start": "cp -R .next/static .next/standalone/.next/ && (cp -R public .next/standalone/ 2>/dev/null || true) && HOSTNAME=0.0.0.0 node .next/standalone/server.js"
+   ```
+
+   It reads `PORT` (default 3000). `HOSTNAME` is pinned to `0.0.0.0`, as in the Dockerfile: bound to one host name (say `127.0.0.1`) while requests arrive for another (`localhost`), the standalone server treats the proxy's locale rewrite as external and every page redirects to itself. The Cloudflare target keeps its own `preview` and `deploy` scripts and has no `start`. The bench still runs `next start` itself, so it works on both targets.
+
    The bench is not part of `check`: it needs Chromium (`bunx playwright install chromium`). See the `dashboard-mobile` skill.
 
    Tests run in three Vitest projects: `unit`, `components` (jsdom) and `integration` (files named `*.db.test.ts`, against PGlite or one in-memory MongoDB replica set started once per run). Every project runs in `America/Los_Angeles` so UTC-only date bugs fail, and `fetch` throws in tests. Code that talks to the outside world takes a last `deps` argument with the app's defaults (clock, fetcher, Kv, `report`, metrics), as `defineRoute`, `action` and `migrateAuth` do, so tests pass fakes instead of mocking modules.

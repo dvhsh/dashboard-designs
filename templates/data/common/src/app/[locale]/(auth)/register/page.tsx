@@ -10,18 +10,26 @@ import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterBody } from "@/components/auth/register-body";
-import { CardSkeleton } from "@/components/shared/card-skeleton";
+import { FormSkeleton } from "@/components/shared/form-skeleton";
+import { SIGN_IN } from "@/constants/auth";
 import { titled } from "@/i18n/metadata";
 import { Link } from "@/i18n/navigation";
 
 export const generateMetadata = titled("auth.titles.register");
+
+/** Stands in for the register form: name, email and, with passwords on, a password with its hint. */
+const SKELETON_FIELDS = [
+  { name: "name" },
+  { name: "email" },
+  ...(SIGN_IN.password ? [{ name: "password", hint: true }] : []),
+];
 
 /** The register page. Invite holders arrive at /invite?token= instead. */
 const RegisterPage = () => {
   const t = useTranslations("auth");
   return (
     <AuthCard title={t("titles.register")}>
-      <Suspense fallback={<CardSkeleton />}>
+      <Suspense fallback={<FormSkeleton fields={SKELETON_FIELDS} />}>
         <RegisterBody />
       </Suspense>
       <p className="text-muted-fg text-sm">

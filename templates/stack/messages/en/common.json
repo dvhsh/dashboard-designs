@@ -2,5 +2,8 @@
   "appName": "{{name}}",
   "appDescription": "{{description}}",
   "cancel": "Cancel",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyFailed": "Copy failed. Select the text and copy it.",
   "typeToConfirm": "Type <code>{text}</code> to confirm"
 }
