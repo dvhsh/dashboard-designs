@@ -11,6 +11,8 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { currentLocale } from "@/i18n/current-locale";
 import { localePath } from "@/i18n/routing";
+import { deleteAccountForm } from "@/lib/account/delete";
+import { changeEmailForm } from "@/lib/account/email";
 import { action } from "@/lib/action";
 import { getAuth } from "@/lib/auth/auth";
 import {
@@ -193,3 +195,11 @@ export const renamePasskeyAction = async (raw: unknown) => renamePasskeyActionRu
 
 /** Remove one of the user's passkeys, unless it is their last way in. */
 export const removePasskeyAction = async (raw: unknown) => removePasskeyActionRun(raw);
+
+/** Starts an email change for the caller. */
+export const changeEmailAction = async (_: FormState, form: FormData): Promise<FormState> =>
+  changeEmailForm(form, { auth: await getAuth(), headers: await headers() });
+
+/** Deletes the caller's account. */
+export const deleteAccountAction = async (form: FormData): Promise<FormState> =>
+  deleteAccountForm(form, { auth: await getAuth(), headers: await headers() });
