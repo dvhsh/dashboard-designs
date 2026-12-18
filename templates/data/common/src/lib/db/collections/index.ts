@@ -9,6 +9,7 @@
 import { auditLog } from "@/lib/db/collections/audit-log";
 import { inviteClaims, invites } from "@/lib/db/collections/invites";
 import { jobs } from "@/lib/db/collections/jobs";
+import { legalAcceptances } from "@/lib/db/collections/legal";
 import { notificationPrefs, notifications } from "@/lib/db/collections/notifications";
 import { passkeyEnrolments } from "@/lib/db/collections/passkey-enrolments";
 import { projects } from "@/lib/db/collections/projects";
@@ -29,4 +30,5 @@ export const COLLECTIONS: Collection<Doc>[] = [
   webhookEndpoints as unknown as Collection<Doc>,
   webhookDeliveries as unknown as Collection<Doc>,
   jobs as unknown as Collection<Doc>,
+  legalAcceptances as unknown as Collection<Doc>,
 ];

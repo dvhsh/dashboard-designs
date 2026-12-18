@@ -21,6 +21,7 @@ import { AppError } from "@/lib/errors";
 import { fieldErrors } from "@/lib/http/body";
 import { clientIp } from "@/lib/http/client-ip";
 import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
+import { acceptTerms } from "@/lib/legal/acceptance";
 import { addPasskeyLink, addPasskeyMail, passwordChangedMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
@@ -58,6 +59,8 @@ export type FormDeps = {
   defer?: (task: Promise<unknown>) => void;
   /** Forgot-password's shortest answer; FORGOT_MIN_MS by default. */
   minResponseMs?: number;
+  /** Legal mode: the terms version and age floor sign-up must accept. Unset: legal mode is off. */
+  legal?: { version: string; minAge: number } | null;
   /** Checks the form's captcha token was made for `action`. Unset: captcha is off. */
   verifyCaptcha?: (form: FormData, action: CaptchaAction) => Promise<boolean>;
 };
@@ -179,10 +182,14 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
   const withPassword = Boolean(deps.auth.options.emailAndPassword?.enabled);
   const parsed = (withPassword ? registerSchema : passkeyRegisterSchema).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  // Legal mode: the age floor and the terms are confirmed in one required box.
+  if (deps.legal && form.get("acceptLegal") !== "on")
+    return { fields: { acceptLegal: "account.errors.acceptLegal" }, values };
   let verify = false;
   let enrol: string | undefined;
+  let userId: string;
   try {
-    ({ verify, enrol } = await registerAccount(
+    ({ verify, enrol, userId } = await registerAccount(
       { ...parsed.data, token: parsed.data.token || undefined },
       deps,
     ));
@@ -191,6 +198,7 @@ export const registerForm = async (form: FormData, deps: FormDeps): Promise<Form
       return { error: error.message, values };
     throw error;
   }
+  if (deps.legal) await acceptTerms(userId, { db: deps.db, version: deps.legal.version });
   if (verify) return { ok: true, verify: true, ...(enrol ? { enrol } : {}) };
   if (enrol) return { ok: true, enrol };
   const { email: address, password: secret = "" } = parsed.data as {

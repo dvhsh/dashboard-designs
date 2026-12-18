@@ -6,7 +6,15 @@
  * @whererun [SERVER]
  */
 
+import { env } from "@/lib/env";
+import { legalConfig } from "@/lib/legal/config";
+import { mayMeasure } from "@/lib/legal/consent";
 import { vitalsRoute } from "@/lib/observability/routes";
 
-/** See vitalsRoute. */
-export const POST = vitalsRoute();
+const record = vitalsRoute();
+
+/** See vitalsRoute. In legal mode a beacon without analytics consent is dropped unread. */
+export const POST = async (request: Request): Promise<Response> =>
+  mayMeasure(legalConfig(env) !== null, request.headers.get("cookie"))
+    ? record(request)
+    : new Response(null, { status: 204 });

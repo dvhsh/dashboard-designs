@@ -8,6 +8,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { LegalLinks } from "@/components/shared/legal/legal-links";
 import { Link } from "@/i18n/navigation";
 import { LanguageMenu } from "./language-menu";
 import { NavDrawer } from "./nav-drawer";
@@ -42,6 +43,7 @@ export const AppShell = ({ children, status }: { children: ReactNode; status?: R
           <Link href="/accessibility" className="text-muted-fg">
             {t("nav.accessibility")}
           </Link>
+          <LegalLinks />
         </footer>
       </aside>
       <div className="min-w-0 flex-1">{children}</div>

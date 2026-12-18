@@ -14,6 +14,7 @@ import { type ReactNode, Suspense } from "react";
 import { AnnouncerRegion } from "@/components/shared/announcer-region";
 import { CommandActionsProvider } from "@/components/shared/command-actions-provider";
 import { CommandPalette } from "@/components/shared/command-palette";
+import { CookieBanner } from "@/components/shared/legal/cookie-banner";
 import { MotionProvider } from "@/components/shared/motion/motion-provider";
 import { RouteProgress } from "@/components/shared/motion/route-progress";
 import { Toaster } from "@/components/shared/motion/toaster";
@@ -25,6 +26,7 @@ import WebVitalsReporter from "@/components/shared/web-vitals-reporter";
 import { Messages } from "@/i18n/provider";
 import { dirOf, routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
+import { legalConfig } from "@/lib/legal/config";
 import { body } from "../fonts";
 import "../globals.css";
 
@@ -63,13 +65,15 @@ const LocaleLayout = async ({ children, params }: Props) => {
     <html lang={locale} dir={dirOf(locale)} className={body.variable} suppressHydrationWarning>
       <body>
         <ThemeScript />
-        <Messages ns={[]}>
+        <Messages ns={legalConfig(env) ? ["legal"] : []}>
+          {/* First in the page, so keyboard and screen-reader users meet the choice first. */}
+          {legalConfig(env) ? <CookieBanner /> : null}
           <MotionProvider>
             {/* usePathname is runtime data on catch-all routes: stream these two in. */}
             <Suspense fallback={null}>
               <RouteProgress />
             </Suspense>
-            <WebVitalsReporter />
+            <WebVitalsReporter legal={legalConfig(env) !== null} />
             <ServiceWorkerRegister />
             <QueryProvider>
               <CommandActionsProvider>

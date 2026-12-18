@@ -1,0 +1,45 @@
+{
+  "titles": {
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "cookies": "Cookies",
+    "dmca": "Copyright (DMCA)",
+    "subprocessors": "Sub-processors",
+    "refunds": "Refund Policy"
+  },
+  "effective": "Effective {date}",
+  "devNotice": "Development only: these templates are a starting point, not legal advice. Have counsel review them before launch.",
+  "links": {
+    "label": "Legal",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "cookies": "Cookie settings"
+  },
+  "banner": {
+    "label": "Cookie consent",
+    "text": "We use essential cookies to run the service and, if you allow it, analytics to find slow pages.",
+    "more": "Cookie details",
+    "essential": "Essential only",
+    "accept": "Accept analytics"
+  },
+  "controls": {
+    "analytics": "Allow analytics cookies",
+    "saved": "Cookie choice saved"
+  },
+  "subprocessors": {
+    "purpose": {
+      "hosting": "Hosting and network",
+      "email": "Sending email",
+      "captcha": "Bot protection on sign-in forms",
+      "database": "Database hosting",
+      "cache": "Session and cache storage"
+    },
+    "data": {
+      "all": "all service data in transit and at rest",
+      "emailAddress": "email addresses and message content",
+      "device": "device and browser signals",
+      "sessions": "sign-in sessions and short-lived cache data"
+    },
+    "hostUnnamed": "Our hosting provider"
+  }
+}
