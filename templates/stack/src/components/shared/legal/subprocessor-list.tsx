@@ -15,16 +15,19 @@ import { subprocessors } from "@/lib/legal/subprocessors";
 export const SubprocessorList = async () => {
   const t = await getTranslations("legal.subprocessors");
   const list = subprocessors(env, TARGET);
-  if (list.length === 0) return <p>{t("none")}</p>;
   return (
     <ul className="flex flex-col gap-2">
       {list.map((s) => (
         <li key={s.name}>
-          <a href={s.link} rel="noreferrer" className="font-medium underline">
-            {s.name}
-          </a>
+          {s.link ? (
+            <a href={s.link} rel="noreferrer" className="font-medium underline">
+              {s.name || t("hostUnnamed")}
+            </a>
+          ) : (
+            <span className="font-medium">{s.name || t("hostUnnamed")}</span>
+          )}
           {": "}
-          {t(`purpose.${s.purpose}` as "purpose.email")} · {t(`data.${s.data}` as "data.all")}
+          {t(`purpose.${s.purpose}`)} · {t(`data.${s.data}`)}
         </li>
       ))}
     </ul>

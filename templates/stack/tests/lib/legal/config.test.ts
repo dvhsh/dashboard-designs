@@ -24,6 +24,7 @@ describe("legalConfig", () => {
       address: null,
       minAge: 13,
       refunds: false,
+      refundDays: 14,
       version: "2026-01-01",
     });
   });

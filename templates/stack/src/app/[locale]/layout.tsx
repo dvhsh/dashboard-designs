@@ -66,13 +66,14 @@ const LocaleLayout = async ({ children, params }: Props) => {
       <body>
         <ThemeScript />
         <Messages ns={legalConfig(env) ? ["legal"] : []}>
+          {/* First in the page, so keyboard and screen-reader users meet the choice first. */}
+          {legalConfig(env) ? <CookieBanner /> : null}
           <MotionProvider>
             {/* usePathname is runtime data on catch-all routes: stream these two in. */}
             <Suspense fallback={null}>
               <RouteProgress />
             </Suspense>
             <WebVitalsReporter legal={legalConfig(env) !== null} />
-            {legalConfig(env) ? <CookieBanner /> : null}
             <ServiceWorkerRegister />
             <QueryProvider>
               <CommandActionsProvider>

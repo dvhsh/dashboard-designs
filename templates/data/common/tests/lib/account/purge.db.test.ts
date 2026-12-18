@@ -9,9 +9,11 @@
 import { beforeEach, expect, test } from "vitest";
 import { purgeAccountData } from "@/lib/account/purge";
 import { invites } from "@/lib/db/collections/invites";
+import { legalAcceptances } from "@/lib/db/collections/legal";
 import { notificationPrefs, notifications } from "@/lib/db/collections/notifications";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
+import { acceptTerms } from "@/lib/legal/acceptance";
 import { setPrefs } from "@/lib/notifications/inbox";
 import { notify } from "@/lib/notifications/notify";
 import { startUpload } from "@/lib/uploads/start";
@@ -48,7 +50,11 @@ test("the person's uploads (and bytes), notifications, settings and open invites
       revokedAt: null,
     } as never);
   }
+  await acceptTerms("ana", { db, version: "2026-01-01" });
+  await acceptTerms("ben", { db, version: "2026-01-01" });
   await purgeAccountData("ana", { db, storage });
+  expect(await db.repo(legalAcceptances).findById("ana")).toBeNull();
+  expect(await db.repo(legalAcceptances).findById("ben")).not.toBeNull();
   const left = async (c: Parameters<Db["repo"]>[0], field: string) =>
     (await db.repo(c).findMany({ limit: 200 })).items.map(
       (r) => (r as Record<string, unknown>)[field],

@@ -20,7 +20,9 @@ A private or internal dashboard skips this skill. A dashboard offered to the pub
 | `LEGAL_DMCA_CONTACT` | The DMCA agent (defaults to the contact) |
 | `LEGAL_MIN_AGE` | The age floor, 13 to 21 (default 13) |
 | `LEGAL_REFUNDS=true` | You charge: adds the refund policy |
-| `LEGAL_VERSION` | The terms' effective date. Change it, and everyone accepts again. |
+| `LEGAL_REFUND_DAYS` | The refund window, in days (default 14) |
+| `LEGAL_HOSTING` | On Coolify, the host for the sub-processor list: `Name|privacy link` |
+| `LEGAL_VERSION` | The terms' effective date. Change it, and everyone accepts again, so change it only for changes that matter. |
 
 ## What it adds
 
@@ -36,6 +38,13 @@ A private or internal dashboard skips this skill. A dashboard offered to the pub
 - **Re-acceptance.** When `LEGAL_VERSION` changes, the dashboard sends each person to `/legal/accept` first.
 - **Rights.** GDPR and CCPA requests are served by what already exists: Download my data, Change email, and Delete account (`dashboard-pages`).
 - **Footer links** to Terms, Privacy and Cookie settings in the app shell.
+
+## Before launch
+
+- Counsel has reviewed every template and your env facts.
+- `LEGAL_HOSTING` is set (Coolify), and the sub-processor page lists every service you use.
+- Your DMCA agent is registered with the US Copyright Office, if you serve the US.
+- If you add tracking, ads or data sharing, the privacy template's "we do not sell or share" lines have been rewritten.
 
 ## Rulings
 

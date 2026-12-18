@@ -13,23 +13,8 @@ import { useEffect, useState } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { Surface } from "@/components/shared/surface";
 import { Link } from "@/i18n/navigation";
-import {
-  CONSENT_COOKIE,
-  CONSENT_MAX_AGE,
-  type Consent,
-  consentValue,
-  readConsent,
-} from "@/lib/legal/consent";
-
-/**
- * Stores a choice for a year, readable by the page (the banner sets it), Lax and, on https, Secure.
- * @param choice The choice.
- */
-export const saveConsent = (choice: Consent): void => {
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  // biome-ignore lint/suspicious/noDocumentCookie: one first-party cookie, set where the choice is made.
-  document.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(consentValue(choice))}; Max-Age=${CONSENT_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
-};
+import { readConsent } from "@/lib/legal/consent";
+import { saveConsent } from "@/lib/legal/save-consent";
 
 /** The banner. */
 export const CookieBanner = () => {

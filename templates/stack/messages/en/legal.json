@@ -27,16 +27,19 @@
     "saved": "Cookie choice saved"
   },
   "subprocessors": {
-    "none": "This service does not use any third-party processors.",
     "purpose": {
       "hosting": "Hosting and network",
       "email": "Sending email",
-      "captcha": "Bot protection on sign-in forms"
+      "captcha": "Bot protection on sign-in forms",
+      "database": "Database hosting",
+      "cache": "Session and cache storage"
     },
     "data": {
       "all": "all service data in transit and at rest",
       "emailAddress": "email addresses and message content",
-      "device": "device and browser signals"
-    }
+      "device": "device and browser signals",
+      "sessions": "sign-in sessions and short-lived cache data"
+    },
+    "hostUnnamed": "Our hosting provider"
   }
 }

@@ -39,6 +39,7 @@ const LegalPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
     DmcaContact: () => config.dmcaContact,
     Address: () => config.address ?? "",
     MinAge: () => String(config.minAge),
+    RefundDays: () => String(config.refundDays),
   };
   return (
     <Messages ns={["legal"]}>
