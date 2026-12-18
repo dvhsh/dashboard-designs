@@ -17,6 +17,18 @@ Goal: finish dashboard-designs as a complete kit for building good dashboards, w
 
    The README and the skill triggers route each kind of request to the right path. Test each path on a real fixture app.
 
+9b. **Legal and compliance (SaaS mode).** This is an opt-in layer for dashboards sold or offered to the public. A private or internal dashboard skips it. It is switched on with a `LEGAL` (or `SAAS`) setting, and everything stays off without it. It covers:
+   - **Cookie consent:** only non-essential cookies and analytics wait for consent. The session and locale cookies are essential. Consent is stored, can be changed, and is honoured on the server.
+   - **Age gate:** 13+ (configurable) at sign-up, with a "you must be N or older" confirmation.
+   - **Terms of Service** (with an acceptable-use section), a **Privacy Policy**, and a **Refund Policy** when the app charges.
+   - **DMCA notice-and-takedown, GDPR and CCPA rights.** Access, export, deletion and correction reuse the account-lifecycle features, with "Do not sell or share" for CCPA.
+   - **A third-party and sub-processor disclosure,** generated from what the app actually uses (Resend, Cloudflare, Turnstile, and so on).
+   - **Legal pages as MDX,** through the help system: templated, versioned, with the effective date shown.
+   - **Acceptance:** sign-up records which terms version was accepted, and a new version asks for acceptance again.
+   - **Footer links.**
+
+   Templates carry a clear "not legal advice: have counsel review" notice, and no invented company facts. Facts come from config.
+
 10. **Optimization review.** Review everything for performance: bundle size per route, server and DB query costs, caching, render cost, and Workers limits. Fix what matters, and record what was measured before and after.
 11. **Security review.** Review everything for security:
     - auth and session handling, CSRF, CSP
@@ -53,4 +65,4 @@ Goal: finish dashboard-designs as a complete kit for building good dashboards, w
 
 ## Done when
 
-All 12 phases are merged and pushed, and the final review's gate is green on all four apps plus the plugin. The last message is a report with one line per phase: the merge commit, the test counts, and the rulings that are worth a look.
+All phases (including 9b) are merged and pushed, and the final review's gate is green on all four apps plus the plugin. The last message is a report with one line per phase: the merge commit, the test counts, and the rulings that are worth a look.
