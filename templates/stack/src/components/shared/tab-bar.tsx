@@ -23,7 +23,10 @@ export const TabBar = () => {
   const pathname = usePathname();
   const tabs = NAV.filter((item) => item.tab).slice(0, MAX_TABS);
   return (
-    <nav aria-label={t("shell.tabs")} className="tab-bar surface-2 fixed inset-x-0 bottom-0 z-30 lg:hidden">
+    <nav
+      aria-label={t("shell.tabs")}
+      className="tab-bar surface-2 fixed inset-x-0 bottom-0 z-30 lg:hidden"
+    >
       <ul className="flex">
         {tabs.map((item) => {
           const current = isCurrent(pathname, item.href);

@@ -22,7 +22,13 @@ import { NavLink } from "./nav-link";
  * @param props.onNavigate Called when a link is followed (the drawer closes on it).
  * @param props.layered Open children as a second layer (the phone drawer) instead of inline.
  */
-export const NavList = ({ onNavigate, layered }: { onNavigate?: () => void; layered?: boolean }) => {
+export const NavList = ({
+  onNavigate,
+  layered,
+}: {
+  onNavigate?: () => void;
+  layered?: boolean;
+}) => {
   const t = useTranslations();
   const [layer, setLayer] = useState<string | null>(null);
   const back = useRef<HTMLButtonElement>(null);
