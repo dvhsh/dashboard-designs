@@ -50,13 +50,22 @@ const clientIp = (headers: Headers): string | undefined =>
  * Checks a form's `captcha` field with the service. Undefined when captcha is off.
  * @param source Env values; the app's env by default.
  * @param fetcher Network access; tests pass a fake.
+ * @param built The site key `next build` saw (next.config inlines it). Undefined outside a build.
+ * @throws When captcha is on but the build had other keys or none: its pages ask for no token
+ *   (or the wrong one) and its CSP blocks the widget, so every form would fail without a word.
  */
 export const captchaVerifier = (
   source: Source = env,
   fetcher: typeof fetch = fetch,
+  built: string | undefined = process.env.CAPTCHA_BUILT_SITE_KEY,
 ): ((form: FormData, headers: Headers) => Promise<boolean>) | undefined => {
   const secret = source.CAPTCHA_SECRET_KEY;
-  if (!captchaConfig(source) || !secret) return undefined;
+  const config = captchaConfig(source);
+  if (!config || !secret) return undefined;
+  if (built !== undefined && built !== config.siteKey)
+    throw new Error(
+      "CAPTCHA_SITE_KEY differs from the one the app was built with: rebuild with the captcha keys set",
+    );
   const provider = providerOf(source.CAPTCHA_PROVIDER);
   return async (form, headers) => {
     const token = form.get("captcha");

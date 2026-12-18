@@ -387,3 +387,26 @@ describe("two-factor review fixes", () => {
     expect(await enables()).toBe(1);
   });
 });
+
+describe("captcha on", () => {
+  const send = (auth: Auth, path: string): Promise<Response> =>
+    auth.handler(
+      new Request(`http://localhost:3000/api/auth${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: "a@x.dev", password: "correct horse battery" }),
+      }),
+    );
+
+  test("better-auth's own sign-in and reset endpoints answer 404: only the forms check the token", async () => {
+    const db = await openTestDb();
+    const auth = testAuth({ signIn: on, captcha: true, mailDb: async () => db });
+    for (const path of ["/sign-in/email", "/request-password-reset", "/forget-password"])
+      expect((await send(auth, path)).status, path).toBe(404);
+  });
+
+  test("captcha off leaves sign-in over HTTP as it was", async () => {
+    const { auth } = await withDb();
+    expect((await send(auth, "/sign-in/email")).status).not.toBe(404);
+  });
+});

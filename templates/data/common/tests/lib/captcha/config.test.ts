@@ -44,6 +44,12 @@ describe("captchaConfig", () => {
 });
 
 describe("captchaVerifier", () => {
+  test("keys that differ from the build's refuse loudly, not every sign-in silently", () => {
+    expect(() => captchaVerifier(keys, fetch, "")).toThrow(/rebuild/);
+    expect(() => captchaVerifier(keys, fetch, "other-site")).toThrow(/rebuild/);
+    expect(captchaVerifier(keys, fetch, "site")).toBeTypeOf("function");
+  });
+
   test("none when off", () => {
     expect(captchaVerifier(off)).toBeUndefined();
   });

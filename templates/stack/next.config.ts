@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
     },
   },
   headers: async () => [{ source: "/:path*", headers: securityHeaders(dev) }],
+  // The captcha site key this build prerendered with; the server refuses to run captcha with
+  // another one (src/lib/captcha/config.ts in the data tier). Empty when there is none.
+  env: { CAPTCHA_BUILT_SITE_KEY: process.env.CAPTCHA_SITE_KEY?.trim() ?? "" },
 };
 
 /**
