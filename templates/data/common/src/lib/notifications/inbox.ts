@@ -41,6 +41,59 @@ export const allOf = async (userId: string, db: Db): Promise<Notification[]> => 
   );
 };
 
+/**
+ * A page of the caller's notifications, newest first. `after` is the previous page's `next`.
+ * @param actor The caller.
+ * @param deps The database.
+ * @param page Page size (default 50) and cursor.
+ */
+export const listNotifications = async (
+  actor: Actor,
+  { db }: Deps,
+  { limit = 50, after }: { limit?: number; after?: string } = {},
+): Promise<{ items: Notification[]; next: string | null }> => {
+  const userId = ownerOf(actor);
+  if (!userId) return { items: [], next: null };
+  const all = await allOf(userId, db);
+  const start = after ? all.findIndex((n) => n.id === after) + 1 : 0;
+  const items = all.slice(start, start + limit);
+  const last = items.at(-1);
+  return { items, next: last && start + limit < all.length ? last.id : null };
+};
+
+/**
+ * How many of the caller's notifications are unread.
+ * @param actor The caller.
+ * @param deps The database.
+ */
+export const unreadCount = async (actor: Actor, { db }: Deps): Promise<number> => {
+  const userId = ownerOf(actor);
+  if (!userId) return 0;
+  return (await allOf(userId, db)).filter((n) => n.readAt === null).length;
+};
+
+/**
+ * Marks the caller's notifications read: the ids given (others' ids are skipped), or all.
+ * @param actor The caller.
+ * @param which Ids, or "all".
+ * @param deps The database and clock.
+ */
+export const markRead = async (
+  actor: Actor,
+  which: string[] | "all",
+  { db, now = () => new Date() }: Deps,
+): Promise<void> => {
+  const userId = ownerOf(actor);
+  if (!userId) return;
+  const wanted = which === "all" ? null : new Set(which);
+  const at = now().toISOString();
+  const repo = db.repo(notifications);
+  const targets = (await allOf(userId, db)).filter(
+    (n) => n.readAt === null && (!wanted || wanted.has(n.id)),
+  );
+  await Promise.all(targets.map((n) => repo.update(n.id, { readAt: at })));
+};
+
 /** Email settings with each kind's default filled in. */
 export type Prefs = Record<NotificationKind, boolean>;
 
