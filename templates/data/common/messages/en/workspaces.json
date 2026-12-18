@@ -1,0 +1,9 @@
+{
+  "errors": {
+    "noWorkspace": "Choose or create a workspace first.",
+    "notMember": "You are not a member of this workspace.",
+    "projectName": "A project name is 1 to 80 characters.",
+    "otherEmail": "This invitation is for another email address. Sign in with that address.",
+    "ownerLeft": "You own a workspace with other members. Hand it over or delete it first."
+  }
+}

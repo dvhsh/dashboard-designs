@@ -13,7 +13,7 @@ import { passkey } from "@better-auth/passkey";
 import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin, magicLink, twoFactor } from "better-auth/plugins";
+import { admin, magicLink, organization, twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import {
   BACKUP_CODES,
@@ -28,6 +28,7 @@ import {
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
 import { currentLocale } from "@/i18n/current-locale";
+import { localePath } from "@/i18n/routing";
 import { purgeAccountData } from "@/lib/account/purge";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
@@ -50,6 +51,7 @@ import {
   resetLink,
   resetPasswordMail,
   verifyMail,
+  workspaceInviteMail,
 } from "@/lib/mail/messages";
 import { type Mail, sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
@@ -459,6 +461,28 @@ export const createAuth = ({
       }),
       passkeys,
       twoFactors,
+      // Workspaces: members with owner, admin or member roles, email invitations, and the active
+      // workspace on the session (dashboard-workspaces). Teams stay off.
+      organization({
+        invitationExpiresIn: 7 * 24 * 60 * 60,
+        sendInvitationEmail: async ({ email, id, organization: org, inviter }) => {
+          const lang = await mailLang(await currentLocale());
+          await mail(
+            workspaceInviteMail(
+              email,
+              {
+                url: new URL(
+                  localePath(lang.locale, `/workspace-invite?id=${encodeURIComponent(id)}`),
+                  baseURL,
+                ).toString(),
+                workspace: org.name,
+                inviter: inviter.user.name || inviter.user.email,
+              },
+              lang,
+            ),
+          );
+        },
+      }),
       magicLinks,
       magicLinkChallenge,
       // Last: lets server actions that sign in set cookies.

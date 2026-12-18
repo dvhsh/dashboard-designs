@@ -12,6 +12,7 @@ import email from "../../messages/en/email.json";
 import notifications from "../../messages/en/notifications.json";
 import settings from "../../messages/en/settings.json";
 import uploads from "../../messages/en/uploads.json";
+import workspaces from "../../messages/en/workspaces.json";
 
 /** The data tier's English messages, by namespace. */
-export const DATA_MESSAGES = { account, auth, email, notifications, settings, uploads };
+export const DATA_MESSAGES = { account, auth, email, notifications, settings, uploads, workspaces };
