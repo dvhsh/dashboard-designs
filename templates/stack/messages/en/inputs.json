@@ -1,0 +1,7 @@
+{
+  "noResults": "Nothing matches.",
+  "loading": "Searching…",
+  "removeChip": "Remove {label}",
+  "maxReached": "You can choose up to {max}.",
+  "showOptions": "Show options"
+}

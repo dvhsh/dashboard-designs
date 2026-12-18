@@ -49,10 +49,10 @@ import {
 import { checkEnvExample } from "./rules/env";
 import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rules/errors";
 import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
-import { checkAriaImports } from "./rules/inputs";
 import type { Violation } from "./rules/files";
 import { checkNoDashes, checkReachability } from "./rules/governance";
 import { checkI18nLinks, checkJsxText, checkMessageKeys } from "./rules/i18n";
+import { checkAriaImports } from "./rules/inputs";
 import { checkMailImports } from "./rules/mail";
 import { checkMdxImports, checkMdxMeta, checkMdxRegistry } from "./rules/mdx";
 import { checkTestMirror } from "./rules/mirror";
