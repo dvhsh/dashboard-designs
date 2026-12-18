@@ -9,7 +9,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { signOutAction } from "@/app/[locale]/(dashboard)/settings/actions";
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { Img } from "@/components/shared/img";
 import { PendingButton } from "@/components/shared/pending-button";
 import { useShellData } from "@/components/workspaces/use-shell-data";
@@ -18,6 +18,7 @@ import { Link } from "@/i18n/navigation";
 /** The signed-in person; a placeholder of the same height while loading, nothing when signed out. */
 export const AccountMenu = () => {
   const t = useTranslations("me");
+  const signOut = useSignOut();
   const data = useShellData();
   if (data === null) return null;
   if (!data) return <div aria-hidden="true" className="h-6" />;
@@ -55,7 +56,7 @@ export const AccountMenu = () => {
       <PendingButton
         className="concentric text-muted-fg shrink-0 px-2 py-1 text-xs"
         pendingLabel={t("signingOut")}
-        action={() => signOutAction()}
+        action={signOut}
       >
         {t("signOut")}
       </PendingButton>

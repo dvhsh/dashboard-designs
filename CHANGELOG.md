@@ -11,7 +11,7 @@ First public release.
 ### Highlights
 
 - 29 skills: `dashboard-start` picks create, improve or port, then stage skills cover governance, the stack, design, motion, performance, data views, inputs, uploads, notifications, workspaces, webhooks, jobs, auth, email, i18n, accessibility, help pages and the legal layer.
-- 77 architecture checks run as Vitest tests inside every generated app, so the house rules fail the build instead of living in a style guide.
+- 78 architecture checks run as Vitest tests inside every generated app, so the house rules fail the build instead of living in a style guide.
 - A Playwright bench (`bench:mobile`, `bench:a11y`, `bench:speed`, `bench:pseudo`) gates phone layout, WCAG 2.2 AA checks, speed against a baseline and untranslated text.
 - Four data and deploy pairs behind one `Repo` interface: Postgres or MongoDB on Coolify (Docker), Postgres through Hyperdrive or D1 on Cloudflare Workers.
 - Auth on better-auth: invite-only sign-up with the first account as admin, passkeys, emailed sign-in links, TOTP two-factor, optional Turnstile, workspaces with a tenant-scope rule.
@@ -93,7 +93,8 @@ First public release.
 ### Security
 
 - better-auth's own rate limits now key on the trusted client IP header (`clientIpHeader`: `TRUSTED_IP_HEADER`, default `X-Real-IP`, or `CF-Connecting-IP` on Workers). Before, they read `X-Forwarded-For`, which a caller without a proxy could set, and which behind Traefik carried two entries whenever a caller sent their own, so every such caller fell into one shared bucket.
-- `Cross-Origin-Resource-Policy: same-origin` on every response.
+- `Cross-Origin-Resource-Policy: same-origin` on every response. Other sites can no longer embed the app's avatars, uploads or JSON; to serve an asset cross-origin (an image in an email or a link preview), set `cross-origin` on that route.
+- Sign out loads the sign-in page as a full page (`useSignOut`), so the next person on the same tab never sees the last person's cached name, workspaces or records.
 - The Cloudflare target adds `public/_headers`: files from Workers Static Assets skipped `next.config.ts` headers, so `_next/static` went out without nosniff or HSTS (and without the immutable cache).
 - The sample `DELETE /api/records/[id]` and `POST /api/records/reset` refuse cross-site requests.
 - `SECURITY.md` for the plugin repo (private vulnerability reporting).
