@@ -9,7 +9,7 @@
 import type { UploadKind } from "@/constants/uploads";
 import { defineCollection } from "@/lib/db/types";
 
-/** One upload. `key` is where the bytes are in Storage. */
+/** One upload. `key` is where the bytes are in Storage: each attempt writes its own key, set here when it finishes. */
 export type Upload = {
   id: string;
   userId: string;
@@ -20,6 +20,8 @@ export type Upload = {
   key: string;
   status: "pending" | "ready";
   createdAt: string;
+  /** When a form put it to use (a saved avatar); unused finished uploads are removed after a day. */
+  usedAt: string | null;
 };
 
 /** Uploads, found by owner and status. */

@@ -18,5 +18,11 @@ export type UploadKind = keyof typeof UPLOAD_KINDS;
 /** An upload not finished within this long is abandoned and removed. */
 export const UPLOAD_PENDING_MS = 3_600_000;
 
+/** A finished upload no form has used is removed after this long. */
+export const UPLOAD_UNUSED_MS = 24 * 3_600_000;
+
+/** The most bytes one person may hold in uploads, pending and finished together. */
+export const UPLOAD_QUOTA_BYTES = 100_000_000;
+
 /** The longest file name kept, in characters. */
 export const UPLOAD_NAME_MAX = 200;

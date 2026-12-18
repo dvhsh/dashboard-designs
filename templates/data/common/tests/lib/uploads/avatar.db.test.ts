@@ -12,6 +12,7 @@ import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
 import { setAvatar } from "@/lib/uploads/avatar";
 import { startUpload } from "@/lib/uploads/start";
+import { memoryStorage } from "../../_helpers/memory-storage";
 import { openTestDb } from "../../_helpers/test-db";
 
 const ana: Actor = { kind: "user", id: "ana", role: "user" };
@@ -36,7 +37,11 @@ const form = (id: string) => {
 
 test("an attachment cannot become the profile picture", async () => {
   const setImage = vi.fn();
-  const state = await setAvatar(form(await make("attachment")), ana, { db, setImage });
+  const state = await setAvatar(form(await make("attachment")), ana, {
+    db,
+    storage: memoryStorage(),
+    setImage,
+  });
   expect(state.fields?.avatar).toBe("settings.avatar.required");
   expect(setImage).not.toHaveBeenCalled();
 });
@@ -44,7 +49,20 @@ test("an attachment cannot become the profile picture", async () => {
 test("the caller's finished avatar becomes the image", async () => {
   const setImage = vi.fn(async () => {});
   const id = await make("avatar");
-  const state = await setAvatar(form(id), ana, { db, setImage });
+  const state = await setAvatar(form(id), ana, { db, storage: memoryStorage(), setImage });
   expect(state.ok).toBe(true);
   expect(setImage).toHaveBeenCalledWith(`/api/uploads/${id}`);
+});
+
+test("a new picture marks its upload used and removes the old one", async () => {
+  const storage = memoryStorage();
+  const setImage = vi.fn(async () => {});
+  const first = await make("avatar");
+  await setAvatar(form(first), ana, { db, storage, setImage });
+  await storage.put(`u/ana/${first}`, "x");
+  const second = await make("avatar");
+  await setAvatar(form(second), ana, { db, storage, setImage });
+  expect(await db.repo(uploads).findById(first)).toBeNull();
+  expect(storage.files.has(`u/ana/${first}`)).toBe(false);
+  expect((await db.repo(uploads).findById(second))?.usedAt).toBeTruthy();
 });

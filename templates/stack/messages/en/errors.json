@@ -24,5 +24,6 @@
   "uploadEmpty": "That file is empty.",
   "uploadName": "That file name cannot be used.",
   "uploadIncomplete": "The upload did not finish. Try again.",
-  "uploadMismatch": "The file's contents do not match its type."
+  "uploadMismatch": "The file's contents do not match its type.",
+  "uploadQuota": "You have used all your upload space. Remove some files first."
 }

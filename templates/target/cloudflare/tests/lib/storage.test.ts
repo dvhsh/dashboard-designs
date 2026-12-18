@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { type BucketLike, r2Storage } from "@/lib/storage";
 
 const fakeBucket = () => {
@@ -69,5 +69,30 @@ describe("r2Storage", () => {
       code: "VALIDATION",
     });
     expect(data.size).toBe(0);
+  });
+
+  test("a stream goes to R2 with its length known, as R2 requires", async () => {
+    // Workers' FixedLengthStream: its readable side is a stream R2 knows the length of.
+    const known = new Set<ReadableStream>();
+    class FixedLengthStream extends TransformStream {
+      constructor(readonly length: number) {
+        super();
+        known.add(this.readable);
+      }
+    }
+    vi.stubGlobal("FixedLengthStream", FixedLengthStream);
+    const seen: unknown[] = [];
+    const bucket = {
+      ...fakeBucket().bucket,
+      put: async (_key: string, body: unknown) => {
+        if (body instanceof ReadableStream && !known.has(body))
+          throw new TypeError("Provided readable stream must have a known length");
+        seen.push(body);
+      },
+    } as BucketLike;
+    const stream = new Response("hello").body as ReadableStream;
+    await r2Storage(() => bucket).put("a.bin", stream, { size: 5 });
+    expect(seen).toHaveLength(1);
+    vi.unstubAllGlobals();
   });
 });

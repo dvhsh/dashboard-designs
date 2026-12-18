@@ -26,7 +26,11 @@ export type UploadFieldProps = {
   error?: string;
   attempt?: unknown;
   multiple?: boolean;
-  upload?: (file: File, onProgress: (fraction: number) => void) => Promise<UploadOutcome>;
+  upload?: (
+    file: File,
+    onProgress: (fraction: number) => void,
+    signal: AbortSignal,
+  ) => Promise<UploadOutcome>;
 };
 
 type Item = { file: File; progress: number; id?: string; error?: string };
@@ -49,17 +53,23 @@ export const UploadField = ({
   const text = useText();
   const [items, setItems] = useState<Item[]>([]);
   const live = useRef(new Set<File>());
+  // One running attempt per file, so it can be cancelled and never doubled.
+  const running = useRef(new Map<File, AbortController>());
   const rules = UPLOAD_KINDS[kind];
 
   const patch = (file: File, change: Partial<Item>) =>
     setItems((all) => all.map((i) => (i.file === file ? { ...i, ...change } : i)));
 
   const send = async (file: File) => {
+    if (running.current.has(file)) return;
+    const controller = new AbortController();
+    running.current.set(file, controller);
     patch(file, { progress: 0, error: undefined, id: undefined });
     const onProgress = (fraction: number) => patch(file, { progress: fraction });
     const outcome = await (upload
-      ? upload(file, onProgress)
-      : uploadFile(file, kind, start, { onProgress }));
+      ? upload(file, onProgress, controller.signal)
+      : uploadFile(file, kind, start, { onProgress, signal: controller.signal }));
+    running.current.delete(file);
     // A file removed while it uploaded is gone: drop its answer.
     if (!live.current.has(file)) return;
     patch(file, outcome.ok ? { id: outcome.id, progress: 1 } : { error: outcome.error });
@@ -68,6 +78,11 @@ export const UploadField = ({
   const onChange = (files: File[]) => {
     const added = files.filter((f) => !live.current.has(f));
     live.current = new Set(files);
+    for (const [file, controller] of running.current)
+      if (!live.current.has(file)) {
+        controller.abort();
+        running.current.delete(file);
+      }
     setItems((all) => [
       ...all.filter((i) => live.current.has(i.file)),
       ...added.map((file) => ({ file, progress: 0 })),
