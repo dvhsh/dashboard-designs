@@ -9,14 +9,17 @@
 
 import { useEffect } from "react";
 import { type Metric, onCLS, onFCP, onINP, onLCP, onTTFB } from "web-vitals";
+import { mayMeasure } from "@/lib/legal/consent";
 import { createVitalsQueue } from "@/lib/observability/client";
 
 const beacon = (body: string): boolean =>
   navigator.sendBeacon("/api/vitals", new Blob([body], { type: "application/json" }));
 
 /** Collects vitals and sends them when the page is hidden or unloads. Renders nothing. */
-const WebVitalsReporter = () => {
+const WebVitalsReporter = ({ legal = false }: { legal?: boolean }) => {
   useEffect(() => {
+    // In legal mode, nothing is measured without analytics consent.
+    if (!mayMeasure(legal, document.cookie)) return;
     const queue = createVitalsQueue(beacon);
     const push = (metric: Metric) =>
       queue.push({
@@ -35,7 +38,7 @@ const WebVitalsReporter = () => {
       document.removeEventListener("visibilitychange", flushIfHidden);
       window.removeEventListener("pagehide", queue.flush);
     };
-  }, []);
+  }, [legal]);
   return null;
 };
 

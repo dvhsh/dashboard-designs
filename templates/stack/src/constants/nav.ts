@@ -36,6 +36,12 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // The motion gallery: off unless MOTION_GALLERY=true; the bench visits it.
   "/motion": { parent: "bench", file: "bench/lib/routes.ts", link: "/motion" },
   // Help pages: listed on the help index.
+  // Legal mode: linked from the app shell footer and the cookie banner.
+  "/legal/[slug]": {
+    parent: "/overview",
+    file: "src/components/shared/legal/legal-links.tsx",
+    link: "`/legal/${p.slug}`",
+  },
   "/help/[slug]": {
     parent: "/help",
     file: "src/app/[locale]/(dashboard)/help/page.tsx",
