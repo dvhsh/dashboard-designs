@@ -280,10 +280,10 @@ export const createAuth = ({
     secondaryStorage: storage(kv),
     user: {
       // A confirmed address must approve its own replacement, so a stolen session cannot move the
-      // account; the new address is then verified. Never-confirmed addresses move at once.
+      // account; the new address is then verified. A never-confirmed address still verifies the new one.
       changeEmail: {
         enabled: true,
-        updateEmailWithoutVerification: true,
+        updateEmailWithoutVerification: false,
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) =>
           mail(
             changeEmailMail(user.email, { url, newEmail }, await mailLang(await currentLocale())),
@@ -291,19 +291,45 @@ export const createAuth = ({
       },
       deleteUser: {
         enabled: true,
-        // The last admin cannot leave: nobody could manage the app. A purge failure is reported
-        // and the deletion goes on: the account must not outlive the person's wish to go.
+        // The last admin cannot leave: nobody could manage the app. Roles may be comma lists.
         beforeDelete: async (user) => {
           const ctx = await instance.$context;
-          const admins = await ctx.adapter.count({
+          const role = (r: unknown) =>
+            String(r ?? "")
+              .split(",")
+              .map((x) => x.trim());
+          if (!role((user as { role?: unknown }).role).includes("admin")) return;
+          const maybe = await ctx.adapter.findMany<{ id: string; role?: string }>({
             model: "user",
-            where: [{ field: "role", value: "admin" }],
+            where: [{ field: "role", operator: "contains", value: "admin" }],
           });
-          const role = String((user as { role?: unknown }).role ?? "");
-          if (role.split(",").includes("admin") && admins <= 1)
+          if (maybe.filter((u) => role(u.role).includes("admin")).length <= 1)
             throw new APIError("FORBIDDEN", { message: "account.errors.lastAdmin" });
+        },
+        // Only once the user row is gone: a failed delete must leave the account whole.
+        // better-auth removes sessions and accounts; tables without a foreign-key cascade (Mongo)
+        // keep keys, passkeys and two-factor rows, so they go here. A failure is reported with
+        // the user id for a manual sweep, and the deletion stands.
+        afterDelete: async (user) => {
+          const ctx = await instance.$context;
+          const owned: [string, string][] = [
+            ["apikey", "referenceId"],
+            ["apikey", "userId"],
+            ["passkey", "userId"],
+            ["twoFactor", "userId"],
+          ];
+          for (const [model, field] of owned)
+            await ctx.adapter
+              .deleteMany({ model, where: [{ field, value: user.id }] })
+              .catch((error: unknown) =>
+                reportError("warn", error, {
+                  area: "account",
+                  step: `purge-${model}`,
+                  userId: user.id,
+                }),
+              );
           await purge?.(user.id).catch((error: unknown) =>
-            reportError("error", error, { area: "account", step: "purge" }),
+            reportError("error", error, { area: "account", step: "purge", userId: user.id }),
           );
         },
       },

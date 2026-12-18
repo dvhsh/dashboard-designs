@@ -15,7 +15,7 @@ A person owns their account. They can rename it and change its picture, which bo
 - **Change email.**
   - From `/settings`, a person enters the new address. better-auth's `changeEmail` mails a confirmation link to the **old** address (`sendChangeEmailConfirmation`).
   - Once that link is followed, a verification link goes to the **new** address. The email changes only when both are clicked.
-  - A person whose address was never verified changes it directly (`updateEmailWithoutVerification`), because nothing was proven about the old one.
+  - A never-verified address also has to verify the new one before it moves (a review fix).
 - **Download my data.** `GET /api/account/export` answers a JSON file (`Content-Disposition: attachment`) holding everything that belongs to the caller:
   - profile
   - sessions (device and time, never tokens)
@@ -82,3 +82,31 @@ A person owns their account. They can rename it and change its picture, which bo
   - A user who deletes is gone, and their notifications too.
 - The mail samples include `change-email`.
 - No markup tests.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Passwordless accounts with a session older than better-auth's `freshAge` saw "That password is not right." They now see `settings.account.signInAgain` (`delete.db.test.ts`).
+- An admin stored with several roles (`user,admin`) was not counted, so the other admin was wrongly refused. Admins are now found with `contains` and the role is split (`delete.db.test.ts`).
+- The purge ran in `beforeDelete`, so a delete that failed afterwards left a live account without its data. The purge now runs in `afterDelete` (`delete.db.test.ts` "purge runs after the account is gone").
+- On databases without foreign-key cascades (Mongo), a deleted user's API keys, passkeys and two-factor rows stayed behind. `afterDelete` now removes them by owner (`delete.db.test.ts`, which runs on all four tiers).
+- `updateEmailWithoutVerification` let an unverified account claim any free address at once. It is off, so the new address always verifies first (`email.db.test.ts`).
+- Review Focus 3 to 5 now have tests: a failing purge still deletes, a taken address answers the same and mails nobody, and file URLs answer 404 after deletion.
+- Minor, fixed:
+  - The export pages through every upload and audit row instead of stopping at 200.
+  - Purge reports carry the user id and the storage key.
+  - Email-change failures are reported to the operator.
+
+Rulings on the rest:
+
+- Two admins deleting at the same instant can both pass the last-admin check. That needs two simultaneous deletions by the last two admins. A database lock per tier is heavier than that risk warrants.
+- The change-email callback and the post-delete redirect use unprefixed paths. The locale cookie routes them back to the person's language.
+- The typed word is checked in the dialog and again on the server for direct calls.
+- `settings-body` asks whether the account has a password on each render: one query.
+- The export needs a session. An API key cannot download a person's data, which is deliberate.
+
+No deferred minors.
+

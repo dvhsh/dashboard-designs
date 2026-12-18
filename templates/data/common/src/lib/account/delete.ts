@@ -43,6 +43,9 @@ export const deleteAccountForm = async (
   } catch (error) {
     if (messageOf(error) === "account.errors.lastAdmin")
       return { error: "account.errors.lastAdmin" };
+    // No password and a session older than better-auth's freshAge: only a fresh sign-in helps.
+    if ((error as { body?: { code?: unknown } })?.body?.code === "SESSION_EXPIRED")
+      return { error: "settings.account.signInAgain" };
     if (statusOf(error) === 400 || /password/i.test(messageOf(error)))
       return { fields: { password: "settings.account.wrongPassword" } };
     throw error;

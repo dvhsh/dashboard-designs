@@ -16,8 +16,17 @@ import type { Storage } from "@/lib/storage-types";
 /** What purgeAccountData talks to. */
 export type PurgeDeps = { db: Db; storage: Storage };
 
-/** Every row matching `where`, page by page. */
-const every = async <T extends Doc>(db: Db, c: Collection<T>, where: Where<T>): Promise<T[]> => {
+/**
+ * Every row matching `where`, page by page.
+ * @param db The database.
+ * @param c The collection.
+ * @param where The filter.
+ */
+export const every = async <T extends Doc>(
+  db: Db,
+  c: Collection<T>,
+  where: Where<T>,
+): Promise<T[]> => {
   const found: T[] = [];
   let after: string | undefined;
   do {
@@ -41,7 +50,7 @@ export const purgeAccountData = async (
     await storage
       .remove(u.key)
       .catch((error: unknown) =>
-        reportError("warn", error, { area: "account", step: "purge-file" }),
+        reportError("warn", error, { area: "account", step: "purge-file", userId, key: u.key }),
       );
     await db.repo(uploads).remove(u.id);
   }
