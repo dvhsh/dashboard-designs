@@ -6,6 +6,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Added
 
+- Env examples rewritten: `.env.example` lists every key the templates read (adds `TRUSTED_IP_HEADER`, the `LEGAL_*` keys, `SOURCE_COMMIT`, `SKIP_ENV_VALIDATION`, `I18N_PSEUDO`), grouped, each with purpose, required or optional, default, allowed values, secret generation and build-time marks; `.dev.vars.example` lists every Worker secret. Plugin test `tests/env-examples.test.ts` guards drift between the env schema, direct `process.env` reads, the examples, compose files and wrangler vars.
 - UI pattern gaps (phase 13): a phone `TabBar` (`NAV` items with `tab: true`) and a layered drawer (`NavItem.children`, a second layer with Back); `Disclosure` on native `<details>`, with settings' Delete account moved into a danger section; `useChangeFlash` change highlighting on the unread count; `SharedElement` view transitions from the help index to each help page; `HoverMenu` with menu aim (`inSafeTriangle`, `useMenuAim`). Architecture rules `ui-case` (sentence case) and `text-align` (no justified text or centred prose); theme tests for tight headline leading and muted dark-mode colour. Design skill section 7 lists the text and layout rules.
 - `dashboard-design` skill: golden-ratio spacing (4, 8, 12, 16, 28, 44, 72, 116 px), √φ type scale, concentric radius, four elevation levels with three-layer shadows, 60:30:10 colour roles in light and dark, skeleton loaders. Tokens in `src/app/theme.css`; `Surface`, `Card`, `Skeleton`, `CardSkeleton` and a sample `/overview` page.
 - Architecture rules `arbitrary-values`, `raw-colors`, `spacing-scale`, `shadows` and `skeletons`.
@@ -72,6 +73,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Changed
 
+- Coolify compose files forward every runtime env key to the app (mail, captcha, legal and proxy keys were dropped before, so production failed without `RESEND_API_KEY` reaching the container), and pass `APP_URL`, `I18N_LOCALES` and `CAPTCHA_SITE_KEY` as build args; the Dockerfile declares them so `next build` bakes the real values.
 - Performance review (`docs/superpowers/reviews/2026-12-17-performance.md`): the workspace switcher loads `GET /api/workspaces` in the browser, so no page render waits on it. `Repo` gains `updateMany` and `findMany` `sortBy`/`atMost`, on all three databases. The bell counts at most `UNREAD_CAP` (100) unread rows and shows 99+. Mark-all-read is one statement. `notify` trims on about one call in 20. The jobs and webhook crons fetch only due rows and stop starting work after 25 s. `requestActor` reads the session once per request. The command palette loads lazily (`LazyCommandPalette`).
 - Generated apps no longer let Biome format markdown (`!**/*.md`), because tables filled from template values cannot be pre-formatted.
 
