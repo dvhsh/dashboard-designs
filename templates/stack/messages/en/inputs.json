@@ -14,5 +14,11 @@
     "thisMonth": "This month"
   },
   "presetsLabel": "Quick ranges",
-  "openCalendar": "Open calendar"
+  "openCalendar": "Open calendar",
+  "fileTooBig": "{name} is over {max}.",
+  "fileWrongType": "{name} is not a file type this field takes.",
+  "chooseFiles": "Choose files",
+  "chooseFile": "Choose a file",
+  "dropHere": "or drop them here",
+  "removeFile": "Remove {name}"
 }
