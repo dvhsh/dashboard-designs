@@ -19,5 +19,6 @@ Agreed with David 2026-12-17. Source: a grep audit of `cps-sh/dash` (2bc8e18) an
 | 13 | `dashboard-workspaces` | workspaces, roles, invitations, switcher, scopedRepo + tenant-scope rule | built |
 | 14 | `dashboard-webhooks` | signed outgoing webhooks, retries, delivery log | built |
 | 15 | `dashboard-jobs` | background jobs: enqueue, leased cron run, retries | built |
+| 16 | `dashboard-start` / `-improve` / `-port` | entry paths: create, improve in place, port with parity | built |
 
 Each skill follows the existing shape: SKILL.md, template code in `templates/stack/src/`, a sample on the overview page, architecture checks where a static check can catch the mistake, all four apps green.
