@@ -13,7 +13,7 @@ import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import { AnnouncerRegion } from "@/components/shared/announcer-region";
 import { CommandActionsProvider } from "@/components/shared/command-actions-provider";
-import { CommandPalette } from "@/components/shared/command-palette";
+import { LazyCommandPalette } from "@/components/shared/lazy-command-palette";
 import { CookieBanner } from "@/components/shared/legal/cookie-banner";
 import { MotionProvider } from "@/components/shared/motion/motion-provider";
 import { RouteProgress } from "@/components/shared/motion/route-progress";
@@ -79,7 +79,7 @@ const LocaleLayout = async ({ children, params }: Props) => {
               <CommandActionsProvider>
                 {children}
                 <Suspense fallback={null}>
-                  <CommandPalette />
+                  <LazyCommandPalette />
                 </Suspense>
                 <ShortcutSheet />
                 <AnnouncerRegion />
