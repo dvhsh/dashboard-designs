@@ -38,7 +38,7 @@ export const headingComponents = (anchorLabel: (heading: string) => string) => {
     const Heading = ({ children }: { children?: ReactNode }) => {
       const id = slug(textOf(children));
       return (
-        <Tag id={id} className={`group mt-5 font-semibold ${SIZE[level]}`}>
+        <Tag id={id} className={`group mt-5 mb-2 font-semibold ${SIZE[level]}`}>
           {children}{" "}
           <a
             href={`#${id}`}
