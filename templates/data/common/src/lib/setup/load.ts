@@ -33,7 +33,7 @@ export const stepsFor = async (
     const sent = await db.repo(invites).findMany({ limit: 1 });
     steps.push({
       id: "invite",
-      label: "Invite a teammate",
+      label: "shell.setup.steps.invite",
       href: "/settings",
       done: sent.items.length > 0,
     });
@@ -42,7 +42,7 @@ export const stepsFor = async (
     const passkeys = methods.passkey ? await listPasskeys(actor, { auth, db }) : [];
     steps.push({
       id: "security",
-      label: "Secure your account",
+      label: "shell.setup.steps.secure",
       href: "/settings/security",
       done: passkeys.length > 0 || totpOn,
     });

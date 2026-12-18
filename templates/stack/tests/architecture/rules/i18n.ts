@@ -22,11 +22,19 @@ const ENTITY = /&(?:[a-zA-Z]+|#\d+);/g;
 
 /** A prop a person reads or hears, set to a string literal. */
 const TEXT_PROP =
-  /(?<![\w-])(aria-label|title|alt|placeholder|label)=(?:"([^"]*)"|'([^']*)'|\{\s*(["'`])((?:(?!\4)[^\\]|\\.)*)\4\s*\})/g;
+  /(?<![\w-])(aria-label|title|alt|placeholder|label|heading)=(?:"([^"]*)"|'([^']*)'|\{\s*(["'`])((?:(?!\4)[^\\]|\\.)*)\4\s*\})/g;
+
+/**
+ * Pages that render with no locale above them: the root layout failed (global-error) or no route
+ * matched at all (global-not-found). They stay English.
+ */
+const NO_LOCALE = ["src/app/global-error.tsx", "src/app/global-not-found.tsx"];
 
 /** Files whose JSX the rule reads: app code, not the i18n layer itself. */
 const jsxFiles = (root: string): string[] =>
-  sourceFiles(root, "src", /\.tsx$/).filter((f) => !f.startsWith("src/i18n/"));
+  sourceFiles(root, "src", /\.tsx$/).filter(
+    (f) => !f.startsWith("src/i18n/") && !NO_LOCALE.includes(f),
+  );
 
 /**
  * Whether line `n` (1-based) or the line above carries `i18n-ignore`.
@@ -58,7 +66,7 @@ const textRuns = (source: string): { line: number; text: string }[] => {
 
 /**
  * Visible JSX text and text props (`aria-label`, `title`, `alt`, `placeholder`, `label`) written
- * as literals instead of coming from messages.
+ * as literals instead of coming from messages. `heading` covers cmdk group headings.
  * @param root Project root.
  */
 export const checkJsxText = (root: string): Violation[] =>

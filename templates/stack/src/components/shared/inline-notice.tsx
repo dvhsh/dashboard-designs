@@ -10,6 +10,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { announce } from "@/lib/feedback/announce";
@@ -47,6 +48,7 @@ export const InlineNotice = ({
   useEffect(() => {
     if (live) return announce(title, { assertive: tone === "danger" });
   }, [live, title, tone]);
+  const t = useTranslations("feedback");
   const dismissible = tone !== "danger" && onDismiss;
   return (
     <div className={`concentric flex items-start gap-3 border p-3 text-sm ${TONE[tone]}`}>
@@ -56,7 +58,7 @@ export const InlineNotice = ({
         {action}
       </div>
       {dismissible && (
-        <Press aria-label="Dismiss" className="text-muted-fg px-2" onClick={onDismiss}>
+        <Press aria-label={t("dismiss")} className="text-muted-fg px-2" onClick={onDismiss}>
           <span aria-hidden="true">×</span>
         </Press>
       )}

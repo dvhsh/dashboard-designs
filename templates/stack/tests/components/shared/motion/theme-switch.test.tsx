@@ -63,7 +63,7 @@ describe("ThemeSwitch", () => {
     applyTheme("dark");
     stubMedia();
     const { container, unmount } = render(<ThemeSwitch />);
-    expect(container.textContent).toBe("dark");
+    expect(container.textContent).toBe("Dark");
     unmount();
     applyTheme("system");
   });

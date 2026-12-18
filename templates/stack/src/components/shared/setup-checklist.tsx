@@ -10,6 +10,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { ProgressBar } from "@/components/shared/motion/progress-bar";
@@ -44,6 +45,8 @@ export const SetupChecklist = ({
   steps: SetupStep[];
   storageKey?: string;
 }) => {
+  const t = useTranslations("shell.setup");
+  const tr = useTranslations();
   const heading = useId();
   const [hidden, setHidden] = useState(true);
   const done = steps.filter((s) => s.done).length;
@@ -61,7 +64,7 @@ export const SetupChecklist = ({
     <section aria-labelledby={heading} className="surface-1 concentric flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 id={heading} className="font-semibold">
-          {finished ? "All set" : "Get set up"}
+          {finished ? t("done") : t("title")}
         </h2>
         <Press
           className="text-muted-fg text-sm hover:underline"
@@ -70,21 +73,19 @@ export const SetupChecklist = ({
             setHidden(true);
           }}
         >
-          Hide
+          {t("hide")}
         </Press>
       </div>
-      <p className="text-muted-fg text-sm">
-        {done} of {steps.length} done
-      </p>
-      <ProgressBar value={done} max={steps.length} label="Setup progress" />
+      <p className="text-muted-fg text-sm">{t("progress", { done, total: steps.length })}</p>
+      <ProgressBar value={done} max={steps.length} label={t("progressLabel")} />
       <ul className="flex flex-col gap-2 text-sm">
         {ordered.map((step) => (
           <li key={step.id} className={step.done ? "text-muted-fg line-through" : ""}>
             {step.done ? (
-              step.label
+              tr(step.label)
             ) : (
               <PrefetchLink href={step.href} className="inline-flex items-center">
-                {step.label}
+                {tr(step.label)}
               </PrefetchLink>
             )}
           </li>

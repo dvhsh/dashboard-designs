@@ -13,6 +13,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useCommandActions } from "@/components/shared/command-actions-provider";
 import { OPEN_PALETTE_EVENT } from "@/components/shared/command-button";
@@ -33,6 +34,8 @@ const ITEM =
 
 /** The palette; mount once in the root layout, inside QueryProvider and CommandActionsProvider. */
 export const CommandPalette = () => {
+  const t = useTranslations("shell.palette");
+  const tr = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
   const actions = useCommandActions();
@@ -52,8 +55,8 @@ export const CommandPalette = () => {
 
   useEffect(() => {
     const page = NAV.find((n) => n.href === pathname);
-    if (page) recordVisit(page.href, page.label);
-  }, [pathname]);
+    if (page) recordVisit(page.href, tr(page.label));
+  }, [pathname, tr]);
 
   useEffect(() => {
     if (open) setRecents(getRecents());
@@ -78,8 +81,7 @@ export const CommandPalette = () => {
   };
 
   // Announced only for the current text's own answer, never the previous search's.
-  const status =
-    q && data && !isPlaceholderData ? `${count} ${count === 1 ? "result" : "results"}` : "";
+  const status = q && data && !isPlaceholderData ? t("count", { count }) : "";
 
   useEffect(() => (status ? announce(status) : undefined), [status]);
 
@@ -87,7 +89,7 @@ export const CommandPalette = () => {
     <Command.Dialog
       open={open}
       onOpenChange={setOpen}
-      label="Command palette"
+      label={t("label")}
       {...{ [PALETTE_ATTR]: "" }}
       overlayClassName="fixed inset-0 bg-black/50"
       contentClassName="surface-3 fixed top-1/4 left-1/2 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-4"
@@ -95,21 +97,21 @@ export const CommandPalette = () => {
       <Command.Input
         value={text}
         onValueChange={setText}
-        placeholder="Search or jump to…"
+        placeholder={t("placeholder")}
         className="focus-visible:ring-accent w-full border-b bg-transparent px-4 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-inset forced-colors:outline"
       />
       {q && isError && (
         <p role="alert" className="text-danger px-4 py-2 text-sm">
-          Search failed. Try again.
+          {t("failed")}
         </p>
       )}
       <Command.List className="max-h-dvh overflow-y-auto py-2">
         {/* cmdk counts only items its own filter scored; server results are already matched. */}
         {groups.length === 0 && (
-          <Command.Empty className="text-muted-fg px-4 py-3 text-sm">No results</Command.Empty>
+          <Command.Empty className="text-muted-fg px-4 py-3 text-sm">{t("empty")}</Command.Empty>
         )}
         {!text && recents.length > 0 && (
-          <Command.Group heading="Recent" className={GROUP}>
+          <Command.Group heading={t("recent")} className={GROUP}>
             {recents.map((r) => (
               <Command.Item
                 key={r.href}
@@ -123,21 +125,24 @@ export const CommandPalette = () => {
             ))}
           </Command.Group>
         )}
-        <Command.Group heading="Pages" className={GROUP}>
-          {NAV.map((n) => (
-            <Command.Item
-              key={n.href}
-              value={`page:${n.href}`}
-              keywords={[n.label, ...(n.keywords ?? [])]}
-              onSelect={() => go(n.href, n.label)}
-              className={ITEM}
-            >
-              {n.label}
-            </Command.Item>
-          ))}
+        <Command.Group heading={t("pages")} className={GROUP}>
+          {NAV.map((n) => {
+            const label = tr(n.label);
+            return (
+              <Command.Item
+                key={n.href}
+                value={`page:${n.href}`}
+                keywords={[label, ...(n.keywords ? tr(n.keywords).split(" ") : [])]}
+                onSelect={() => go(n.href, label)}
+                className={ITEM}
+              >
+                {label}
+              </Command.Item>
+            );
+          })}
         </Command.Group>
         {actions.length > 0 && (
-          <Command.Group heading="Actions" className={GROUP}>
+          <Command.Group heading={t("actions")} className={GROUP}>
             {actions.map((a) => (
               <Command.Item
                 key={a.id}
@@ -155,7 +160,7 @@ export const CommandPalette = () => {
           </Command.Group>
         )}
         {groups.map((g) => (
-          <Command.Group key={g.kind} heading={g.title} forceMount className={GROUP}>
+          <Command.Group key={g.kind} heading={tr(g.title)} forceMount className={GROUP}>
             {g.results.map((r) => (
               // Matched on the server, so cmdk's own filter must not hide them.
               <Command.Item

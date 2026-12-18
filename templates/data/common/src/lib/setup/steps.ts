@@ -7,6 +7,7 @@
  * @whererun [SHARED]
  */
 
+import type { MessageKey } from "@/i18n/english";
 import type { AppPath } from "@/i18n/navigation";
 
 /** One setup step. */
@@ -14,7 +15,8 @@ export type SetupStep = {
   /** Stable id. */
   id: string;
   /** What to do, as an imperative. */
-  label: string;
+  /** Message key of the step; the checklist translates it. */
+  label: MessageKey;
   /** Where it is done. */
   href: AppPath;
   /** True when the thing exists. */

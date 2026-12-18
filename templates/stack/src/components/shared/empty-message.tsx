@@ -9,6 +9,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Press } from "@/components/shared/motion/press";
 
@@ -30,20 +31,23 @@ export type EmptyMessageProps = Base &
 
 const BUTTON = "rounded-2 border px-3 py-2 text-sm";
 
-const actionOf = (props: EmptyMessageProps): ReactNode => {
+const actionOf = (
+  props: EmptyMessageProps,
+  t: (key: "clearFilters" | "retry") => string,
+): ReactNode => {
   switch (props.kind) {
     case "first-run":
       return props.action;
     case "no-matches":
       return (
         <Press className={BUTTON} onClick={props.onClear}>
-          Clear filters
+          {t("clearFilters")}
         </Press>
       );
     case "error":
       return (
         <Press className={BUTTON} onClick={props.onRetry}>
-          Try again
+          {t("retry")}
         </Press>
       );
     default:
@@ -55,10 +59,13 @@ const actionOf = (props: EmptyMessageProps): ReactNode => {
  * A centred empty message.
  * @param props See EmptyMessageProps.
  */
-export const EmptyMessage = (props: EmptyMessageProps) => (
-  <div className="flex flex-col items-center gap-3 px-5 py-7 text-center">
-    <p className="text-base font-medium">{props.title}</p>
-    {props.body && <p className="text-muted-fg text-sm">{props.body}</p>}
-    {actionOf(props)}
-  </div>
-);
+export const EmptyMessage = (props: EmptyMessageProps) => {
+  const t = useTranslations("feedback");
+  return (
+    <div className="flex flex-col items-center gap-3 px-5 py-7 text-center">
+      <p className="text-base font-medium">{props.title}</p>
+      {props.body && <p className="text-muted-fg text-sm">{props.body}</p>}
+      {actionOf(props, t)}
+    </div>
+  );
+};
