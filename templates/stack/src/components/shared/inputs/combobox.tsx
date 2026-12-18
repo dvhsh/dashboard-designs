@@ -118,7 +118,8 @@ export const Combobox = ({
         <Input className={`${BOX} w-full pe-8`} placeholder={placeholder} />
         <Button
           aria-label={text("inputs.showOptions")}
-          className="text-muted-fg absolute inset-y-0 end-0 px-2"
+          data-a11y-open=""
+          className="text-muted-fg absolute inset-y-0 end-0 min-w-6 px-2"
         >
           ▾
         </Button>
