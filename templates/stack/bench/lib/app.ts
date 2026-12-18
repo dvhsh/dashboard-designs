@@ -94,7 +94,7 @@ export const benchCookies = (url: string) => [
 export const STREAM_ROUTE = /\/api\/[^?]*\/stream(?:\?|$)/;
 
 /** Routes that verify the session: the bench's placeholder cookie would hang them. */
-export const SESSION_ROUTE = /\/api\/setup-steps(?:\?|$)/;
+export const SESSION_ROUTE = /\/api\/(?:setup-steps|notifications\/unread|workspaces)(?:\?|$)/;
 
 /** Every route the bench blocks. */
 export const BLOCKED_ROUTE = new RegExp(`${STREAM_ROUTE.source}|${SESSION_ROUTE.source}`);

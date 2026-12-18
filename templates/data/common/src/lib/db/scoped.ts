@@ -52,6 +52,8 @@ export const scopedRepo = <T extends Doc & { orgId: string }>(
         : null,
     updateIf: (id, expect, patch) =>
       repo.updateIf(id, where(expect), { ...patch, orgId } as unknown as Partial<Omit<T, "id">>),
+    updateMany: (w, patch) =>
+      repo.updateMany(where(w), { ...patch, orgId } as unknown as Partial<Omit<T, "id">>),
     remove: async (id) => ((await mine(id)) ? repo.remove(id) : false),
   };
 };
@@ -80,24 +82,13 @@ export const purgeWorkspaceData = async (db: Db, orgId: string): Promise<void> =
  * @param now The current time.
  * @param limit The most to return.
  */
-export const dueDeliveries = async (
-  db: Db,
-  now: Date,
-  limit: number,
-): Promise<WebhookDelivery[]> => {
-  // Filters are equality only, so read every pending row (bounded) and pick the due ones: rows
-  // waiting for a later retry must never hide one that is due.
-  const repo = db.repo(webhookDeliveries);
-  const pending: WebhookDelivery[] = [];
-  let after: string | undefined;
-  for (let pages = 0; pages < 50; pages++) {
-    const page = await repo.findMany({ where: { status: "pending" }, limit: 200, after });
-    pending.push(...page.items);
-    if (!page.next) break;
-    after = page.next;
-  }
-  return pending
-    .filter((d) => d.nextAttemptAt <= now.toISOString())
-    .sort((a, b) => a.nextAttemptAt.localeCompare(b.nextAttemptAt))
-    .slice(0, limit);
-};
+export const dueDeliveries = async (db: Db, now: Date, limit: number): Promise<WebhookDelivery[]> =>
+  // One indexed query: due rows only, oldest first. Rows waiting for later never hide due ones.
+  (
+    await db.repo(webhookDeliveries).findMany({
+      where: { status: "pending" },
+      atMost: { nextAttemptAt: now.toISOString() },
+      sortBy: "nextAttemptAt",
+      limit,
+    })
+  ).items;

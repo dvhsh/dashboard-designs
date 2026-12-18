@@ -23,10 +23,7 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => (
     status={
       <Messages ns={["notifications", "workspaces"]}>
         <div className="flex items-start gap-3">
-          {/* Reads the session: inside Suspense so the page shell still prerenders. */}
-          <Suspense fallback={null}>
-            <WorkspaceSwitcher />
-          </Suspense>
+          <WorkspaceSwitcher />
           <NotificationBell />
         </div>
       </Messages>

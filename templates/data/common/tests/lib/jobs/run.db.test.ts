@@ -131,4 +131,16 @@ describe("runJobs", () => {
       lastError: "timeout",
     });
   }, 30_000);
+
+  test("a run past its time budget starts nothing more", async () => {
+    await enqueue("x.run", {}, { db, now: at(0) });
+    expect(
+      await runJobs({
+        db,
+        handlers: { "x.run": async () => "ok" } as never,
+        now: at(0),
+        budgetMs: -1,
+      }),
+    ).toEqual({ ran: 0 });
+  });
 });

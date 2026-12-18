@@ -125,11 +125,29 @@ const repoFor = <T extends Doc>(
         params,
       );
     },
-    findMany: async ({ where, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
+    findMany: async ({
+      where,
+      limit,
+      after,
+      order = "asc",
+      sortBy,
+      atMost,
+    }: FindManyOptions<T> = {}) => {
       const size = pageSize(limit);
       const dir = order === "asc" ? "asc" : "desc";
       const params: unknown[] = [];
       const filter = whereSql(cleanWhere(where), params);
+      if (sortBy !== undefined || atMost !== undefined) {
+        const bounds = Object.entries(cleanWhere(atMost ?? {}))
+          .map(([k, v]) => ` and doc->>'${k}' <= $${params.push(String(v))}`)
+          .join("");
+        const key = sortBy === undefined ? "id" : `doc->>'${assertName(sortBy)}'`;
+        const { rows } = await q.query<Row>(
+          `select doc from ${t} where ${filter}${bounds} order by ${key} ${dir}, id ${dir} limit $${params.push(size)}`,
+          params,
+        );
+        return { items: rows.map((row) => row.doc as T), next: null };
+      }
       const cursor =
         after === undefined
           ? ""
@@ -170,6 +188,21 @@ const repoFor = <T extends Doc>(
           `update ${t} set doc = doc || $2::jsonb where id = $1 and ${filter} returning doc`,
           params,
         ),
+      );
+    },
+    updateMany: async (where, patch) => {
+      const params: unknown[] = [JSON.stringify(cleanFields(patch))];
+      const filter = whereSql(cleanWhere(where), params);
+      return write(
+        q,
+        inTx,
+        async () =>
+          (
+            await q.query(
+              `update ${t} set doc = doc || $1::jsonb where ${filter} returning id`,
+              params,
+            )
+          ).rows.length,
       );
     },
     remove: async (id) =>

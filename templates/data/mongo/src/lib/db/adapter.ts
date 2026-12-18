@@ -18,6 +18,7 @@ import {
 import { withRetry } from "@/lib/db/retry";
 import {
   assertId,
+  assertName,
   type Collection,
   cleanFields,
   cleanWhere,
@@ -87,9 +88,28 @@ const repoFor = <T extends Doc>(
   return {
     findById: async (id) => toDoc<T>(await col.findOne({ _id: assertId(id) }, opts)),
     findOne: async (where: Where<T>) => toDoc<T>(await col.findOne(toFilter(where), opts)),
-    findMany: async ({ where, limit, after, order = "asc" }: FindManyOptions<T> = {}) => {
+    findMany: async ({
+      where,
+      limit,
+      after,
+      order = "asc",
+      sortBy,
+      atMost,
+    }: FindManyOptions<T> = {}) => {
       const size = pageSize(limit);
       const filter = toFilter(where);
+      if (sortBy !== undefined || atMost !== undefined) {
+        const bounds = Object.fromEntries(
+          Object.entries(cleanWhere(atMost ?? {})).map(([k, v]) => [k, { $lte: v }]),
+        );
+        const dir = order === "asc" ? 1 : -1;
+        const rows = await col
+          .find({ $and: [filter, bounds] } as Filter<Stored>, opts)
+          .sort(sortBy === undefined ? { _id: dir } : { [assertName(sortBy)]: dir, _id: dir })
+          .limit(size)
+          .toArray();
+        return { items: rows.map((row) => toDoc<T>(row) as T), next: null };
+      }
       const cursor =
         after === undefined ? {} : { _id: { [order === "asc" ? "$gt" : "$lt"]: assertId(after) } };
       const rows = await col
@@ -106,6 +126,12 @@ const repoFor = <T extends Doc>(
         const fields = cleanFields(input);
         await col.insertOne({ ...fields, _id: id }, opts);
         return { ...fields, id } as T;
+      }),
+    updateMany: (where, patch) =>
+      conflicts(async () => {
+        const fields = cleanFields(patch);
+        if (Object.keys(fields).length === 0) return 0;
+        return (await col.updateMany(toFilter(where), { $set: fields }, opts)).modifiedCount;
       }),
     updateIf: (id, expect, patch) =>
       conflicts(async () => {

@@ -114,4 +114,14 @@ describe("runDue", () => {
     expect(await claimDelivery(db, d as never, T0)).not.toBeNull();
     expect(await claimDelivery(db, d as never, T0)).toBeNull();
   });
+
+  test("a run past its time budget starts nothing more", async () => {
+    const ana = await workspace("ana@x.dev", "a");
+    await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+    await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+    const fetcher = vi.fn(async () => new Response(null, { status: 200 }));
+    expect(
+      await runDue({ db, fetcher, now: () => T0, limit: 50, production: true, budgetMs: -1 }),
+    ).toEqual({ sent: 0 });
+  });
 });

@@ -28,6 +28,10 @@ export type NotifyDeps = {
   email?: (n: Notification) => Promise<unknown>;
   /** How many to keep; NOTIFICATIONS_KEPT unless a test needs fewer. */
   keep?: number;
+  /** Trim on one notify in this many (it reads the whole inbox); 1 trims every time. */
+  trimEvery?: number;
+  /** Random source for the trim draw; injectable for tests. */
+  random?: () => number;
 };
 
 /**
@@ -37,15 +41,26 @@ export type NotifyDeps = {
  */
 export const notify = async (
   input: NotifyInput,
-  { db, now = () => new Date(), email, keep = NOTIFICATIONS_KEPT }: NotifyDeps,
+  {
+    db,
+    now = () => new Date(),
+    email,
+    keep = NOTIFICATIONS_KEPT,
+    trimEvery = 20,
+    random = Math.random,
+  }: NotifyDeps,
 ): Promise<Notification> => {
   // Only a path inside the app: never another site, a protocol-relative URL or a script.
   if (input.href !== null && !/^\/(?!\/)/.test(input.href))
     throw new AppError("VALIDATION", "errors.notificationHref");
   const repo = db.repo(notifications);
   const created = await repo.insert({ ...input, createdAt: now().toISOString(), readAt: null });
-  const mine = await allOf(input.userId, db);
-  await Promise.all(mine.slice(keep).map((n) => repo.remove(n.id)));
+  // Trimming reads the whole inbox, so it runs on about one notify in `trimEvery`: an inbox can
+  // run a little over `keep` between trims, never far over it.
+  if (random() * trimEvery < 1) {
+    const mine = await allOf(input.userId, db);
+    await Promise.all(mine.slice(keep).map((n) => repo.remove(n.id)));
+  }
   if (email) {
     // Mail is a copy: the inbox already has it, so any failure (settings, sender) is reported, never thrown.
     await Promise.resolve()
