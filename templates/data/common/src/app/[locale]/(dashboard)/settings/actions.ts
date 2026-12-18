@@ -160,10 +160,13 @@ const revokeInviteActionRun = action(
 /** Sign out one of the user's other sessions. */
 export const revokeSessionAction = async (raw: unknown) => revokeSessionActionRun(raw);
 
-/** Sign out of this device, then go to the sign-in page. */
-export const signOutAction = async (): Promise<never> => {
+/**
+ * Sign out of this device. Returns the sign-in path in the visitor's locale; the client loads it
+ * as a full page (useSignOut) so no cached data survives for the next person.
+ */
+export const signOutAction = async (): Promise<string> => {
   await signOut({ auth: await getAuth(), headers: await headers() });
-  return localeRedirect("/sign-in");
+  return localePath(await currentLocale(), "/sign-in");
 };
 
 /** Make an API key. The secret is returned once, here, and never again. */

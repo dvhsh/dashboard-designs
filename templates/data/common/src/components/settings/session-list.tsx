@@ -8,7 +8,8 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { revokeSessionAction, signOutAction } from "@/app/[locale]/(dashboard)/settings/actions";
+import { revokeSessionAction } from "@/app/[locale]/(dashboard)/settings/actions";
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { PendingButton } from "@/components/shared/pending-button";
 import { describeDevice, displayIp } from "@/lib/auth/device";
 import type { SessionRow } from "@/lib/auth/forms";
@@ -17,6 +18,7 @@ import { useRunAction } from "./use-run-action";
 /** One row per session; the current one is marked and signs out with a redirect to sign-in. */
 export const SessionList = ({ sessions }: { sessions: SessionRow[] }) => {
   const t = useTranslations("settings");
+  const signOut = useSignOut();
   const format = useFormatter();
   const run = useRunAction();
   // "Chrome on macOS" from the user agent; the raw agent stays in the tooltip.
@@ -50,7 +52,7 @@ export const SessionList = ({ sessions }: { sessions: SessionRow[] }) => {
               <PendingButton
                 className="concentric border px-3 py-1 text-sm"
                 pendingLabel={t("sessions.signingOut")}
-                action={() => signOutAction()}
+                action={signOut}
               >
                 {t("sessions.signOut")}
               </PendingButton>

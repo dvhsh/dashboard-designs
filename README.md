@@ -23,7 +23,7 @@ The plugin expects these alongside it. The skills check for them and say what is
 ## What you get
 
 - **29 skills.** One entry point (`dashboard-start`), then one skill per area: design, motion, data views, auth, i18n, accessibility and the rest (table below).
-- **77 architecture checks** in `tests/architecture/` of every generated app. They cover folder layout, file headers, design tokens, motion values, cache scope, tenant scope, i18n keys, accessibility patterns and more, and run with `bun run test`.
+- **78 architecture checks** in `tests/architecture/` of every generated app. They cover folder layout, file headers, design tokens, motion values, cache scope, tenant scope, i18n keys, accessibility patterns and more, and run with `bun run test`.
 - **A Playwright bench** with four gates: `bench:mobile` (phone layout and axe), `bench:a11y` (9 checks: axe, headings, keyboard walk, forced colors, reflow, text resize, text spacing, target size, popovers), `bench:speed` (compared against a saved baseline) and `bench:pseudo` (untranslated text in the `en-XA` test language).
 - **Tests that ship with the app**: 273 test files in the templates, including a repository contract every database adapter must pass.
 - **2 deploy targets and 3 databases** behind one `Repo` interface, in 4 supported pairs (see below).
