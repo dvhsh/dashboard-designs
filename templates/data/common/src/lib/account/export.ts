@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { every } from "@/lib/account/purge";
 import type { Auth } from "@/lib/auth/auth";
 import { listKeys, listSessions } from "@/lib/auth/forms";
 import { listPasskeys } from "@/lib/auth/passkeys";
@@ -27,8 +28,8 @@ export const collectAccountData = async ({ auth, db, headers }: ExportDeps) => {
   if (!session) throw new AppError("UNAUTHORIZED");
   const { user } = session;
   const actor = { kind: "user" as const, id: user.id, role: String(user.role ?? "user") };
-  const mine = await db.repo(uploads).findMany({ where: { userId: user.id }, limit: 200 });
-  const audit = await db.repo(auditLog).findMany({ where: { actorId: user.id }, limit: 200 });
+  const mine = { items: await every(db, uploads, { userId: user.id }) };
+  const audit = { items: await every(db, auditLog, { actorId: user.id }) };
   return {
     exportedAt: new Date().toISOString(),
     profile: {

@@ -9,6 +9,7 @@
 import { z } from "zod";
 import type { Auth } from "@/lib/auth/auth";
 import type { FormState } from "@/lib/auth/forms";
+import { reportError } from "@/lib/observability/report-error";
 
 const address = z.string().trim().toLowerCase().pipe(z.email());
 
@@ -32,8 +33,10 @@ export const changeEmailForm = async (
       body: { newEmail: parsed.data, callbackURL: "/settings" },
       headers,
     });
-  } catch {
+  } catch (error) {
     // An address another account uses answers the same as success: nothing says it exists.
+    // The operator still hears of real failures (mail off or down).
+    reportError("warn", error, { area: "account", step: "change-email" });
     return { ok: true, values: { email: parsed.data } };
   }
   return { ok: true, values: { email: parsed.data } };

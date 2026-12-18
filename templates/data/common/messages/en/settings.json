@@ -130,6 +130,7 @@
     "password": "Your password",
     "confirmWord": "Type delete to confirm.",
     "wrongPassword": "That password is not right.",
-    "deleted": "Account deleted"
+    "deleted": "Account deleted",
+    "signInAgain": "For your safety, sign out and in again, then delete your account."
   }
 }

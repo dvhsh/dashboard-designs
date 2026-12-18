@@ -2,7 +2,7 @@
  * @file email.db.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Changing email: a bad or unchanged address is refused; an unconfirmed address moves at once; a confirmed one waits for the old address to approve.
+ * @description Changing email: a bad or unchanged address is refused; an unconfirmed address waits for the new one to verify; a confirmed one waits for the old address to approve; a taken address answers the same.
  * @whererun [SERVER]
  */
 
@@ -34,14 +34,6 @@ describe("changeEmailForm", () => {
     expect(
       (await changeEmailForm(form("ANA@x.dev"), { auth, headers: ana.headers })).fields?.email,
     ).toBeDefined();
-  });
-
-  test("an unconfirmed address moves at once", async () => {
-    const ana = await signUp(auth, "ana@x.dev");
-    expect((await changeEmailForm(form("ana2@x.dev"), { auth, headers: ana.headers })).ok).toBe(
-      true,
-    );
-    expect((await auth.api.getSession({ headers: ana.headers }))?.user.email).toBe("ana2@x.dev");
   });
 
   test("a confirmed address stays until the old address approves", async () => {

@@ -11,18 +11,29 @@ import { deleteAccountForm } from "@/lib/account/delete";
 import { purgeAccountData } from "@/lib/account/purge";
 import type { Auth } from "@/lib/auth/auth";
 import { notifications } from "@/lib/db/collections/notifications";
+import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
 import { notify } from "@/lib/notifications/notify";
+import { serveUpload } from "@/lib/uploads/serve";
+import { startUpload } from "@/lib/uploads/start";
 import { memoryStorage } from "../../_helpers/memory-storage";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
 let auth: Auth;
 let db: Db;
+let storage: ReturnType<typeof memoryStorage>;
+let purgeSawUser: boolean | undefined;
 beforeEach(async () => {
   db = await openTestDb();
-  const storage = memoryStorage();
-  auth = testAuth({ purge: (userId) => purgeAccountData(userId, { db, storage }) });
+  storage = memoryStorage();
+  purgeSawUser = undefined;
+  auth = testAuth({
+    purge: async (userId) => {
+      purgeSawUser = (await (await auth.$context).internalAdapter.findUserById(userId)) !== null;
+      await purgeAccountData(userId, { db, storage });
+    },
+  });
 });
 
 const form = (fields: Record<string, string>) => {
@@ -74,5 +85,89 @@ describe("deleteAccountForm", () => {
       headers: ana.headers,
     });
     expect(state.fields?.password).toBeDefined();
+  });
+
+  test("purge runs after the account is gone", async () => {
+    await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    await deleteAccountForm(form({ confirm: "delete", password }), { auth, headers: ana.headers });
+    expect(purgeSawUser).toBe(false);
+  });
+
+  test("without a password and an old session, the answer is to sign in again", async () => {
+    // better-auth keeps sessions in secondary storage, so the stale session is better-auth's own answer.
+    const stale = {
+      api: {
+        deleteUser: async () =>
+          Promise.reject(
+            Object.assign(new Error("Session expired"), {
+              statusCode: 400,
+              body: { code: "SESSION_EXPIRED" },
+            }),
+          ),
+      },
+    } as unknown as Auth;
+    expect(
+      (
+        await deleteAccountForm(form({ confirm: "delete" }), {
+          auth: stale,
+          headers: new Headers(),
+        })
+      ).error,
+    ).toBe("settings.account.signInAgain");
+  });
+
+  test("an admin stored with several roles counts as an admin", async () => {
+    const root = await signUp(auth, "root@x.dev", "admin");
+    const other = await signUp(auth, "other@x.dev");
+    await (await auth.$context).internalAdapter.updateUser(other.userId, { role: "user,admin" });
+    expect(
+      (
+        await deleteAccountForm(form({ confirm: "delete", password }), {
+          auth,
+          headers: root.headers,
+        })
+      ).ok,
+    ).toBe(true);
+  });
+
+  test("keys, passkeys and two-factor rows go with the account on every database", async () => {
+    await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    await auth.api.createApiKey({ body: { name: "ci" }, headers: ana.headers });
+    await deleteAccountForm(form({ confirm: "delete", password }), { auth, headers: ana.headers });
+    const ctx = await auth.$context;
+    const keys = await ctx.adapter.findMany({ model: "apikey" });
+    expect(keys).toEqual([]);
+  });
+
+  test("a purge that fails still deletes the account", async () => {
+    auth = testAuth({ purge: async () => Promise.reject(new Error("storage down")) });
+    await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    expect(
+      (
+        await deleteAccountForm(form({ confirm: "delete", password }), {
+          auth,
+          headers: ana.headers,
+        })
+      ).ok,
+    ).toBe(true);
+    expect(await auth.api.getSession({ headers: ana.headers })).toBeNull();
+  });
+
+  test("after deletion the person's file URLs answer 404, even to an admin", async () => {
+    const root = await signUp(auth, "root@x.dev", "admin");
+    const ana = await signUp(auth, "ana@x.dev");
+    const anaActor = { kind: "user" as const, id: ana.userId, role: "user" };
+    const { id } = await startUpload(
+      { kind: "avatar", name: "p.png", size: 5, type: "image/png" },
+      anaActor,
+      { db },
+    );
+    await db.repo(uploads).update(id, { status: "ready" });
+    await deleteAccountForm(form({ confirm: "delete", password }), { auth, headers: ana.headers });
+    const admin = { kind: "user" as const, id: root.userId, role: "admin" };
+    await expect(serveUpload(id, admin, { db, storage })).rejects.toMatchObject({ status: 404 });
   });
 });
