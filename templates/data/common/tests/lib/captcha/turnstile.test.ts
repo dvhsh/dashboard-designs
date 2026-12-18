@@ -60,6 +60,13 @@ describe("turnstile.verify", () => {
   });
 });
 
+describe("turnstile.verify with an odd answer", () => {
+  test("error codes that are not a list come back as none", async () => {
+    const fetcher = answer({ success: false, "error-codes": "invalid-input-secret" });
+    expect((await turnstile.verify("s", "t", undefined, fetcher)).codes).toEqual([]);
+  });
+});
+
 describe("turnstile.render", () => {
   test("names the form's action", () => {
     const render = vi.fn((_el: HTMLElement, _options: Record<string, unknown>) => "id");

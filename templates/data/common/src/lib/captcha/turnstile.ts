@@ -73,7 +73,7 @@ export const turnstile: CaptchaProvider = {
         success: data.success === true,
         hostname: data.hostname,
         action: data.action,
-        codes: data["error-codes"] ?? [],
+        codes: Array.isArray(data["error-codes"]) ? data["error-codes"] : [],
       };
     } catch {
       return NETWORK;

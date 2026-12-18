@@ -131,13 +131,33 @@ describe("captchaVerifier reports what the operator must fix, and nothing else",
     expect(down.report.mock.calls[0]?.[2]).toMatchObject({ codes: ["network"] });
   });
 
-  test("bad, reused and mismatched tokens are not reported", async () => {
+  test("bad and reused tokens are not reported", async () => {
     for (const body of [
       { success: false, "error-codes": ["invalid-input-response"] },
       { success: false, "error-codes": ["timeout-or-duplicate"] },
-      { success: true, hostname: "b.test", action: "sign-in" },
     ])
       expect((await check(body)).report).not.toHaveBeenCalled();
+  });
+
+  test("a malformed request from our side is reported", async () => {
+    const { report } = await check({ success: false, "error-codes": ["bad-request"] });
+    expect(report.mock.calls[0]?.[2]).toMatchObject({ codes: ["bad-request"] });
+  });
+
+  test("a good token from another host or form is reported as a warning, with what it was for", async () => {
+    const { ok, report } = await check({
+      success: true,
+      hostname: "www.a.test",
+      action: "sign-in",
+    });
+    expect(ok).toBe(false);
+    expect(report.mock.calls[0]?.[0]).toBe("warn");
+    expect(report.mock.calls[0]?.[2]).toMatchObject({
+      area: "auth/captcha",
+      hostname: "www.a.test",
+      action: "sign-in",
+      expected: { hostname: "a.test", action: "sign-in" },
+    });
   });
 
   test("the report carries neither the token nor the secret", async () => {

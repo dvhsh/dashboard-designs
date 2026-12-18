@@ -104,4 +104,17 @@ render: (el, { siteKey, mode, locale, action, onToken }) => () => void;   // act
 
 ## Review
 
-To be filled after the build.
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- A good token for another host or form failed without a word. An app also served on www or a preview domain refused every sign-in there and logged nothing. Such a mismatch is now reported at `warn` with the token's hostname and action and the expected pair (`config.test.ts`). The skill says to redirect other hosts to `APP_URL`'s.
+- `bad-request` means our request was malformed, so the operator must fix it. It joins the reported codes (`config.test.ts`).
+- `error-codes` that are not a list crashed the check into a 500. They now come back as none (`turnstile.test.ts`).
+
+Rulings on the rest:
+
+- A test secret in production is not warned about. The `1x` secret passes every token, so the binding check would add nothing there. Spotting a test key in production belongs to the operator's env review, and the skill names the test keys.
+- Cloudflare's test secret answers `hostname: "example.com"` with no action, checked live against siteverify. That is why the skip exists.
+
+No deferred minors.
