@@ -20,8 +20,9 @@ describe("enabledLocales", () => {
   });
 
   it("adds en-XA to a production build only when the bench asks for it", () => {
-    expect(enabledLocales("en", "production", "true")).toEqual(["en", "en-XA"]);
-    expect(enabledLocales("en", "production", "false")).toEqual(["en"]);
+    expect(enabledLocales("en", "production", "bench")).toEqual(["en", "en-XA"]);
+    // A guessed "true" in a real deploy's env does nothing.
+    expect(enabledLocales("en", "production", "true")).toEqual(["en"]);
   });
 
   it("ignores blanks and spaces in the list", () => {
