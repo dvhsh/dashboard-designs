@@ -12,7 +12,7 @@ The stack ships Combobox, MultiSelect, DatePicker, DateRangePicker and FileInput
 | Need | Use |
 |---|---|
 | A few fixed choices (up to about 7) | native `Select` from `ui/` (the phone's own picker is better) |
-| One choice from a long list, or from the server | `Combobox` (`items`, or `load(query, signal)`) |
+| One choice from a long list, or from the server | `Combobox` (`items`, or `load(query, signal)`: pass a stable function, from `useCallback` or module scope, or each render restarts the search) |
 | Several choices | `MultiSelect` (`max` caps the count) |
 | One day | `DatePicker` (`min`, `max`) |
 | A span of days | `DateRangePicker` (`presets` adds Today, Last 7 days, Last 30 days and This month) |
@@ -27,6 +27,8 @@ The stack ships Combobox, MultiSelect, DatePicker, DateRangePicker and FileInput
 | DatePicker | `name` = `YYYY-MM-DD`, or `""` when incomplete or impossible |
 | DateRangePicker | `${name}From`, `${name}To` |
 | FileInput | `name` = each `File`. A picker left empty still sends one nameless, empty file: skip `f.name === ""` |
+
+A UTC filter passes `timeZone="UTC"` to `DateRangePicker`, so its presets count today in the same zone. A form that checks dates against today sends the browser's date too: the server accepts it within a day of its own (`checkReport`'s `today`). A reversed range stays on screen with its message and is never handed to `onChange`. A link may carry one end of a range only; `/records` names it and offers **Clear dates**.
 
 Read dates with `parseIsoDate` from `src/lib/dates/calendar-date.ts`. It returns `null` for anything that is not a real day. Dates never pass through a JS `Date`, so no time zone can move them by a day. A filter's end date is inclusive: match `createdAt < dayAfterIso(to)` in UTC, as `/records` does.
 
