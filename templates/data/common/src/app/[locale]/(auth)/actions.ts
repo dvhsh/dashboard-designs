@@ -8,8 +8,7 @@
  */
 "use server";
 
-import type { Route } from "next";
-import { redirect } from "next/navigation";
+import { localeRedirect } from "@/i18n/redirect";
 import {
   type FormState,
   forgotPasswordForm,
@@ -27,8 +26,8 @@ import { safeNext } from "@/utils/safe-next";
 export const signInAction = async (_: FormState, form: FormData): Promise<FormState> => {
   const state = await signInForm(form, await formDeps());
   const next = safeNext(String(form.get("next") ?? ""));
-  if (state.twoFactor) redirect(`/verify-2fa?next=${encodeURIComponent(next)}` as Route);
-  if (state.ok) redirect(next as Route);
+  if (state.twoFactor) await localeRedirect(`/verify-2fa?next=${encodeURIComponent(next)}`);
+  if (state.ok) await localeRedirect(next);
   return state;
 };
 
@@ -37,9 +36,9 @@ export const registerAction = async (_: FormState, form: FormData): Promise<Form
   const state = await registerForm(form, await formDeps());
   // Passwords off: the form stays to run the passkey ceremony with the enrol token.
   if (state.enrol) return state;
-  if (state.verify) redirect("/sign-in?notice=verify");
-  if (state.signIn) redirect("/sign-in");
-  if (state.ok) redirect("/overview");
+  if (state.verify) await localeRedirect("/sign-in?notice=verify");
+  if (state.signIn) await localeRedirect("/sign-in");
+  if (state.ok) await localeRedirect("/overview");
   return state;
 };
 
@@ -50,7 +49,7 @@ export const forgotPasswordAction = async (_: FormState, form: FormData): Promis
 /** Set the new password, then sign in with it. */
 export const resetPasswordAction = async (_: FormState, form: FormData): Promise<FormState> => {
   const state = await resetPasswordForm(form, await formDeps());
-  if (state.ok) redirect("/sign-in?notice=reset");
+  if (state.ok) await localeRedirect("/sign-in?notice=reset");
   return state;
 };
 
@@ -65,6 +64,6 @@ export const magicLinkAction = async (_: FormState, form: FormData): Promise<For
 /** Answer the two-factor challenge, then go to `next` (same-site only). */
 export const verifyTotpAction = async (_: FormState, form: FormData): Promise<FormState> => {
   const state = await verifyTotpForm(form, await formDeps());
-  if (state.ok) redirect(safeNext(String(form.get("next") ?? "")) as Route);
+  if (state.ok) await localeRedirect(safeNext(String(form.get("next") ?? "")));
   return state;
 };

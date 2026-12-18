@@ -8,11 +8,10 @@
 
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { Sheet } from "@/components/shared/motion/sheet";
+import { Link, usePathname } from "@/i18n/navigation";
 import { NavList } from "./nav-list";
 
 /** Menu button and drawer. */

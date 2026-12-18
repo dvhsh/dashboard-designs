@@ -8,13 +8,9 @@
 
 "use client";
 
-import {
-  type ReadonlyURLSearchParams,
-  usePathname,
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
+import { type ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { pageHref } from "@/lib/data-views/page-href";
 
 /** How a write navigates. */

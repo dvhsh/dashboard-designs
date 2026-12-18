@@ -8,11 +8,10 @@
  */
 "use client";
 
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormError } from "@/components/shared/form-error";
 import { PendingButton } from "@/components/shared/pending-button";
+import { useRouter } from "@/i18n/navigation";
 import { addPasskey } from "@/lib/auth/client";
 
 /**
@@ -35,7 +34,7 @@ export const PasskeyEnrol = ({
   const start = async () => {
     const { error: failed } = await addPasskey({ context: token, signIn });
     if (failed) setError(failed);
-    else router.push(next as Route);
+    else router.push(next);
   };
 
   return (

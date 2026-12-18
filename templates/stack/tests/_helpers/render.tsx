@@ -7,8 +7,10 @@
  * @whererun [SERVER]
  */
 
+import { NextIntlClientProvider } from "next-intl";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { ENGLISH } from "@/i18n/english";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,10 +39,16 @@ export const render = (ui: ReactNode) => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  act(() => root.render(ui));
+  // Components render with the English messages, as the app's default locale.
+  const wrap = (node: ReactNode) => (
+    <NextIntlClientProvider locale="en" messages={ENGLISH}>
+      {node}
+    </NextIntlClientProvider>
+  );
+  act(() => root.render(wrap(ui)));
   return {
     container,
-    rerender: (next: ReactNode) => act(() => root.render(next)),
+    rerender: (next: ReactNode) => act(() => root.render(wrap(next))),
     unmount: () => {
       act(() => root.unmount());
       container.remove();

@@ -7,11 +7,11 @@
  */
 
 import { headers } from "next/headers";
-import Link from "next/link";
 import { InvitePanel } from "@/components/settings/invite-panel";
 import { NameForm } from "@/components/settings/name-form";
 import { Card } from "@/components/shared/card";
 import { ThemeSwitch } from "@/components/shared/motion/theme-switch";
+import { Link } from "@/i18n/navigation";
 import { getAuth } from "@/lib/auth/auth";
 import { listInvites } from "@/lib/auth/invites";
 import { can, ROLES } from "@/lib/auth/permissions";

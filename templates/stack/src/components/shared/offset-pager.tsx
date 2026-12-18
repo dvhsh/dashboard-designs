@@ -9,8 +9,9 @@
 "use client";
 
 import type { FetchQueryOptions } from "@tanstack/react-query";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { PrefetchLink } from "@/components/shared/prefetch-link";
+import { usePathname } from "@/i18n/navigation";
 import { pageHref } from "@/lib/data-views/page-href";
 import { pageWindow } from "@/lib/data-views/page-window";
 

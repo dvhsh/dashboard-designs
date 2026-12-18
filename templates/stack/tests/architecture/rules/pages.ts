@@ -28,7 +28,12 @@ const ROUTES = [
   "/settings/security",
 ];
 /** Special files that must exist at the app root. */
-const FILES = ["src/app/not-found.tsx", "src/app/error.tsx", "src/app/global-error.tsx"];
+const FILES = [
+  "src/app/global-not-found.tsx",
+  "src/app/[locale]/not-found.tsx",
+  "src/app/[locale]/error.tsx",
+  "src/app/global-error.tsx",
+];
 
 /**
  * Every default page exists (`dashboard-pages`). Route groups do not matter.

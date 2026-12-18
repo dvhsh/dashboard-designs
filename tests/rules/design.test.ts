@@ -161,4 +161,19 @@ export const P = () => (
     });
     expect(checkSkeletons(root).map((v) => v.path)).toEqual(["src/app/a.tsx"]);
   });
+
+  test("a layout may stream an invisible island with fallback={null}; pages may not", () => {
+    const island =
+      "export const L = () => <Suspense fallback={null}><RouteProgress /></Suspense>;";
+    const root = project({
+      "src/app/[locale]/layout.tsx": island,
+      "src/app/[locale]/page.tsx": island,
+      "src/app/[locale]/other/layout.tsx":
+        "export const L = () => <Suspense><RouteProgress /></Suspense>;",
+    });
+    expect(checkSkeletons(root).map((v) => v.path)).toEqual([
+      "src/app/[locale]/other/layout.tsx",
+      "src/app/[locale]/page.tsx",
+    ]);
+  });
 });

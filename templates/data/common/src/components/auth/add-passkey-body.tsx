@@ -6,9 +6,9 @@
  * @whererun [SERVER]
  */
 
-import Link from "next/link";
 import { PasskeyEnrol } from "@/components/auth/passkey-enrol";
 import type { Search } from "@/components/auth/sign-in-body";
+import { Link } from "@/i18n/navigation";
 
 /**
  * The enrol button, or a way to ask again when the link is incomplete. A used or expired token

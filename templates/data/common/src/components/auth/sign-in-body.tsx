@@ -6,12 +6,12 @@
  * @whererun [SERVER]
  */
 
-import { redirect } from "next/navigation";
 import { MagicLinkForm } from "@/components/auth/magic-link-form";
 import { PasskeySignIn } from "@/components/auth/passkey-sign-in";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { Field } from "@/components/shared/field";
 import { SIGN_IN } from "@/constants/auth";
+import { localeRedirect } from "@/i18n/redirect";
 import { signedIn } from "@/lib/auth/request-deps";
 import { safeNext } from "@/utils/safe-next";
 
@@ -25,7 +25,7 @@ const NOTICES: Record<string, string> = {
 
 /** The request-time part: the session check, `?next=` and a `?notice=` from a redirect. */
 export const SignInBody = async ({ searchParams }: { searchParams: Promise<Search> }) => {
-  if (await signedIn()) redirect("/overview");
+  if (await signedIn()) await localeRedirect("/overview");
   const { next, notice } = await searchParams;
   const message = typeof notice === "string" ? NOTICES[notice] : undefined;
   const target = safeNext(typeof next === "string" ? next : "/overview");

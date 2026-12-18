@@ -7,7 +7,7 @@
  * @whererun [SHARED]
  */
 
-import type { Route } from "next";
+import type { AppPath } from "@/i18n/navigation";
 
 /** One setup step. */
 export type SetupStep = {
@@ -16,7 +16,7 @@ export type SetupStep = {
   /** What to do, as an imperative. */
   label: string;
   /** Where it is done. */
-  href: Route;
+  href: AppPath;
   /** True when the thing exists. */
   done: boolean;
 };

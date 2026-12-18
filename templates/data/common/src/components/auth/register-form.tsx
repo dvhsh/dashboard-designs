@@ -8,7 +8,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { registerAction } from "@/app/(auth)/actions";
+import { registerAction } from "@/app/[locale]/(auth)/actions";
 import { PasskeyEnrol } from "@/components/auth/passkey-enrol";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";

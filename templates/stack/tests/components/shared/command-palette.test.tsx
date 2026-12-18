@@ -16,7 +16,11 @@ import { act, render } from "../../_helpers/render";
 
 const push = vi.fn();
 let pathname = "/";
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => pathname }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
+  usePathname: () => pathname,
+}));
 vi.mock("@/constants/nav", () => ({
   NAV: [
     { href: "/overview", label: "Overview" },

@@ -6,20 +6,20 @@
  * @whererun [SERVER]
  */
 
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { TOTP_REQUIRED } from "@/constants/auth";
+import { localeRedirect } from "@/i18n/redirect";
 import { requireSetupUser } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 
 /** The session check, then `children` (the setup flow). */
 export const SetupTotpBody = async ({ children }: { children: ReactNode }) => {
-  const actor = await requireSetupUser().catch((error: unknown) => {
+  const actor = await requireSetupUser().catch(async (error: unknown) => {
     if (error instanceof AppError && error.code === "UNAUTHORIZED")
-      redirect("/sign-in?next=%2Fsetup-2fa");
+      await localeRedirect("/sign-in?next=%2Fsetup-2fa");
     throw error;
   });
-  if (!actor.needsTotp) redirect("/settings/security");
+  if (!actor.needsTotp) await localeRedirect("/settings/security");
   return (
     <>
       <p className="text-sm">{TOTP_REQUIRED}</p>

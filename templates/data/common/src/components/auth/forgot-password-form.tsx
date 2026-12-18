@@ -9,7 +9,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { forgotPasswordAction } from "@/app/(auth)/actions";
+import { forgotPasswordAction } from "@/app/[locale]/(auth)/actions";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";

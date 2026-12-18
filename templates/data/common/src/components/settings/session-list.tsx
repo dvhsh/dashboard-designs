@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { revokeSessionAction } from "@/app/(dashboard)/settings/actions";
+import { revokeSessionAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { PendingButton } from "@/components/shared/pending-button";
 import type { SessionRow } from "@/lib/auth/forms";
 import { useRunAction } from "./use-run-action";

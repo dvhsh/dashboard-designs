@@ -8,7 +8,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { disableTotpAction } from "@/app/(dashboard)/settings/actions";
+import type { disableTotpAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { BackupCodes } from "@/components/settings/backup-codes";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";

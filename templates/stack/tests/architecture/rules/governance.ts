@@ -48,7 +48,8 @@ const NAV = "src/constants/nav.ts";
 const TARGET_NAV = "src/constants/target-nav.ts";
 
 /**
- * The route a page file serves, with `(group)` and `@slot` segments dropped and `[param]` kept.
+ * The route a page file serves, with `(group)`, `@slot` and the `[locale]` segment dropped and
+ * `[param]` kept. English is served unprefixed, so `/overview` is the route either way.
  * @param file Repo-relative page path.
  */
 export const routeOf = (file: string): string =>
@@ -56,7 +57,7 @@ export const routeOf = (file: string): string =>
     .replace(/^src\/app\/?/, "")
     .replace(/\/?page\.tsx$/, "")
     .split("/")
-    .filter((s) => s && !/^\([^.].*\)$/.test(s) && !s.startsWith("@"))
+    .filter((s) => s && s !== "[locale]" && !/^\([^.].*\)$/.test(s) && !s.startsWith("@"))
     .join("/")}`;
 
 type ParentEntry = { route: string; file?: string; link?: string };
@@ -107,7 +108,8 @@ export const checkReachability = (root: string): Violation[] => {
   const bad = (route: string, why: string) => violation("reachability", NAV, `${route} ${why}`);
 
   const orphans = routes
-    .filter((r) => r !== "/" && !entries.some((e) => e.route === r))
+    // A catch-all page only answers unknown paths with a 404; nothing links to it.
+    .filter((r) => r !== "/" && !r.startsWith("/[...") && !entries.some((e) => e.route === r))
     .filter((r) => r.includes("[") || !navHrefs.has(r))
     .map((r) =>
       bad(

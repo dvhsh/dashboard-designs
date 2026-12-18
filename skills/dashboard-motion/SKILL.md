@@ -127,7 +127,7 @@ Every expressive pattern shows its end state under reduced motion, stays interru
 
 ## Wiring
 
-The root layout renders `<ThemeScript />` first in `<body>`, then `<MotionProvider>` around everything, with `<RouteProgress />` inside it, and `suppressHydrationWarning` on `<html>`. `src/app/(dashboard)/overview/` shows the patterns in use. `/motion` shows every one live: it answers 404 unless `MOTION_GALLERY=true` (read at build), is not in the nav, and the bench builds with it on, so `bench:a11y` and `bench:mobile` cover every pattern.
+The root layout renders `<ThemeScript />` first in `<body>`, then `<MotionProvider>` around everything, with `<RouteProgress />` inside it, and `suppressHydrationWarning` on `<html>`. `src/app/[locale]/(dashboard)/overview/` shows the patterns in use. `/motion` shows every one live: it answers 404 unless `MOTION_GALLERY=true` (read at build), is not in the nav, and the bench builds with it on, so `bench:a11y` and `bench:mobile` cover every pattern.
 
 ## Adding a pattern
 

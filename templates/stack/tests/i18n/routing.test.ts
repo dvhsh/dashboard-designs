@@ -5,8 +5,8 @@
  * @description Which locales a build serves: English always first, en-XA only outside production.
  * @whererun [SERVER]
  */
-import { describe, expect, it } from "vitest";
-import { enabledLocales } from "@/i18n/routing";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dirOf, enabledLocales } from "@/i18n/routing";
 
 describe("enabledLocales", () => {
   it("puts English first and drops duplicates", () => {
@@ -21,5 +21,43 @@ describe("enabledLocales", () => {
 
   it("ignores blanks and spaces in the list", () => {
     expect(enabledLocales(" de , ,fr ", "production")).toEqual(["en", "de", "fr"]);
+  });
+});
+
+/**
+ * Load routing fresh with German on.
+ * @returns the module, built for `en,de` in production
+ */
+const withGerman = async () => {
+  vi.resetModules();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("I18N_LOCALES", "en,de");
+  return import("@/i18n/routing");
+};
+
+describe("stripLocale and localePath", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("splits a served prefix off, and treats anything else as English", async () => {
+    const { stripLocale } = await withGerman();
+    expect(stripLocale("/de/records")).toEqual({ locale: "de", path: "/records" });
+    expect(stripLocale("/de")).toEqual({ locale: "de", path: "/" });
+    expect(stripLocale("/fr/records")).toEqual({ locale: "en", path: "/fr/records" });
+    expect(stripLocale("/en-XA/records")).toEqual({ locale: "en", path: "/en-XA/records" });
+  });
+
+  it("leaves English unprefixed", async () => {
+    const { localePath } = await withGerman();
+    expect(localePath("en", "/sign-in")).toBe("/sign-in");
+    expect(localePath("de", "/sign-in")).toBe("/de/sign-in");
+    expect(localePath("de", "/")).toBe("/de");
+  });
+});
+
+describe("dirOf", () => {
+  it("is rtl for right-to-left languages only", () => {
+    expect(dirOf("ar-EG")).toBe("rtl");
+    expect(dirOf("he")).toBe("rtl");
+    expect(dirOf("de")).toBe("ltr");
   });
 });

@@ -12,7 +12,10 @@ import { SetupChecklist } from "@/components/shared/setup-checklist";
 import type { SetupStep } from "@/lib/setup/steps";
 import { act, render, stubMedia } from "../../_helpers/render";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch: () => {} }) }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ prefetch: () => {} }),
+}));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ prefetchQuery: () => {} }) }));
 
 afterEach(() => {

@@ -7,7 +7,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
@@ -15,6 +14,7 @@ import type { Search } from "@/components/auth/sign-in-body";
 import { VerifyTotpBody } from "@/components/auth/verify-totp-body";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { SIGN_IN } from "@/constants/auth";
+import { Link } from "@/i18n/navigation";
 
 export const metadata: Metadata = { title: "Two-factor code" };
 

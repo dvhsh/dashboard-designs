@@ -25,7 +25,7 @@ A new `page.tsx` needs a way in. Pick one:
 
 ```ts
 export const PARENT_LINKED: Record<string, ParentLink> = {
-  "/records/new": { parent: "/records", file: "src/app/(dashboard)/records/page.tsx" },
+  "/records/new": { parent: "/records", file: "src/app/[locale]/(dashboard)/records/page.tsx" },
   "/records/[id]": {
     parent: "/records",
     file: "src/components/shared/record-row.tsx",

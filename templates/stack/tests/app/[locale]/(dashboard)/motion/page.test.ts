@@ -12,7 +12,7 @@ const load = async (flag?: string) => {
   vi.resetModules();
   if (flag === undefined) vi.stubEnv("MOTION_GALLERY", "");
   else vi.stubEnv("MOTION_GALLERY", flag);
-  return (await import("@/app/(dashboard)/motion/page")).default;
+  return (await import("@/app/[locale]/(dashboard)/motion/page")).default;
 };
 
 afterEach(() => {

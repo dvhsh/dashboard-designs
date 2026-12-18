@@ -8,8 +8,8 @@
 
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { pageHref } from "@/lib/data-views/page-href";
 
 const LINK = "rounded-2 inline-flex items-center border px-3 py-2 text-sm";

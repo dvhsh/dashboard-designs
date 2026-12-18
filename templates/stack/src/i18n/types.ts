@@ -6,11 +6,8 @@
  * @whererun [SHARED]
  */
 
-import type common from "../../messages/en/common.json";
+import type { Messages } from "./english";
 import type { routing } from "./routing";
-
-/** The English messages, by namespace. */
-export type Messages = { common: typeof common };
 
 declare module "next-intl" {
   interface AppConfig {

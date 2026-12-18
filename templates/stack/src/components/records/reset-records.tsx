@@ -9,10 +9,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DangerDialog } from "@/components/shared/danger-dialog";
 import { Press } from "@/components/shared/motion/press";
+import { useRouter } from "@/i18n/navigation";
 import { queryKeys } from "@/lib/query/keys";
 import { resetRecordsRequest } from "@/lib/query/records";
 

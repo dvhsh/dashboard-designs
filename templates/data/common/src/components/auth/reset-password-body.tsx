@@ -6,9 +6,9 @@
  * @whererun [SERVER]
  */
 
-import Link from "next/link";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import type { Search } from "@/components/auth/sign-in-body";
+import { Link } from "@/i18n/navigation";
 
 /** The form when the link carries a token, else a way to ask for a new one. */
 export const ResetPasswordBody = async ({ searchParams }: { searchParams: Promise<Search> }) => {
