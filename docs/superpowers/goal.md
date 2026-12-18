@@ -1,0 +1,54 @@
+Goal: finish dashboard-designs as a complete kit for building good dashboards, working autonomously phase by phase in ~/Documents/dev/dvhsh/dashboard-designs.
+
+## Phases, in order
+
+1. **Inputs.** Finish `feat/dashboard-inputs`: Tasks 6 and 7, then the review and the merge.
+2. **Uploads.** Storage on R2/S3 through presigned URLs, size and type limits, a progress bar, and a hand-off from `FileInput`.
+3. **Export and import.** CSV export of the current filtered table view. CSV import that previews and validates rows before it writes anything.
+4. **Notifications.** An in-app inbox (bell, unread count, mark read) and per-user email preferences, built on the streaming and mail code.
+5. **Account lifecycle.** Profile edit, email change with re-verification, account deletion, and a "download my data" export.
+6. **Orgs and teams.** Workspaces, a member role per workspace, a workspace switcher, and invites per workspace. Every query is scoped to the tenant, and a check fails on any query that isn't.
+7. **Outgoing webhooks.** Signed deliveries, retries with backoff, and a delivery log.
+8. **Background jobs.** A queue for slow work (exports, bulk mail) that runs on every target (Node and Cloudflare).
+9. **New vs existing.** Split the plugin's entry workflows into two paths: create a new dashboard, or clean up and improve an existing one.
+   - The existing path audits an app against the plugin's skills and rules.
+   - It produces a ranked migration plan and adopts the plugin piece by piece, without a rewrite.
+   - The README and skill triggers route each kind of request to the right path.
+   - Test it on one real fixture app.
+10. **Optimization review.** Review everything for performance: bundle size per route, server and DB query costs, caching, render cost, and Workers limits. Fix what matters, and record what was measured before and after.
+11. **Security review.** Review everything for security:
+    - auth and session handling, CSRF, CSP
+    - input validation, SSRF in uploads and webhooks
+    - tenant isolation, rate limits
+    - secrets handling, dependency audit
+    - headers, and the mail and webhook signing
+
+    Fix every finding with a test that fails first.
+12. **Final review.** Review the whole plugin end to end. Scaffold one fresh app per target, run every gate and bench, read every skill for drift from the code, and fix what is found. The README and CHANGELOG must match what ships.
+
+## How every build phase runs (house flow)
+
+- Spec in `docs/superpowers/specs/`, then a plan in `docs/superpowers/plans/`, then a native build on a `feat/dashboard-<name>` branch.
+- One Opus review of the whole branch. Then ONE fix pass: each fix has a test that fails first. Anything left unfixed becomes a ruling.
+- The spec gets a Review section ending "No deferred minors."
+- Merge `--no-ff` to main. Run `bun run check` plus the full four-app gate (e2e-pg, e2e-mongo, e2e-pgcf, e2e-d1). Delete the branch and update memory.
+- Phases 10 to 12 are reviews, not features. Each still ends with fixes that have failing-first tests, a write-up in `docs/superpowers/reviews/`, and a merge.
+
+## Autonomy
+
+- Finish all of the work. Ask for no input at any point.
+- Use your best judgment on every open question, including new dependencies (add them to `references/dependencies.md` with the reason). Write each call down as a ruling in the spec or ledger, and keep going.
+- Answer a builder-check's questions yourself from the code.
+- Merges to main and pushes to origin are pre-approved for this goal.
+- The one hard limit: spend nothing. That means no paid services or runs, and no agent fan-outs beyond the single review agent per phase.
+
+## Never
+
+- Open `.env*`, credential files, `.dev.vars`, or `~/Documents/dev/cps-sh/atlas-credentials.env`.
+- Run builds with anything but the inline dummy env.
+- Run `rm` on variable paths without the `"${S:?}"` guard, a broad `pkill`, or `git stash` in scratch apps.
+- Use the `function` keyword, skip file headers or JSDoc, write markup or BS tests, or put copy outside messages.
+
+## Done when
+
+All 12 phases are merged and pushed, and the final review's gate is green on all four apps plus the plugin. The last message is a report with one line per phase: the merge commit, the test counts, and the rulings that are worth a look.
