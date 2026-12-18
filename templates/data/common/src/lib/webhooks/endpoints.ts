@@ -18,12 +18,12 @@ import { scopedRepo } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/webhooks/emit";
+import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 import { newSecret } from "@/lib/webhooks/sign";
 import { checkWebhookUrl } from "@/lib/webhooks/url";
 import { requireMember } from "@/lib/workspaces/membership";
 
-/** Events a workspace can subscribe to. */
-export const WEBHOOK_EVENTS = ["project.created", "webhook.test"] as const;
+export { WEBHOOK_EVENTS };
 
 /** What these talk to. `production` decides whether http://localhost is allowed. */
 export type EndpointDeps = { auth: Auth; db: Db; production: boolean; now?: () => Date };

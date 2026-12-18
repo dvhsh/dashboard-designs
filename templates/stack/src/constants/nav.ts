@@ -78,6 +78,10 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // The workspace switcher links to the active workspace's projects; settings to its members.
   "/projects": { parent: "/overview", file: "src/components/workspaces/workspace-switcher.tsx" },
   "/settings/workspace": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
+  "/settings/webhooks": {
+    parent: "/settings",
+    file: "src/components/workspaces/projects-body.tsx",
+  },
   // Workspace invitations arrive by mail.
   "/workspace-invite": {
     parent: "/settings",

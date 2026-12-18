@@ -1,0 +1,32 @@
+{
+  "title": "Webhooks",
+  "add": "Add an endpoint",
+  "url": "Endpoint URL (https)",
+  "events": "Events",
+  "create": "Add endpoint",
+  "saving": "Saving…",
+  "secretOnce": "Signing secret. Copy it now: it is not shown again.",
+  "on": "on",
+  "off": "off",
+  "turnOn": "Turn on",
+  "turnOff": "Turn off",
+  "test": "Send a test event",
+  "rotate": "New secret",
+  "delete": "Delete",
+  "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+  "resend": "Resend",
+  "noDeliveries": "Nothing sent yet.",
+  "status": {
+    "ok": "Delivered",
+    "pending": "Waiting",
+    "failed": "Failed"
+  },
+  "errors": {
+    "role": "Only the workspace's owners and admins manage webhooks.",
+    "url": "Enter a full URL.",
+    "https": "Webhooks need an https URL.",
+    "private": "That address is private or internal. Use a public URL.",
+    "events": "Choose at least one event.",
+    "failed": "That did not work. Try again."
+  }
+}
