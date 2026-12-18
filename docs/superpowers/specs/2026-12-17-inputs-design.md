@@ -155,3 +155,27 @@ All our copy goes in `messages/en/inputs.json`: placeholders, the empty result, 
 - MultiSelect built on React Aria `Select` with `selectionMode="multiple"` or on `Autocomplete` with `TagGroup`, as long as typing filters and the chips can be removed.
 - The exact preset list for the range picker, if a locale makes "this month" awkward.
 - The sample form's copy.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- A reversed range typed into the records filter reached the URL, which dropped it, and the picker wiped what was typed. A reversed range now stays on screen as a draft with its message and is never handed on (`date-text.test.tsx`).
+- A link with one end of the range filtered the table with no visible control. `/records` now names the one end and offers **Clear dates** (`records-table.test.tsx`).
+- "Today" meant two days at once. The report form refused today's date late in the evening west of UTC, and the records presets counted local days against a UTC filter. The form now sends the browser's date, which the server accepts within a day of its own. The records picker counts its presets in UTC (`report.test.ts`, `date-range-picker.test.tsx`).
+- A file picked before hydration was submitted but not listed. Adding another file dropped it. It now joins the list through the same checks (`file-input.test.tsx`).
+- Minor, fixed: a repeated tag counted twice, and two refusals with the same text collided as React keys.
+
+Rulings on the rest:
+
+- During the 300 ms debounce, an async combobox shows "Nothing matches." rather than "Searching…". `load` must be stable, and the skill says so.
+- After a new search, an async combobox can lose the chosen item's label. The id still submits.
+- Refused files are announced but not linked by `aria-describedby`. A server file error shows with the field marked invalid, and is heard on focus.
+- Two identical successful submits in a row keep the form mounted, showing the values just sent.
+- The MultiSelect submits in React Aria's selection order, which is insertion order in practice.
+- Partly typed segments live in React Aria's own state. An unrelated URL change while typing may reset them.
+
+No deferred minors.
+
