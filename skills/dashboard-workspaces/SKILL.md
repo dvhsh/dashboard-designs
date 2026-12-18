@@ -14,7 +14,7 @@ People belong to workspaces, with a role in each (`owner`, `admin` or `member`).
 3. Read and write only through `scopedRepo(db, collection, orgId)`:
    - It puts `orgId` into every filter and every insert, and never takes one from the caller.
    - It answers "not found" for another workspace's ids, on `findById`, `update` and `remove`.
-4. The `tenant-scope` rule fails any `.repo(<org collection>` outside `src/lib/db/scoped.ts`.
+4. The `tenant-scope` rule is structural. A file that imports a workspace collection may not call `repo(` (only `scoped.ts` may), and `defineOrgCollection` lives only in `src/lib/db/collections/`.
 
 `src/lib/projects/projects.ts` and `/projects` are the worked example.
 
@@ -27,7 +27,9 @@ People belong to workspaces, with a role in each (`owner`, `admin` or `member`).
 | Switcher | `WorkspaceSwitcher` in the app shell's `status` slot. Switching reloads, so server pages read the new workspace. **New workspace** creates one and makes it active. |
 | Settings | `/settings/workspace`: rename, members and their roles, remove, invite, cancel, leave. The plugin checks each role and refuses to lose the last owner. |
 | Invitations | The `workspace-invite` mail links to `/workspace-invite?id=`. `acceptWorkspaceInvite` accepts only for the account the invitation was sent to, then makes the workspace active. |
-| Account deletion | An owner of a workspace others still use is refused (`workspaces.errors.ownerLeft`) |
+| Roles | `setMemberRole`: owners and admins manage, only an owner grants or removes ownership, and the last owner stays |
+| Invites | `inviteMember`: existing accounts only, because sign-up is invite-only. Invite them to the app first. |
+| Account deletion | Refused when others use a workspace the person owns and none of them owns it. A workspace the person was alone in goes, with its data (`purgeWorkspaceData`). |
 
 ## Rulings
 

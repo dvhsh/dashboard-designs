@@ -29,6 +29,7 @@ export const SwitcherSelect = ({ workspaces, active }: SwitcherSelectProps) => {
   const text = useText();
   const id = useId();
   const [creating, setCreating] = useState(false);
+  const [switchError, setSwitchError] = useState<string>();
   const [state, create] = useActionState(createWorkspaceAction, {});
   useEffect(() => {
     if (state.ok) window.location.reload();
@@ -45,8 +46,11 @@ export const SwitcherSelect = ({ workspaces, active }: SwitcherSelectProps) => {
             id={`${id}-ws`}
             value={active}
             onChange={async (e) => {
-              await setActiveWorkspaceAction(e.target.value);
-              window.location.reload();
+              const state = await setActiveWorkspaceAction(e.target.value).catch(() => ({
+                error: "workspaces.errors.refused",
+              }));
+              if (state.error) setSwitchError(state.error);
+              else window.location.reload();
             }}
           >
             {active ? null : <option value="">{t("none")}</option>}
@@ -58,6 +62,7 @@ export const SwitcherSelect = ({ workspaces, active }: SwitcherSelectProps) => {
           </Select>
         </>
       ) : null}
+      {switchError ? <p className="text-danger">{text(switchError)}</p> : null}
       {creating ? (
         <form action={create} className="flex flex-col gap-1">
           <Label htmlFor={`${id}-name`}>{t("newName")}</Label>

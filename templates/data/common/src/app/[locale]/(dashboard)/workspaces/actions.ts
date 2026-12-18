@@ -12,9 +12,11 @@ import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth/auth";
 import { actorFrom } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
+import { AppError } from "@/lib/errors";
 import { reportError } from "@/lib/observability/report-error";
 import { createProject } from "@/lib/projects/projects";
-import { acceptWorkspaceInvite } from "@/lib/workspaces/invites";
+import { acceptWorkspaceInvite, inviteMember } from "@/lib/workspaces/invites";
+import { setMemberRole } from "@/lib/workspaces/roles";
 import type { WorkspaceState } from "@/lib/workspaces/state";
 
 const ctx = async () => ({ auth: await getAuth(), headers: await headers() });
@@ -75,20 +77,18 @@ export const renameWorkspaceAction = async (
   return attempt(() => auth.api.updateOrganization({ body: { data: { name } }, headers: h }));
 };
 
-/** Invites an address to the active workspace with a role. */
+/** Invites an existing account to the active workspace with a role. */
 export const inviteMemberAction = async (
   _: WorkspaceState,
   form: FormData,
 ): Promise<WorkspaceState> => {
-  const email = String(form.get("email") ?? "")
-    .trim()
-    .toLowerCase();
-  const role = String(form.get("role") ?? "member");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "errors.fieldEmail" };
-  if (!["member", "admin"].includes(role)) return { error: "workspaces.errors.refused" };
   const { auth, headers: h } = await ctx();
-  return attempt(() =>
-    auth.api.createInvitation({ body: { email, role: role as "member" | "admin" }, headers: h }),
+  const actor = await actorFrom(h, auth);
+  if (!actor) return { error: "errors.UNAUTHORIZED" };
+  return inviteMember(
+    actor,
+    { email: String(form.get("email") ?? ""), role: String(form.get("role") ?? "member") },
+    { auth, headers: h },
   );
 };
 
@@ -98,16 +98,15 @@ export const cancelInviteAction = async (invitationId: string): Promise<Workspac
   return attempt(() => auth.api.cancelInvitation({ body: { invitationId }, headers: h }));
 };
 
-/** Changes a member's role. */
+/** Changes a member's role; only an owner touches ownership, and the last owner stays. */
 export const setMemberRoleAction = async (
   memberId: string,
   role: string,
 ): Promise<WorkspaceState> => {
-  if (!["member", "admin", "owner"].includes(role)) return { error: "workspaces.errors.refused" };
   const { auth, headers: h } = await ctx();
-  return attempt(() =>
-    auth.api.updateMemberRole({ body: { memberId, role: role as "member" }, headers: h }),
-  );
+  const actor = await actorFrom(h, auth);
+  if (!actor) return { error: "errors.UNAUTHORIZED" };
+  return setMemberRole(actor, memberId, role, { auth, headers: h });
 };
 
 /** Removes a member. */
@@ -140,6 +139,8 @@ export const createProjectAction = async (
     await createProject(actor, String(form.get("name") ?? ""), { auth, db: await getDb() });
     return { ok: true };
   } catch (error) {
-    return { error: (error as { message?: string }).message ?? "workspaces.errors.refused" };
+    if (error instanceof AppError) return { error: error.message };
+    reportError("error", error, { area: "workspaces", step: "project" });
+    return { error: "workspaces.errors.refused" };
   }
 };

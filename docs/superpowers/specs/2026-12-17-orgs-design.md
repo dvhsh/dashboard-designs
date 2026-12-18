@@ -83,3 +83,34 @@ Most real dashboards are shared: a company, a team or a client each get a worksp
 - `tests/lib/auth/*`: an invitation is accepted only by its addressee's account. The last owner cannot be removed (plugin behaviour, pinned by a test).
 - Stack architecture rule: a fixture file with `db.repo(projects)` fails, through the real rule run against the template tree.
 - No markup tests.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Role changes went straight to the plugin. An admin could make themselves owner, and the last owner could step down. `setMemberRole` now lets only an owner touch ownership, and keeps the last owner (`roles.db.test.ts`).
+- The `tenant-scope` rule matched identifiers, so an alias or a renamed import slipped past. It is structural now:
+  - A file that imports a workspace collection may not call `repo(` at all, except `scoped.ts`.
+  - `defineOrgCollection` may only appear in `src/lib/db/collections/`.
+
+  A planted alias leak (`import { projects as p }`, then `db.repo(c)`) now fails the rule.
+- Account deletion left memberships behind and orphaned workspaces. A workspace the person was alone in now goes with its invitations and every workspace row (`purgeWorkspaceData`). Their memberships go too. The owner guard now refuses only when others use the workspace and none of them owns it, so an owner with a co-owner may leave (`delete.db.test.ts`).
+- An invitation to an address with no account was a dead end, because sign-up is invite-only. Inviting such an address is now refused with a message saying how to invite them to the app first (`invites.db.test.ts`).
+- Minor, fixed:
+  - A stale active workspace no longer shows as active.
+  - The switcher shows a failed switch instead of reloading.
+  - Project creation hides raw errors.
+  - Projects list newest first at the database.
+  - Each person may create 10 workspaces at most (`organizationLimit`).
+
+Rulings on the rest:
+
+- The switcher fetches twice per request because the shell renders the status slot for phone and desktop. That is two cheap reads.
+- The invite mail uses the inviter's language. The inviter's name is escaped and only ever shown as text.
+- Default plugin roles are used, and no browser client plugin is needed. The spec's mention of `ac` and `organizationClient` is superseded.
+- API keys have no workspace (`orgId` null), so `requireMember` refuses them.
+
+No deferred minors.
+

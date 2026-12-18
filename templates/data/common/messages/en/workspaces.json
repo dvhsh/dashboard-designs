@@ -6,7 +6,9 @@
     "otherEmail": "This invitation is for another email address. Sign in with that address.",
     "ownerLeft": "You own a workspace with other members. Hand it over or delete it first.",
     "refused": "That did not work. You may not have the role for it.",
-    "name": "A workspace name is 1 to 60 characters."
+    "name": "A workspace name is 1 to 60 characters.",
+    "lastOwner": "A workspace needs an owner. Make someone else an owner first.",
+    "noAccount": "That address has no account here. Invite them to the app first, from Settings."
   },
   "title": "Workspace",
   "inviteTitle": "Workspace invitation",

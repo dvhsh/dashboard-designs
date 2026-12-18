@@ -23,7 +23,7 @@ type Deps = { auth: Auth; db: Db; now?: () => Date };
  */
 export const listProjects = async (actor: Actor, { auth, db }: Deps): Promise<Project[]> => {
   const { orgId } = await requireMember(actor, { auth });
-  const page = await scopedRepo(db, projects, orgId).findMany({ limit: 200 });
+  const page = await scopedRepo(db, projects, orgId).findMany({ limit: 200, order: "desc" });
   return page.items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 };
 
