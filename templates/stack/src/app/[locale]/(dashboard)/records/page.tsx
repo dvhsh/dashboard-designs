@@ -8,12 +8,14 @@
 
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
+import { RecordsImport } from "@/components/records/records-import";
 import { RecordsView } from "@/components/records/records-view";
 import { Card } from "@/components/shared/card";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { PAGE_SIZE } from "@/constants/data-views";
 import { titled } from "@/i18n/metadata";
 import { Messages } from "@/i18n/provider";
+import { importRecordsAction } from "./actions";
 
 export const generateMetadata = titled("records.title");
 
@@ -25,7 +27,10 @@ const RecordsPage = ({ searchParams }: { searchParams: Promise<Search> }) => {
   return (
     <Messages ns={["records", "inputs"]}>
       <main id="main" className="mx-auto flex max-w-5xl flex-col gap-5 p-5">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold">{t("title")}</h1>
+          <RecordsImport importAction={importRecordsAction} />
+        </div>
         <Card>
           <Suspense fallback={<TableSkeleton rows={PAGE_SIZE} columns={4} />}>
             <RecordsView searchParams={searchParams} />

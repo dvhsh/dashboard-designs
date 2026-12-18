@@ -24,5 +24,21 @@
   "createdFilter": "Created between",
   "createdFromOnly": "From {date}",
   "createdUntilOnly": "Until {date}",
-  "clearDates": "Clear dates"
+  "clearDates": "Clear dates",
+  "exportCsv": "Export CSV",
+  "import": {
+    "open": "Import CSV",
+    "title": "Import records",
+    "description": "Columns: title, kind, amount and an optional createdAt (2026-12-17, or 2026-12-17T10:00:00Z). Nothing is added until you confirm.",
+    "file": "CSV file",
+    "summary": "{good, plural, one {# row is} other {# rows are}} ready. {bad, plural, =0 {No problems.} one {# row has a problem.} other {# rows have problems.}}",
+    "problem": "Line {line}: {field}, {message}",
+    "missing": "The file has no {fields} column.",
+    "duplicate": "The {fields} column appears twice.",
+    "run": "Import {count, plural, one {# row} other {# rows}}",
+    "done": "{count, plural, one {# record} other {# records}} imported",
+    "invalid": "Some rows are not valid. Nothing was imported.",
+    "tooMany": "That is more rows than one import takes. Nothing was imported.",
+    "parseError": "Line {line}: the file is not valid CSV."
+  }
 }

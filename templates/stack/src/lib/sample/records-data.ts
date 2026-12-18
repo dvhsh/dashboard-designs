@@ -16,10 +16,11 @@ import {
 } from "@/lib/data-views/paging";
 import { dayAfterIso } from "@/lib/dates/calendar-date";
 import type { SampleRecord } from "@/lib/query/records";
+import { RECORD_KINDS } from "@/lib/sample/record-schema";
 
 export { RECORD_SORTS, type SampleRecord } from "@/lib/query/records";
 
-const KINDS = ["Invoice", "Deploy", "Report", "Ticket", "Alert"];
+const KINDS = RECORD_KINDS;
 const START = Date.UTC(2026, 0, 1);
 const HOUR = 3_600_000;
 
@@ -37,6 +38,20 @@ const seed = (): SampleRecord[] =>
 // can come back on another request: fine for a sample, never for real data (a data tier deletes
 // in its database; dashboard-feedback's SKILL.md has the queries).
 let ROWS = seed();
+
+/** The most rows the sample keeps, so repeated imports cannot grow a server's memory without end. */
+const MAX_ROWS = 20_000;
+
+/**
+ * Adds sample records with fresh ids.
+ * @param rows Records without ids.
+ * @returns The added records.
+ */
+export const addRecords = (rows: Omit<SampleRecord, "id">[]): SampleRecord[] => {
+  const added = rows.map((row) => ({ ...row, id: `imp-${crypto.randomUUID()}` }));
+  ROWS = [...ROWS, ...added].slice(-MAX_ROWS);
+  return added;
+};
 
 /**
  * Delete one sample record.
