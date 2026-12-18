@@ -54,3 +54,28 @@ export const checkHoverOnly = (root: string): Violation[] =>
         ]
       : [],
   );
+
+/** A class list that pins an element to the bottom of the viewport. */
+const FIXED_BOTTOM =
+  /className=["'`{][^"'`}]*\bfixed\b[^"'`}]*\bbottom-\d|className=["'`{][^"'`}]*\bbottom-\d[^"'`}]*\bfixed\b/g;
+
+/**
+ * Fixed bottom overlays (toasts, toolbars, banners) clear the phone tab bar: their class list
+ * carries `above-bottom-bar`, which lifts them by `--bottom-bar-h`. The tab bar itself is exempt.
+ * @param root Project root.
+ */
+export const checkBottomBar = (root: string): Violation[] =>
+  code(root)
+    .filter((file) => !file.endsWith("tab-bar.tsx"))
+    .filter((file) =>
+      (stripComments(read(root, file)).match(FIXED_BOTTOM) ?? []).some(
+        (cls) => !cls.includes("above-bottom-bar"),
+      ),
+    )
+    .map((file) =>
+      violation(
+        "bottom-bar",
+        file,
+        "fixed bottom overlay: add above-bottom-bar so it clears the tab bar",
+      ),
+    );

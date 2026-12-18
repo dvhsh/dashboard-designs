@@ -2,7 +2,7 @@
  * @file app-shell.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The dashboard frame: a skip link, a sidebar with the pages on wide screens, and a header with the Menu drawer below lg.
+ * @description The dashboard frame: a skip link, a sidebar with the pages on wide screens, and below lg a header with the Menu drawer and a bottom tab bar.
  * @whererun [SERVER]
  */
 
@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { LanguageMenu } from "./language-menu";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
+import { TabBar } from "./tab-bar";
 
 /**
  * Frame for every dashboard page. Pages render their own `<main id="main">`.
@@ -47,6 +48,7 @@ export const AppShell = ({ children, status }: { children: ReactNode; status?: R
         </footer>
       </aside>
       <div className="min-w-0 flex-1">{children}</div>
+      <TabBar />
     </div>
   );
 };

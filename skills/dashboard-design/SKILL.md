@@ -82,7 +82,19 @@ Only `shadow-1`, `shadow-2`, `shadow-3`, `shadow-none` set depth; `shadow`, `sha
 
 Accent marks the one thing to act on or notice: the primary button, the focused field, the selected row, the change worth seeing. Two accent buttons side by side means one should be secondary. Status colours (`danger` with `danger-fg` for text on it, `warning`, `success`) sit outside the split and appear only for state. Light and dark use the same roles: each colour is `light-dark(light, dark)`, following the system or the theme `ThemeSwitch` pins. Raw colours (`#fff`, `rgb()`, `oklch()`) anywhere in `src/` fail (`raw-colors`), except in `theme.css`, `src/constants/pwa.ts` (the manifest and offline page need literals: keep them equal to the light theme's page background and text) and `src/app/manifest.ts`. In-page anchors (`href="#add"`) are not colours.
 
-## 7. Skeleton loaders
+## 7. Text and layout rules
+
+| Rule | How | Checked by |
+|---|---|---|
+| Sentence case | Buttons, labels, headings and menus capitalise only the first word and names ("Save changes", not "Save Changes"). | `ui-case`: an English message of three or more words, every one capitalised, fails. Product names go in `UI_CASE_ALLOW` (`tests/architecture/rules/ui-case.ts`). Two-word labels are not checked. |
+| Left-align long text | Paragraphs read from a straight left edge (the start edge in RTL). Centre only a short heading, a button or a one-line empty message. | `text-align`: `text-justify` anywhere, and `text-center` on a `prose` or `max-w-prose` block, fail. |
+| Tight headlines, open body | `text-xl` and up set at most 1.25 times their size; `text-base` at least 1.4. Body text stays `font-normal`. | `theme.test.ts` and `thin-text` |
+| Space above headings | A heading sits closer to what it introduces than to what came before. The MDX `Heading` uses `mt-5 mb-2`. Follow the same ratio in cards and forms. | by eye |
+| Align on the baseline | A row that mixes text sizes (a big number with a small unit or label) uses `items-baseline`, not `items-center`. | by eye |
+| Keep Delete away from Save | A destructive action never sits next to the everyday one. Put it on the opposite edge of the row, or in its own danger section behind a `Disclosure` (settings puts Delete account there), and confirm it (`DangerDialog`, `HoldToConfirm`). | by eye |
+| Muted colour in dark mode | Dark accent and status colours have lower oklch chroma than the light ones, so they don't vibrate on a dark page. | `theme.test.ts` |
+
+## 8. Skeleton loaders
 
 - Every route has a `loading.tsx` that renders `RouteSkeleton` or another `*Skeleton` from `src/components/shared/` (`loading-files`).
 - Every `<Suspense>` has `fallback={<...Skeleton />}` (`skeletons`).
@@ -100,6 +112,9 @@ Accent marks the one thing to act on or notice: the primary button, the focused 
 ```
 
 ## Building blocks
+
+`Disclosure` (`src/components/shared/disclosure.tsx`) hides advanced or long content behind a summary line. It is a native `<details>`, so the keyboard, screen readers, find-in-page and no-JS all work. Never hide something a person needs to finish the task.
+
 
 | File | Use |
 |---|---|

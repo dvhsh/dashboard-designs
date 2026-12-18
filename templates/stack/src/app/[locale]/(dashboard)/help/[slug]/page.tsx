@@ -11,8 +11,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { headingComponents } from "@/components/mdx/heading";
+import { SharedElement } from "@/components/shared/shared-element";
 import { HELP_PAGES, helpPage } from "@/content/help/index";
 import { Link } from "@/i18n/navigation";
+import { sharedName } from "@/lib/ui/shared-name";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,7 +31,8 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 
 /** Renders one help page, or 404 for a slug not in the registry. */
 const HelpArticle = async ({ params }: Props) => {
-  const load = helpPage((await params).slug);
+  const { slug } = await params;
+  const load = helpPage(slug);
   if (!load) notFound();
   const { default: Body, meta } = await load();
   const t = await getTranslations("help");
@@ -40,7 +43,9 @@ const HelpArticle = async ({ params }: Props) => {
       </Link>
       {/* Help pages are written in English only; the chrome around them is translated. */}
       <article className="help-article" lang="en">
-        <h1 className="text-2xl font-semibold">{meta.title}</h1>
+        <SharedElement name={sharedName("help", slug)}>
+          <h1 className="text-2xl font-semibold">{meta.title}</h1>
+        </SharedElement>
         <Body components={headingComponents((heading) => t("anchor", { heading }))} />
       </article>
     </main>

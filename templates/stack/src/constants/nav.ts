@@ -12,15 +12,33 @@ import type { AppPath } from "@/i18n/navigation";
 
 /**
  * One page the palette can open. `label` and `keywords` are message keys; `keywords` names a
- * space-separated list of words that match searches the label does not contain.
+ * space-separated list of words that match searches the label does not contain. `tab` puts it in
+ * the phone tab bar (the first four count). `children` are pages below it: the sidebar lists them
+ * under it, the phone drawer opens them as a second layer.
  */
-export type NavItem = { href: AppPath; label: MessageKey; keywords?: MessageKey };
+export type NavItem = {
+  href: AppPath;
+  label: MessageKey;
+  keywords?: MessageKey;
+  tab?: boolean;
+  children?: NavItem[];
+};
 
 export const NAV: NavItem[] = [
-  { href: "/overview", label: "nav.overview" },
-  { href: "/records", label: "nav.records", keywords: "nav.keywords.records" },
-  { href: "/settings", label: "nav.settings", keywords: "nav.keywords.settings" },
-  { href: "/help", label: "nav.help", keywords: "nav.keywords.help" },
+  { href: "/overview", label: "nav.overview", tab: true },
+  { href: "/records", label: "nav.records", keywords: "nav.keywords.records", tab: true },
+  {
+    href: "/settings",
+    label: "nav.settings",
+    keywords: "nav.keywords.settings",
+    tab: true,
+    children: [
+      { href: "/settings/security", label: "nav.security" },
+      { href: "/settings/workspace", label: "nav.workspace" },
+      { href: "/settings/webhooks", label: "nav.webhooks" },
+    ],
+  },
+  { href: "/help", label: "nav.help", keywords: "nav.keywords.help", tab: true },
   ...TARGET_NAV,
 ];
 

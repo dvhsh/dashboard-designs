@@ -65,6 +65,9 @@ All live in `src/components/shared/motion/`.
 | Button press | `Press` (any clickable) | every button; never on text links. Tabs, toggles and menus add `activateOn="pointerdown"` (`dashboard-performance`) |
 | Tab indicator | `TabIndicator` | view switches; arrow keys move; pass `panelId` and give the panel `role="tabpanel"` and `aria-labelledby={tabId(panelId, value)}` |
 | Number counter | `AnimatedNumber` | KPIs that change; never tables of numbers |
+| Change highlight | `useChangeFlash(value)` | a value or row that changes while the person looks (polled counts, live rows): spread its props on the element for a 1.2 s accent halo. The first value, and the first after loading, never flash |
+| Shared element | `SharedElement` with `sharedName(kind, id)` | a list item that opens its own page: wrap the item's title and the page's `<h1>` with the same name, and the browser morphs one into the other (View Transitions; no config on Next 16.3+). One name per item, unique on the page |
+| Hover menu | `HoverMenu` | hover submenus. Menu aim (`src/lib/ui/menu-aim.ts`) keeps the open submenu while the pointer crosses other items on its way there, on either side. Click and ArrowRight open it too. Click menus don't need it |
 | Expanding cards | `ExpandingCard` | detail on demand; content around reflows |
 | Magnetic buttons | `Magnetic` | decorative, see limits |
 | Mouse spotlight | `Spotlight` | decorative, see limits |
