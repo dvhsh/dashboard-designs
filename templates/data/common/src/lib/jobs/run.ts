@@ -60,14 +60,14 @@ export const claimJob = (db: Db, job: Job, now: Date): Promise<Job | null> =>
   );
 
 /** Runs a handler, failing it with "timeout" past JOB_TIMEOUT_MS. */
-const withTimeout = <R>(work: (signal: AbortSignal) => Promise<R>): Promise<R> => {
+const withTimeout = <R>(work: (signal: AbortSignal) => Promise<R>, ms: number): Promise<R> => {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       controller.abort();
       reject(new Error("timeout"));
-    }, JOB_TIMEOUT_MS);
+    }, ms);
   });
   return Promise.race([work(controller.signal), limit]).finally(() => clearTimeout(timer));
 };
@@ -82,11 +82,14 @@ export const runJobs = async ({
   handlers = JOB_HANDLERS,
   now = () => new Date(),
   limit = 20,
+  timeoutMs = JOB_TIMEOUT_MS,
 }: {
   db: Db;
   handlers?: JobHandlers;
   now?: () => Date;
   limit?: number;
+  /** A handler's time limit; JOB_TIMEOUT_MS unless a test needs less. */
+  timeoutMs?: number;
 }): Promise<{ ran: number }> => {
   const repo = db.repo(jobs);
   const at = now();
@@ -112,8 +115,10 @@ export const runJobs = async ({
       }
       try {
         const result =
-          (await withTimeout((signal) => handler(job.payload as never, { db, now, signal }))) ??
-          null;
+          (await withTimeout(
+            (signal) => handler(job.payload as never, { db, now, signal }),
+            timeoutMs,
+          )) ?? null;
         await finish({
           status: "done",
           result: isJson(result) ? (result as Json) : null,
