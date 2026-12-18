@@ -12,6 +12,7 @@ import { notificationPrefs, notifications } from "@/lib/db/collections/notificat
 import { passkeyEnrolments } from "@/lib/db/collections/passkey-enrolments";
 import { projects } from "@/lib/db/collections/projects";
 import { uploads } from "@/lib/db/collections/uploads";
+import { webhookDeliveries, webhookEndpoints } from "@/lib/db/collections/webhooks";
 import type { Collection, Doc } from "@/lib/db/types";
 
 /** Add each new collection here. */
@@ -24,4 +25,6 @@ export const COLLECTIONS: Collection<Doc>[] = [
   notifications as unknown as Collection<Doc>,
   notificationPrefs as unknown as Collection<Doc>,
   projects as unknown as Collection<Doc>,
+  webhookEndpoints as unknown as Collection<Doc>,
+  webhookDeliveries as unknown as Collection<Doc>,
 ];

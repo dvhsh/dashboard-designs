@@ -42,3 +42,24 @@ test("each workspace sees only its own projects", async () => {
   await auth.api.setActiveOrganization({ body: { organizationId: a?.id }, headers: ana.headers });
   expect((await listProjects(await actor(), { auth, db })).map((p) => p.name)).toEqual(["Alpha"]);
 });
+
+test("a failing webhook emit never fails the project it follows", async () => {
+  const ana = await signUp(auth, "ana@x.dev");
+  const a = await auth.api.createOrganization({
+    body: { name: "A", slug: "a" },
+    headers: ana.headers,
+  });
+  await auth.api.setActiveOrganization({ body: { organizationId: a?.id }, headers: ana.headers });
+  const broken: Db = {
+    ...db,
+    repo: ((c: { name: string }) =>
+      c.name === "webhook_endpoints"
+        ? { ...db.repo(c as never), findMany: async () => Promise.reject(new Error("db hiccup")) }
+        : db.repo(c as never)) as Db["repo"],
+  };
+  const made = await createProject((await actorFrom(ana.headers, auth)) as never, "Alpha", {
+    auth,
+    db: broken,
+  });
+  expect(made.name).toBe("Alpha");
+});
