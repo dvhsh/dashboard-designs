@@ -32,7 +32,9 @@ export const VerifyTotpForm = ({ next }: { next: string }) => {
         autoCapitalize="none"
         spellCheck={false}
         required
-        error={state.fields?.code ?? t("form.codeHint")}
+        attempt={state}
+        error={state.fields?.code}
+        hint={t("form.codeHint")}
       />
       <Label className="flex items-center gap-2 text-sm">
         <Checkbox name="trust" />

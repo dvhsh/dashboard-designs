@@ -150,6 +150,15 @@ describe("CommandPalette", () => {
     expect(items()).toEqual(expect.arrayContaining(["Overview", "Records", "Archive all"]));
   });
 
+  test("an accented query still finds the page", async () => {
+    stubFetch();
+    mount();
+    key("k", { ctrlKey: true });
+    type("Récörds");
+    await wait(10);
+    expect(items()).toContain("Records");
+  });
+
   test("selecting a page navigates and records a visit", () => {
     mount();
     key("k", { ctrlKey: true });
