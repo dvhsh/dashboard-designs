@@ -6,11 +6,11 @@
  * @whererun [SERVER]
  */
 
+import { DELETE_WORD } from "@/lib/account/delete-word";
 import type { Auth } from "@/lib/auth/auth";
 import type { FormState } from "@/lib/auth/forms";
 
-/** The word the person types to confirm. */
-export const DELETE_WORD = "delete";
+export { DELETE_WORD };
 
 const messageOf = (error: unknown): string =>
   String(

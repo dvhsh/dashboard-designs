@@ -102,3 +102,18 @@ Then, on a fresh database:
 3. Open the link again: it says the link has expired, was used, or was revoked.
 4. Back on `/register`, the page says accounts are by invite only.
 5. Sign in on two browsers, change the password on one, and check that the other is signed out.
+
+## Account lifecycle
+
+`/settings` lets a person manage their own account end to end.
+
+- **Change email** (`EmailForm`, `changeEmailForm` in `src/lib/account/email.ts`). better-auth's `changeEmail` runs with `sendChangeEmailConfirmation`: a confirmed address gets the `change-email` mail and must approve the move, so a stolen session cannot take the account. The new address is then verified. A never-confirmed address moves at once (`updateEmailWithoutVerification`). Failures answer like success, so nothing says whether an address is taken.
+- **Download my data** (`GET /api/account/export`, 5 an hour). `collectAccountData` returns a JSON file holding the profile, sign-ins, passkeys, API keys (prefix only), uploads, notifications with their settings, and audit entries. It holds no tokens, hashes or secrets.
+- **Delete account** (`DeleteAccount`, a `DangerDialog` with the typed word `delete`, plus the password for password accounts). better-auth's `deleteUser` removes the auth rows. Its `beforeDelete` hook does two things:
+  - It refuses the last admin (`account.errors.lastAdmin`).
+  - It calls `purgeAccountData` (uploads and their bytes, notifications, settings, open invites). Audit entries stay.
+
+  A purge failure is reported at `error` and the deletion goes on.
+
+When you add a collection that belongs to a person, add it to `purgeAccountData` and `collectAccountData`.
+
