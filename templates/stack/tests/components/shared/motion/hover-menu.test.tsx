@@ -38,4 +38,26 @@ describe("HoverMenu", () => {
     });
     expect(document.body.textContent).toContain("Export as file");
   });
+
+  test("ArrowRight moves focus into the submenu; Escape closes it and returns focus", () => {
+    render(<HoverMenu items={items} />);
+    button("Export").focus();
+    act(() => {
+      button("Export").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    const panel = document.querySelector("[data-submenu]") as HTMLElement;
+    expect(panel.contains(document.activeElement)).toBe(true);
+    act(() => {
+      panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(document.body.textContent).not.toContain("Export as file");
+    expect(document.activeElement).toBe(button("Export"));
+  });
+
+  test("uses the disclosure pattern: expanded and controls, no menu popup claim", () => {
+    render(<HoverMenu items={items} />);
+    act(() => button("Share").click());
+    expect(button("Share").hasAttribute("aria-haspopup")).toBe(false);
+    expect(document.getElementById(button("Share").getAttribute("aria-controls") ?? "")).not.toBeNull();
+  });
 });

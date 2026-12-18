@@ -96,7 +96,7 @@ export const Toaster = () => {
       ref={list}
       aria-label={t("notifications")}
       data-expanded={String(expanded)}
-      className={`fixed inset-x-4 bottom-4 z-50 sm:right-4 sm:left-auto sm:w-full sm:max-w-md ${expanded ? "flex flex-col gap-2" : "grid items-end"}`}
+      className={`above-bottom-bar fixed inset-x-4 bottom-4 z-50 sm:right-4 sm:left-auto sm:w-full sm:max-w-md ${expanded ? "flex flex-col gap-2" : "grid items-end"}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={onFocus}

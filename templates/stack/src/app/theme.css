@@ -227,6 +227,11 @@
   }
 }
 
+/* Fixed bottom overlays (toasts, toolbars, banners) sit above the tab bar; 0 where none shows. */
+.above-bottom-bar {
+  margin-bottom: var(--bottom-bar-h);
+}
+
 /* Change highlighting: a value that just changed gets an accent halo that fades out. A halo, not a
    fill, so it shows on an accent badge too. Reduced motion drops the fade (the global rule). */
 [data-change-flash] {
