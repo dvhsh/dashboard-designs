@@ -2,7 +2,13 @@
   "title": "Settings",
   "security": "Security",
   "profile": "Profile",
-  "email": "Email: {email}",
+  "email": {
+    "label": "Email address",
+    "save": "Change email",
+    "saving": "Sending…",
+    "sent": "Check {email} and your current inbox: the change waits for the links we sent.",
+    "same": "That is already your email address."
+  },
   "appearance": "Appearance",
   "theme": "Theme",
   "securityLink": "Password, devices and API keys",
@@ -113,5 +119,18 @@
     "saving": "Saving…",
     "saved": "Picture saved",
     "required": "Upload a PNG, JPEG or WebP picture first."
+  },
+  "account": {
+    "title": "Your account",
+    "download": "Download my data",
+    "downloadHint": "A JSON file with your profile, sign-ins, keys, files, notifications and activity. No passwords or secrets.",
+    "delete": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your account, files and notifications are removed now. This cannot be undone.",
+    "password": "Your password",
+    "confirmWord": "Type delete to confirm.",
+    "wrongPassword": "That password is not right.",
+    "deleted": "Account deleted",
+    "signInAgain": "For your safety, sign out and in again, then delete your account."
   }
 }

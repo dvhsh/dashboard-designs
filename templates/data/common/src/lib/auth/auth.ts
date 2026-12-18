@@ -28,6 +28,7 @@ import {
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
 import { currentLocale } from "@/i18n/current-locale";
+import { purgeAccountData } from "@/lib/account/purge";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { captchaConfig } from "@/lib/captcha/config";
@@ -43,6 +44,7 @@ import type { Kv } from "@/lib/kv";
 import { getKv } from "@/lib/kv-store";
 import { getMailer } from "@/lib/mail";
 import {
+  changeEmailMail,
   magicLinkMail,
   passwordChangedMail,
   resetLink,
@@ -52,6 +54,8 @@ import {
 import { type Mail, sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
 import type { Mailer } from "@/lib/mail/types";
+import { reportError } from "@/lib/observability/report-error";
+import { storage as fileStorage } from "@/lib/storage";
 
 /** The header an API key travels in. */
 export const API_KEY_HEADER = "x-api-key";
@@ -140,6 +144,8 @@ export type AuthConfig = {
    * for a real one. Unset: sends are awaited (tests).
    */
   background?: (task: Promise<unknown>) => void;
+  /** Removes the app's own data for a deleted account (purgeAccountData). */
+  purge?: (userId: string) => Promise<void>;
   /** Sign-in refuses unverified emails. Defaults to REQUIRE_EMAIL_VERIFICATION. */
   requireVerification?: boolean;
   /** Which sign-in methods are on. Defaults to SIGN_IN. */
@@ -172,6 +178,7 @@ export const createAuth = ({
   mailer,
   mailDb,
   background,
+  purge,
   requireVerification = REQUIRE_EMAIL_VERIFICATION,
   signIn = SIGN_IN,
   captcha = false,
@@ -271,6 +278,62 @@ export const createAuth = ({
     secret,
     baseURL,
     secondaryStorage: storage(kv),
+    user: {
+      // A confirmed address must approve its own replacement, so a stolen session cannot move the
+      // account; the new address is then verified. A never-confirmed address still verifies the new one.
+      changeEmail: {
+        enabled: true,
+        updateEmailWithoutVerification: false,
+        sendChangeEmailConfirmation: async ({ user, newEmail, url }) =>
+          mail(
+            changeEmailMail(user.email, { url, newEmail }, await mailLang(await currentLocale())),
+          ),
+      },
+      deleteUser: {
+        enabled: true,
+        // The last admin cannot leave: nobody could manage the app. Roles may be comma lists.
+        beforeDelete: async (user) => {
+          const ctx = await instance.$context;
+          const role = (r: unknown) =>
+            String(r ?? "")
+              .split(",")
+              .map((x) => x.trim());
+          if (!role((user as { role?: unknown }).role).includes("admin")) return;
+          const maybe = await ctx.adapter.findMany<{ id: string; role?: string }>({
+            model: "user",
+            where: [{ field: "role", operator: "contains", value: "admin" }],
+          });
+          if (maybe.filter((u) => role(u.role).includes("admin")).length <= 1)
+            throw new APIError("FORBIDDEN", { message: "account.errors.lastAdmin" });
+        },
+        // Only once the user row is gone: a failed delete must leave the account whole.
+        // better-auth removes sessions and accounts; tables without a foreign-key cascade (Mongo)
+        // keep keys, passkeys and two-factor rows, so they go here. A failure is reported with
+        // the user id for a manual sweep, and the deletion stands.
+        afterDelete: async (user) => {
+          const ctx = await instance.$context;
+          const owned: [string, string][] = [
+            ["apikey", "referenceId"],
+            ["apikey", "userId"],
+            ["passkey", "userId"],
+            ["twoFactor", "userId"],
+          ];
+          for (const [model, field] of owned)
+            await ctx.adapter
+              .deleteMany({ model, where: [{ field, value: user.id }] })
+              .catch((error: unknown) =>
+                reportError("warn", error, {
+                  area: "account",
+                  step: `purge-${model}`,
+                  userId: user.id,
+                }),
+              );
+          await purge?.(user.id).catch((error: unknown) =>
+            reportError("error", error, { area: "account", step: "purge", userId: user.id }),
+          );
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // The passkey plugin always loads (its table and types stay put); off, its endpoints 404.
@@ -425,6 +488,7 @@ const buildAuth = (): Auth =>
     mailer: getMailer(),
     mailDb: getDb,
     background: (task) => after(task),
+    purge: async (userId) => purgeAccountData(userId, { db: await getDb(), storage: fileStorage }),
     captcha: captchaConfig() !== null,
   });
 
