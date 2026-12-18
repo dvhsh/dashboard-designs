@@ -35,6 +35,22 @@ describe("spawnGroup", () => {
   });
 });
 
+describe("spawnGroup stop", () => {
+  test("a process that ignores SIGTERM is killed after the grace period", async () => {
+    const group = spawnGroup(
+      process.execPath,
+      ["-e", "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);"],
+      {},
+    );
+    // Let it install its handler first.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const started = Date.now();
+    await group.stop(300);
+    expect(group.child.exitCode !== null || group.child.signalCode !== null).toBe(true);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  }, 10_000);
+});
+
 describe("contentSettled", () => {
   const quiet = 150;
   test("changes before the URL reaches the route do not count", () => {
