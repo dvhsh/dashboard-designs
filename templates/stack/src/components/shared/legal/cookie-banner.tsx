@@ -30,7 +30,7 @@ export const CookieBanner = () => {
     setOpen(false);
   };
   return (
-    <section aria-label={t("label")} className="fixed inset-x-0 bottom-0 z-40 p-3">
+    <section aria-label={t("label")} className="above-bottom-bar fixed inset-x-0 bottom-0 z-40 p-3">
       <Surface level={3} className="frame mx-auto flex max-w-3xl flex-col gap-3 p-4 text-sm">
         <p>
           {t("text")}{" "}

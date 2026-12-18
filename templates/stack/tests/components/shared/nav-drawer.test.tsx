@@ -85,4 +85,17 @@ describe("NavDrawer", () => {
       dialog().querySelector('button[aria-label="Open Settings"]'),
     );
   });
+
+  test("following a link in a layer resets it, so the drawer reopens at the top", () => {
+    open();
+    act(() => dialog().querySelector<HTMLButtonElement>('button[aria-label="Open Settings"]')?.click());
+    const link = [...dialog().querySelectorAll("a")].find((a) => a.textContent === "Security");
+    link?.addEventListener("click", (e) => e.preventDefault());
+    act(() => link?.click());
+    act(() => menu()?.click());
+    expect(dialog().querySelector('button[aria-label="Open Settings"]')).not.toBeNull();
+    expect([...dialog().querySelectorAll("button")].some((b) => b.textContent?.includes("Back"))).toBe(
+      false,
+    );
+  });
 });

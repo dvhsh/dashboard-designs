@@ -2,14 +2,16 @@
  * @file hover-menu.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description A menu whose items open submenus on hover, with menu aim: moving toward the open
- *   submenu across another item keeps it open. Click and keyboard (Enter, ArrowRight) open it too.
+ * @description A list whose items open submenus on hover, with menu aim: moving toward the open
+ *   submenu across another item keeps it open. It follows the disclosure pattern: click or Enter
+ *   opens a submenu, ArrowRight opens it and moves focus in, Escape or ArrowLeft closes it and
+ *   returns focus to its item.
  * @whererun [CLIENT]
  */
 
 "use client";
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useMenuAim } from "@/lib/ui/menu-aim";
 import { Press } from "./press";
 
@@ -23,30 +25,49 @@ export type HoverMenuItem = { id: string; label: ReactNode; submenu: ReactNode }
  */
 export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; className?: string }) => {
   const [active, setActive] = useState<string | null>(null);
+  const [focusIn, setFocusIn] = useState(false);
   const submenu = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const id = useId();
+  // ArrowRight asks for focus in the submenu once it has rendered.
+  useEffect(() => {
+    if (focusIn && active) submenu.current?.focus();
+  }, [focusIn, active]);
+  const close = () => {
+    const opener = active;
+    setActive(null);
+    setFocusIn(false);
+    box.current?.querySelector<HTMLElement>(`[data-item="${opener}"]`)?.focus();
+  };
   const aim = useMenuAim(submenu);
   const current = items.find((item) => item.id === active);
   return (
     <div
+      ref={box}
       className={`relative flex items-start gap-2 ${className ?? ""}`}
       onPointerMove={(e) => aim.move({ x: e.clientX, y: e.clientY })}
       onPointerLeave={() => {
         aim.cancel();
-        setActive(null);
+        // Keyboard focus inside keeps it open.
+        if (!box.current?.contains(document.activeElement)) setActive(null);
       }}
     >
       <ul className="flex flex-col">
         {items.map((item) => (
           <li key={item.id}>
             <Press
+              data-item={item.id}
               aria-expanded={active === item.id}
-              aria-haspopup="true"
+              aria-controls={active === item.id ? `${id}-sub` : undefined}
               onPointerEnter={(e) =>
                 aim.enter({ x: e.clientX, y: e.clientY }, () => setActive(item.id))
               }
               onClick={() => setActive(item.id)}
               onKeyDown={(e) => {
-                if (e.key === "ArrowRight") setActive(item.id);
+                if (e.key === "ArrowRight") {
+                  setActive(item.id);
+                  setFocusIn(true);
+                }
               }}
               className={`concentric flex min-h-6 w-full items-center px-3 text-start text-sm ${active === item.id ? "bg-secondary" : ""}`}
             >
@@ -56,7 +77,17 @@ export const HoverMenu = ({ items, className }: { items: HoverMenuItem[]; classN
         ))}
       </ul>
       {current ? (
-        <div ref={submenu} onPointerEnter={aim.cancel} className="surface-3 frame text-sm">
+        <div
+          ref={submenu}
+          id={`${id}-sub`}
+          data-submenu=""
+          tabIndex={-1}
+          onPointerEnter={aim.cancel}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" || e.key === "ArrowLeft") close();
+          }}
+          className="surface-3 frame text-sm"
+        >
           {current.submenu}
         </div>
       ) : null}

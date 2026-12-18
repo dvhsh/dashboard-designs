@@ -56,7 +56,7 @@ import { checkAriaImports } from "./rules/inputs";
 import { checkMailImports } from "./rules/mail";
 import { checkMdxImports, checkMdxMeta, checkMdxRegistry } from "./rules/mdx";
 import { checkTestMirror } from "./rules/mirror";
-import { checkHoverOnly, checkViewportUnits } from "./rules/mobile";
+import { checkBottomBar, checkHoverOnly, checkViewportUnits } from "./rules/mobile";
 import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rules/motion";
 import { checkExpressiveFence } from "./rules/motion-expressive";
 import { checkDefaultPages } from "./rules/pages";
@@ -155,6 +155,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["no dashes", () => checkNoDashes(root)],
   ["reachability", () => checkReachability(root)],
   ["thin text", () => checkThinText(root)],
+  ["bottom bar", () => checkBottomBar(root)],
   ["sentence case", () => checkUiCase(root)],
   ["text align", () => checkTextAlign(root)],
   ["preview image", () => checkPreviewImage(root)],
