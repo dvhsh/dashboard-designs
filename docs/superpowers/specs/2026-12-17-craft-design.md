@@ -95,7 +95,7 @@ Optical centering is guidance only. No code can know which glyph is lopsided.
 - Local state: `local?: string` and `edited: boolean`.
   - On `blur`, set `local = fieldMessage(...)`.
   - On `input`: if `local` is set, recompute it (it can only clear or change, never appear from nothing). Set `edited = true`.
-- Error shown: `local ?? (edited ? undefined : error)`. `edited` resets when the `error` prop changes (a new submit result).
+- Error shown: `local ?? (edited ? undefined : error)`. `edited` resets when the optional `attempt` prop (the form state object) changes, so a resubmit that returns the same error string shows it again.
 - `aria-invalid` and `aria-describedby` follow the error that is shown. The error `<p>` keeps its id.
 - Caller `onBlur` and `onInput` handlers still run.
 
@@ -123,7 +123,7 @@ Optical centering is guidance only. No code can know which glyph is lopsided.
   - The error appears on blur for an empty required field.
   - Typing a valid value after the error clears it without another blur.
   - A server error hides once the field is edited.
-  - A new `error` prop shows again.
+  - A new `attempt` with the same error shows it again.
   - `aria-invalid` follows the shown error.
 - `tests/lib/command/fold.test.ts`: `"Résumé"` folds to `"resume"`. `paletteFilter("Réglages", "regl")` scores above 0, and so does a match on keywords.
 - `tests/constants/theme.test.ts`: `--color-border` carries an alpha in both `light-dark` arms, and the `prefers-contrast` value has none. This is the one CSS assertion, because a later "fix" that makes it solid again would undo the goal silently.
