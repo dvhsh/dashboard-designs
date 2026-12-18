@@ -9,10 +9,18 @@
 import type { ReactNode } from "react";
 import { TotpGate } from "@/components/auth/totp-gate";
 import { AppShell } from "@/components/shared/app-shell";
+import { NotificationBell } from "@/components/shared/notification-bell";
+import { Messages } from "@/i18n/provider";
 
 /** Wraps dashboard pages in the shell. */
 const DashboardLayout = ({ children }: { children: ReactNode }) => (
-  <AppShell>
+  <AppShell
+    status={
+      <Messages ns={["notifications"]}>
+        <NotificationBell />
+      </Messages>
+    }
+  >
     <TotpGate>{children}</TotpGate>
   </AppShell>
 );

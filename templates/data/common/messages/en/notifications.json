@@ -1,0 +1,23 @@
+{
+  "bell": "Notifications",
+  "bellUnread": "Notifications, {count} unread",
+  "title": "Notifications",
+  "empty": "Nothing yet. When something needs you, it shows up here.",
+  "markAllRead": "Mark all read",
+  "unread": "Unread",
+  "test": "Send a test notification",
+  "testSent": "Test notification sent",
+  "text": {
+    "inviteAccepted": "{email} accepted your invite.",
+    "test": "This is a test notification."
+  },
+  "prefs": {
+    "title": "Email notifications",
+    "hint": "Notifications always show in the app. Choose which also come by email.",
+    "invite": "Someone accepts your invite",
+    "system": "System messages",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved"
+  }
+}

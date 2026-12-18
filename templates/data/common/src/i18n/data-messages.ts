@@ -9,8 +9,9 @@
 import account from "../../messages/en/account.json";
 import auth from "../../messages/en/auth.json";
 import email from "../../messages/en/email.json";
+import notifications from "../../messages/en/notifications.json";
 import settings from "../../messages/en/settings.json";
 import uploads from "../../messages/en/uploads.json";
 
 /** The data tier's English messages, by namespace. */
-export const DATA_MESSAGES = { account, auth, email, settings, uploads };
+export const DATA_MESSAGES = { account, auth, email, notifications, settings, uploads };
