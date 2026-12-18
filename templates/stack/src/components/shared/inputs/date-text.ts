@@ -38,3 +38,23 @@ export const rangeProblem = (
     return `inputs.dateTooLate?${new URLSearchParams({ max: formatIso(bounds.max, locale) })}`;
   return undefined;
 };
+
+/** A range as ISO strings. */
+export type IsoRange = { from: string; to: string };
+
+/**
+ * What a range picker does with a change: a reversed range stays on screen as a draft and is
+ * never handed on (a filter would drop it and wipe what was typed); anything else is handed on.
+ * @param r The new range, or null when cleared.
+ * @returns `draft` to show instead of the value, and `emit` for onChange (undefined: do not call).
+ */
+export const rangeUpdate = (
+  r: { start: CalendarDate; end: CalendarDate } | null,
+): {
+  draft: { start: CalendarDate; end: CalendarDate } | null;
+  emit: IsoRange | null | undefined;
+} => {
+  if (!r) return { draft: null, emit: null };
+  if (r.end.compare(r.start) < 0) return { draft: r, emit: undefined };
+  return { draft: null, emit: { from: r.start.toString(), to: r.end.toString() } };
+};

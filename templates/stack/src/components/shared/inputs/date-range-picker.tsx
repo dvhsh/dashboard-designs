@@ -22,7 +22,7 @@ import {
 } from "react-aria-components";
 import { CalendarBody } from "@/components/shared/inputs/calendar-body";
 import { SEGMENT } from "@/components/shared/inputs/date-picker";
-import { rangeProblem } from "@/components/shared/inputs/date-text";
+import { type IsoRange, rangeProblem, rangeUpdate } from "@/components/shared/inputs/date-text";
 import { BOX, type ShellProps } from "@/components/shared/inputs/input-item";
 import { InputPopover } from "@/components/shared/inputs/input-popover";
 import { ShellLabel } from "@/components/shared/inputs/shell-label";
@@ -31,10 +31,9 @@ import { useShownError } from "@/components/shared/inputs/use-shown-error";
 import { Press } from "@/components/shared/motion/press";
 import { ariaLocale } from "@/i18n/aria-locale";
 import { useText } from "@/i18n/use-text";
-import { parseIsoDate, toIsoDate } from "@/lib/dates/calendar-date";
+import { parseIsoDate } from "@/lib/dates/calendar-date";
 
-/** A range as ISO strings. */
-export type IsoRange = { from: string; to: string };
+export type { IsoRange };
 
 /** Props for {@link DateRangePicker}. */
 export type DateRangePickerProps = ShellProps & {
@@ -45,6 +44,8 @@ export type DateRangePickerProps = ShellProps & {
   min?: string;
   max?: string;
   presets?: boolean;
+  /** The zone presets count "today" in: the filter's own zone. Defaults to the browser's. */
+  timeZone?: string;
   "aria-describedby"?: string;
 };
 
@@ -79,13 +80,15 @@ export const DateRangePicker = ({
   min,
   max,
   presets = false,
+  timeZone,
   "aria-describedby": describedBy,
 }: DateRangePickerProps) => {
   const text = useText();
   const locale = ariaLocale(useLocale());
   const { shown, edit } = useShownError(error, attempt);
   const [own, setOwn] = useState<Range | null>(toRange(defaultValue));
-  const current = value !== undefined ? toRange(value) : own;
+  const [draft, setDraft] = useState<Range | null>(null);
+  const current = draft ?? (value !== undefined ? toRange(value) : own);
   const reversed = current && current.end.compare(current.start) < 0;
   const note =
     shown ??
@@ -95,8 +98,10 @@ export const DateRangePicker = ({
 
   const set = (r: Range | null) => {
     edit();
+    const { draft: next, emit } = rangeUpdate(r);
+    setDraft(next);
     if (value === undefined) setOwn(r);
-    onChange?.(r ? { from: toIsoDate(r.start), to: toIsoDate(r.end) } : null);
+    if (emit !== undefined) onChange?.(emit);
   };
 
   return (
@@ -148,7 +153,7 @@ export const DateRangePicker = ({
                 key={key}
                 type="button"
                 className="rounded-2 border px-2 py-px text-sm"
-                onClick={() => set(PRESETS[key](today(getLocalTimeZone())))}
+                onClick={() => set(PRESETS[key](today(timeZone ?? getLocalTimeZone())))}
               >
                 {text(`inputs.presets.${key}`)}
               </Press>

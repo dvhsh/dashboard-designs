@@ -6,7 +6,7 @@
  * @whererun [SERVER]
  */
 
-import { parseIsoDate } from "@/lib/dates/calendar-date";
+import { dayAfterIso, parseIsoDate } from "@/lib/dates/calendar-date";
 
 /** Sample owners: ids and display names (names are data, not copy). */
 export const REPORT_OWNERS = [
@@ -39,14 +39,30 @@ export type ReportState = {
 const text = (v: FormDataEntryValue | null): string => (typeof v === "string" ? v : "");
 
 /**
- * Checks a submitted report.
- * @param form The submitted form.
- * @param today Today as `YYYY-MM-DD`, for the due date.
+ * The day "today" means for the person: the browser's date when it is within a day of the
+ * server's (time zones put them up to a day apart), else the server's.
+ * @param sent The form's `today`, from the browser.
+ * @param server The server's today, UTC.
  */
-export const checkReport = (form: FormData, today: string): ReportState => {
+const personToday = (sent: string, server: string): string => {
+  const day = parseIsoDate(sent);
+  if (!day) return server;
+  const iso = day.toString();
+  return iso === server || dayAfterIso(iso) === server || dayAfterIso(server) === iso
+    ? iso
+    : server;
+};
+
+/**
+ * Checks a submitted report.
+ * @param form The submitted form; `today` is the browser's date.
+ * @param serverToday Today on the server as `YYYY-MM-DD` (UTC).
+ */
+export const checkReport = (form: FormData, serverToday: string): ReportState => {
+  const today = personToday(text(form.get("today")), serverToday);
   const values: ReportValues = {
     owner: text(form.get("owner")),
-    tags: form.getAll("tags").map(text),
+    tags: [...new Set(form.getAll("tags").map(text))],
     due: text(form.get("due")),
   };
   // A file input with nothing picked still sends one empty, nameless file.

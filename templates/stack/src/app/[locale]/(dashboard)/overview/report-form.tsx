@@ -8,8 +8,9 @@
 
 "use client";
 
+import { getLocalTimeZone, today } from "@internationalized/date";
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Card } from "@/components/shared/card";
 import { InlineNotice } from "@/components/shared/inline-notice";
 import { Combobox } from "@/components/shared/inputs/combobox";
@@ -17,6 +18,7 @@ import { DatePicker } from "@/components/shared/inputs/date-picker";
 import { FileInput } from "@/components/shared/inputs/file-input";
 import { MultiSelect } from "@/components/shared/inputs/multi-select";
 import { Press } from "@/components/shared/motion/press";
+import { Input } from "@/components/ui/input";
 import {
   REPORT_MAX_BYTES,
   REPORT_MAX_TAGS,
@@ -33,6 +35,10 @@ export const ReportForm = () => {
   const owners = REPORT_OWNERS.map((o) => ({ id: o.id, label: o.label }));
   const tags = REPORT_TAGS.map((id) => ({ id, label: t(`tagNames.${id}`) }));
   const values = state.ok ? undefined : state.values;
+  // The browser's date, so "today" is the person's day, not the server's UTC one. Set after
+  // hydration so the server's HTML and the first client render agree.
+  const [localToday, setLocalToday] = useState("");
+  useEffect(() => setLocalToday(today(getLocalTimeZone()).toString()), []);
   const owner = owners.find((o) => o.id === state.values?.owner)?.label ?? "";
 
   return (
@@ -45,6 +51,7 @@ export const ReportForm = () => {
       ) : null}
       {/* A new state remounts the fields, so their defaults come from what was sent. */}
       <form key={JSON.stringify(state)} action={action} className="flex flex-col gap-4">
+        <Input type="hidden" name="today" value={localToday} />
         <Combobox
           name="owner"
           label={t("owner")}
