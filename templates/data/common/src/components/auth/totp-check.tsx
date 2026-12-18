@@ -6,15 +6,13 @@
  * @whererun [SERVER]
  */
 
-import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { localeRedirect } from "@/i18n/redirect";
-import { getAuth } from "@/lib/auth/auth";
-import { actorFrom } from "@/lib/auth/session";
+import { requestActor } from "@/lib/auth/session";
 
 /** Reads the request: put it inside a Suspense boundary. */
 export const TotpCheck = async ({ children }: { children: ReactNode }) => {
-  const actor = await actorFrom(await headers(), await getAuth());
+  const actor = await requestActor();
   if (actor?.kind === "user" && actor.needsTotp) await localeRedirect("/setup-2fa");
   return children;
 };

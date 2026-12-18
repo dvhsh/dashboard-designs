@@ -6,11 +6,9 @@
  * @whererun [SERVER]
  */
 
-import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { localeRedirect } from "@/i18n/redirect";
-import { getAuth } from "@/lib/auth/auth";
-import { actorFrom } from "@/lib/auth/session";
+import { requestActor } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { needsAcceptance } from "@/lib/legal/acceptance";
@@ -20,7 +18,7 @@ import { legalConfig } from "@/lib/legal/config";
 export const LegalCheck = async ({ children }: { children: ReactNode }) => {
   const config = legalConfig(env);
   if (!config) return children;
-  const actor = await actorFrom(await headers(), await getAuth());
+  const actor = await requestActor();
   if (
     actor?.kind === "user" &&
     (await needsAcceptance(actor.id, { db: await getDb(), version: config.version }))

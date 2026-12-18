@@ -471,6 +471,7 @@ export const createAuth = ({
     },
     advanced: background ? { backgroundTasks: { handler: background } } : undefined,
     // Sessions also live in the database, so a Redis flush does not sign everyone out.
+    // No cookie cache: a revoked session (password change, sign-out elsewhere) must end at once.
     session: { storeSessionInDatabase: true },
     // better-auth's public sign-up endpoint is off: every account is made server-side by
     // registerAccount (src/lib/auth/invites.ts), which applies OPEN_SIGNUP, invites and bootstrap.
