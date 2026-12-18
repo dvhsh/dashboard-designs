@@ -14,6 +14,7 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 | `emails/`            | React Email templates, one per file, rendered on the server by `src/lib/mail`. No logic, no client code.                                                             |
 | `content/`           | Content compiled at build time. `content/help/` holds the help pages (`.mdx`) and their registry (`dashboard-mdx`). |
 | `mdx-components.tsx` | Maps MDX tags to `components/mdx/` (required by `@next/mdx`). |
+| `i18n/` | Locales, message loading, the en-XA test language and locale-aware navigation (`dashboard-i18n`). Messages themselves live in `messages/<locale>/` at the project root. |
 | `instrumentation.ts` | Next.js instrumentation hook.                                                                                                                                        |
 | `proxy.ts`           | Next.js proxy (formerly middleware).                                                                                                                                 |
 

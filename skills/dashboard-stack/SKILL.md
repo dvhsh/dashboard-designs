@@ -41,7 +41,7 @@ Run the steps in this order. Each one names its check.
    ```bash
    bun add next@latest react@latest react-dom@latest zod@latest web-vitals@latest motion@latest \
      @tanstack/react-query@latest @tanstack/react-virtual@latest cmdk@latest recharts@latest \
-     @next/mdx@latest @mdx-js/loader@latest @mdx-js/react@latest @shikijs/rehype@latest shiki@latest
+     @next/mdx@latest @mdx-js/loader@latest @mdx-js/react@latest @shikijs/rehype@latest shiki@latest next-intl@latest
    bun add -d @biomejs/biome@latest typescript@latest @types/node@latest @types/react@latest \
      @types/react-dom@latest tailwindcss@latest @tailwindcss/turbopack@latest vitest@latest jsdom@latest @vitest/coverage-v8@latest \
      playwright@latest axe-core@latest @types/mdx@latest
