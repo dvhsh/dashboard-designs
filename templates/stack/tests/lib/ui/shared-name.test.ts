@@ -1,5 +1,5 @@
 /**
- * @file shared-element.test.tsx
+ * @file shared-name.test.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description sharedName: one stable, CSS-safe name per item, so the list and the page match.
@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { sharedName } from "@/components/shared/shared-element";
+import { sharedName } from "@/lib/ui/shared-name";
 
 describe("sharedName", () => {
   test("joins kind and id, replacing what a CSS ident cannot hold", () => {
