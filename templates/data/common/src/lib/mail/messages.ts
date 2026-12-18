@@ -12,6 +12,7 @@ import { MAGIC_LINK_TTL_MS, RECOVER_TTL_MS } from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
 import { AddPasskeyEmail } from "@/emails/add-passkey";
+import { ChangeEmailEmail } from "@/emails/change-email";
 import { InviteEmail } from "@/emails/invite";
 import { MagicLinkEmail } from "@/emails/magic-link";
 import { NotificationEmail } from "@/emails/notification";
@@ -148,6 +149,23 @@ export const passwordChangedMail = (to: string, appUrl: string, { t, locale }: M
 });
 
 /**
+ * The confirmation an email change waits for, sent to the current address.
+ * @param to The current address.
+ * @param change The confirm link and the requested address.
+ * @param lang The recipient's mail text and locale.
+ */
+export const changeEmailMail = (
+  to: string,
+  { url, newEmail }: { url: string; newEmail: string },
+  { t, locale }: MailLang,
+): Mail => ({
+  template: "change-email",
+  to,
+  subject: t("changeEmail.subject"),
+  react: createElement(ChangeEmailEmail, { url, newEmail, t, lang: locale }),
+});
+
+/**
  * A notification by mail.
  * @param to Recipient.
  * @param notification Its text (already translated) and where it leads (an absolute URL).
@@ -188,6 +206,14 @@ export const sampleMails = (appUrl: string, lang: MailLang = ENGLISH_MAIL): Mail
   passwordChangedMail("ada@example.com", appUrl, lang),
   addPasskeyMail("ada@example.com", addPasskeyLink(appUrl, "sample-token"), lang),
   magicLinkMail("ada@example.com", `${appUrl}/api/auth/magic-link/verify?token=sample-token`, lang),
+  changeEmailMail(
+    "ada@example.com",
+    {
+      url: new URL("/api/auth/verify-email?token=sample", appUrl).toString(),
+      newEmail: "ada@new.example",
+    },
+    lang,
+  ),
   notificationMail(
     "ada@example.com",
     {

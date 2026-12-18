@@ -44,6 +44,7 @@ import type { Kv } from "@/lib/kv";
 import { getKv } from "@/lib/kv-store";
 import { getMailer } from "@/lib/mail";
 import {
+  changeEmailMail,
   magicLinkMail,
   passwordChangedMail,
   resetLink,
@@ -278,6 +279,16 @@ export const createAuth = ({
     baseURL,
     secondaryStorage: storage(kv),
     user: {
+      // A confirmed address must approve its own replacement, so a stolen session cannot move the
+      // account; the new address is then verified. Never-confirmed addresses move at once.
+      changeEmail: {
+        enabled: true,
+        updateEmailWithoutVerification: true,
+        sendChangeEmailConfirmation: async ({ user, newEmail, url }) =>
+          mail(
+            changeEmailMail(user.email, { url, newEmail }, await mailLang(await currentLocale())),
+          ),
+      },
       deleteUser: {
         enabled: true,
         // The last admin cannot leave: nobody could manage the app. A purge failure is reported
