@@ -10,10 +10,17 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 /plugin install dashboard-designs --marketplace dvhsh/dashboard-designs
 ```
 
+## Start here
+
+Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one of three paths: **create** a new dashboard, **improve** one already on the house stack piece by piece (`dashboard-improve`), or **port** one from another stack against a parity checklist (`dashboard-port`).
+
 ## Skills
 
 | Skill                  | What it does                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `dashboard-start` | Entry point: audits a folder and picks create, improve or port |
+| `dashboard-improve` | Brings an existing house-stack dashboard up to standard one skill at a time, ranked by the audit |
+| `dashboard-port` | Moves a dashboard from another stack: inventory, mapping, new app, parity checklist, switch |
 | `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates                      |
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
