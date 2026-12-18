@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { use, useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/shared/form-error";
 import { Input } from "@/components/ui/input";
+import type { CaptchaAction } from "@/constants/captcha";
 import { CAPTCHA_PROVIDERS } from "@/lib/captcha/providers";
 import { CaptchaContext } from "./captcha-scope";
 
@@ -46,8 +47,9 @@ const loadScript = (
 /**
  * The widget. Renders nothing when captcha is off.
  * @param attempt The form's action state; a new one after a submit means the token was spent.
+ * @param action Which form this is; the server accepts the token only for it.
  */
-export const Captcha = ({ attempt }: { attempt: unknown }) => {
+export const Captcha = ({ attempt, action }: { attempt: unknown; action: CaptchaAction }) => {
   const config = use(CaptchaContext);
   const t = useTranslations("auth");
   const locale = useLocale();
@@ -72,12 +74,12 @@ export const Captcha = ({ attempt }: { attempt: unknown }) => {
   useEffect(() => {
     const el = box.current;
     if (!ready || !provider || !config || !el) return;
-    reset.current = provider.render(el, { ...config, locale, onToken: setToken });
+    reset.current = provider.render(el, { ...config, locale, action, onToken: setToken });
     return () => {
       reset.current = undefined;
       el.replaceChildren();
     };
-  }, [ready, provider, config, locale]);
+  }, [ready, provider, config, locale, action]);
 
   useEffect(() => {
     if (seen.current === attempt) return;

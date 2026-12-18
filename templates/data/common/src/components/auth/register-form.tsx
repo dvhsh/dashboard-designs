@@ -62,7 +62,7 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
           error={state.fields?.password ?? t("form.passwordHint", { min: PASSWORD_MIN })}
         />
       ) : null}
-      <Captcha attempt={state} />
+      <Captcha attempt={state} action="register" />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.creatingAccount")}>
         {t("form.createAccount")}
