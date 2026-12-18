@@ -8,5 +8,8 @@
     "records": "table list",
     "settings": "account profile theme invite",
     "help": "docs guide"
-  }
+  },
+  "security": "Security",
+  "workspace": "Workspace",
+  "webhooks": "Webhooks"
 }

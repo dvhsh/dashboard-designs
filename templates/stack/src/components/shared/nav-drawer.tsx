@@ -2,7 +2,7 @@
  * @file nav-drawer.tsx
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description The phone menu: a Menu button that opens the page list in a sheet from the start edge; any page change closes it.
+ * @description The phone menu: a Menu button that opens the page list in a sheet from the start edge (sections open as a second layer); any page change closes it.
  * @whererun [CLIENT]
  */
 
@@ -39,7 +39,7 @@ export const NavDrawer = () => {
       </Press>
       <Sheet open={open} onClose={() => setOpen(false)} title={t("shell.menu")} side="start">
         <nav aria-label={t("shell.mainNav")}>
-          <NavList onNavigate={() => setOpen(false)} />
+          <NavList layered onNavigate={() => setOpen(false)} />
         </nav>
         <footer className="mt-6 flex flex-col gap-3 text-sm">
           <LanguageMenu />

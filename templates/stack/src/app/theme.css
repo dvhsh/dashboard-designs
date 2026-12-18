@@ -213,6 +213,20 @@
   }
 }
 
+/* Phone tab bar: clear of the home indicator; while it shows, the page keeps room for it and
+   focused items scroll clear of it (scroll-padding reads --bottom-bar-h). */
+.tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (width < 64rem) {
+  :root:has(.tab-bar) {
+    --bottom-bar-h: calc(var(--spacing-6) + env(safe-area-inset-bottom));
+  }
+  body:has(.tab-bar) {
+    padding-bottom: var(--bottom-bar-h);
+  }
+}
+
 /* Change highlighting: a value that just changed gets an accent halo that fades out. A halo, not a
    fill, so it shows on an accent badge too. Reduced motion drops the fade (the global rule). */
 [data-change-flash] {
