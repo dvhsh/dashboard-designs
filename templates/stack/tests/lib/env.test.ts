@@ -30,6 +30,10 @@ describe("parseEnv", () => {
       I18N_LOCALES: "en",
       CAPTCHA_PROVIDER: "turnstile",
       CAPTCHA_MODE: "interactive",
+      LEGAL: false,
+      LEGAL_MIN_AGE: 13,
+      LEGAL_REFUNDS: false,
+      LEGAL_VERSION: "2026-01-01",
     });
   });
 
@@ -73,6 +77,10 @@ describe("parseEnv", () => {
       I18N_LOCALES: "en",
       CAPTCHA_PROVIDER: "turnstile",
       CAPTCHA_MODE: "interactive",
+      LEGAL: false,
+      LEGAL_MIN_AGE: 13,
+      LEGAL_REFUNDS: false,
+      LEGAL_VERSION: "2026-01-01",
     });
   });
 

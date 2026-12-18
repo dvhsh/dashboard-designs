@@ -49,6 +49,22 @@ const fields = {
   A11Y_CONTACT: z.string().min(3).optional(),
   /** Which captcha service guards the public auth forms. Data tier: see src/lib/captcha/. */
   CAPTCHA_PROVIDER: z.string().min(1).default("turnstile"),
+  /** true turns on SaaS legal mode: legal pages, cookie consent, age floor and terms acceptance (dashboard-legal). */
+  LEGAL: z.stringbool().default(false),
+  /** The company or person the legal pages name. Required with LEGAL=true. */
+  LEGAL_COMPANY: z.string().min(1).optional(),
+  /** Where people send legal and privacy requests: an email. Required with LEGAL=true. */
+  LEGAL_CONTACT: z.string().min(3).optional(),
+  /** A postal address for the legal pages, when the company has one to publish. */
+  LEGAL_ADDRESS: z.string().min(3).optional(),
+  /** The DMCA agent's contact; LEGAL_CONTACT by default. */
+  LEGAL_DMCA_CONTACT: z.string().min(3).optional(),
+  /** The youngest age that may sign up. */
+  LEGAL_MIN_AGE: z.coerce.number().int().min(13).max(21).default(13),
+  /** true when the app charges: adds the refund policy. */
+  LEGAL_REFUNDS: z.stringbool().default(false),
+  /** The current terms' effective date; changing it asks everyone to accept again. */
+  LEGAL_VERSION: z.iso.date().default("2026-01-01"),
   /** The captcha's public site key. Unset with the secret: no captcha. */
   CAPTCHA_SITE_KEY: z.string().min(1).optional(),
   /** The captcha's secret key, a secret. Set together with CAPTCHA_SITE_KEY. */
@@ -84,6 +100,10 @@ const PLACEHOLDERS: Env = {
   I18N_LOCALES: "en",
   CAPTCHA_PROVIDER: "turnstile",
   CAPTCHA_MODE: "interactive",
+  LEGAL: false,
+  LEGAL_MIN_AGE: 13,
+  LEGAL_REFUNDS: false,
+  LEGAL_VERSION: "2026-01-01",
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */
