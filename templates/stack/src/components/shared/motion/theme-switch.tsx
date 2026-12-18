@@ -9,6 +9,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type MouseEvent, useEffect, useState } from "react";
 import { Press } from "./press";
 
@@ -51,6 +52,7 @@ const current = (): Theme => {
 export const ThemeSwitch = () => {
   const [theme, setTheme] = useState<Theme | null>(null);
   useEffect(() => setTheme(current()), []);
+  const t = useTranslations("shell.theme");
   const shown = theme ?? "system";
   const cycle = (event: MouseEvent<HTMLButtonElement>) => {
     const next = nextTheme(shown);
@@ -70,10 +72,10 @@ export const ThemeSwitch = () => {
     <Press
       activateOn="pointerdown"
       onClick={cycle}
-      aria-label={`Theme: ${shown}. Switch to ${nextTheme(shown)}`}
+      aria-label={t("label", { current: t(shown), next: t(nextTheme(shown)) })}
       className={`bg-secondary text-secondary-fg h-6 rounded-full px-3 text-sm capitalize transition-opacity ${theme ? "" : "opacity-0"}`}
     >
-      {shown}
+      {t(shown)}
     </Press>
   );
 };

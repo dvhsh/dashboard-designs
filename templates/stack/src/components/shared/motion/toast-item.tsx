@@ -9,6 +9,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { usePrefersReducedMotion } from "@/components/shared/motion/use-prefers-reduced-motion";
@@ -40,6 +41,7 @@ export const ToastItem = ({
   paused: boolean;
   onClose: (id: string) => void;
 }) => {
+  const t = useTranslations("feedback");
   const remaining = useRef(toast.duration);
   const wasPaused = useRef(false);
   const reduce = usePrefersReducedMotion();
@@ -94,7 +96,7 @@ export const ToastItem = ({
         </Press>
       )}
       <Press
-        aria-label="Dismiss"
+        aria-label={t("dismiss")}
         className="concentric text-muted-fg px-2 py-1"
         onClick={() => onClose(toast.id)}
       >

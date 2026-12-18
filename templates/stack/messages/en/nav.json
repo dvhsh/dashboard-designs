@@ -1,0 +1,12 @@
+{
+  "overview": "Overview",
+  "records": "Records",
+  "settings": "Settings",
+  "help": "Help",
+  "accessibility": "Accessibility",
+  "keywords": {
+    "records": "table list",
+    "settings": "account profile theme invite",
+    "help": "docs guide"
+  }
+}

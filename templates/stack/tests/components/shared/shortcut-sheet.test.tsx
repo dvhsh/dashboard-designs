@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ShortcutSheet } from "@/components/shared/shortcut-sheet";
 import { SHORTCUTS } from "@/constants/shortcuts";
+import { english } from "../../_helpers/i18n";
 import { act, render } from "../../_helpers/render";
 
 const key = (target: EventTarget = document) =>
@@ -40,7 +41,7 @@ describe("ShortcutSheet", () => {
     mounted.push(render(<ShortcutSheet />));
     key();
     const text = document.querySelector('[role="dialog"]')?.textContent ?? "";
-    for (const s of SHORTCUTS) expect(text).toContain(s.label);
+    for (const s of SHORTCUTS) expect(text).toContain(english()(s.label));
     expect(text).toContain("Ctrl K");
   });
 

@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { NAV } from "@/constants/nav";
 import { Link, usePathname } from "@/i18n/navigation";
 
@@ -20,6 +21,7 @@ const isCurrent = (pathname: string, href: string) =>
  * @param props.onNavigate Called when a link is followed (the drawer closes on it).
  */
 export const NavList = ({ onNavigate }: { onNavigate?: () => void }) => {
+  const t = useTranslations();
   const pathname = usePathname();
   return (
     <ul className="flex flex-col gap-1">
@@ -33,7 +35,7 @@ export const NavList = ({ onNavigate }: { onNavigate?: () => void }) => {
               onClick={onNavigate}
               className={`concentric flex min-h-6 items-center px-3 text-sm ${current ? "bg-secondary text-fg font-medium" : "text-muted-fg hover:text-fg"}`}
             >
-              {item.label}
+              {t(item.label)}
             </Link>
           </li>
         );

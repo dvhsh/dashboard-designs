@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { useTranslations } from "next-intl";
 import {
   Table,
   TableBody,
@@ -20,6 +21,7 @@ import type { ChartTable as ChartTableData } from "@/lib/charts/table";
 
 /** Every row, scrolling past the chart's height; the header stays in view. */
 export const ChartTable = ({ title, table }: { title: string; table: ChartTableData }) => {
+  const t = useTranslations("charts");
   // Two rows can read the same (the same day across hours): number repeats so keys stay unique.
   const seen = new Map<string, number>();
   const keys = table.rows.map((row) => {
@@ -31,7 +33,7 @@ export const ChartTable = ({ title, table }: { title: string; table: ChartTableD
   return (
     <div className="overflow-auto" style={{ maxHeight: CHART_HEIGHT }}>
       <Table>
-        <TableCaption>{title} data</TableCaption>
+        <TableCaption>{t("tableCaption", { title })}</TableCaption>
         <TableHeader className="surface-1 sticky top-0">
           <TableRow>
             {table.head.map((h) => (

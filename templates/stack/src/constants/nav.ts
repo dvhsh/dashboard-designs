@@ -7,16 +7,20 @@
  */
 
 import { TARGET_NAV } from "@/constants/target-nav";
+import type { MessageKey } from "@/i18n/english";
 import type { AppPath } from "@/i18n/navigation";
 
-/** One page the palette can open. `keywords` match searches that the label does not contain. */
-export type NavItem = { href: AppPath; label: string; keywords?: string[] };
+/**
+ * One page the palette can open. `label` and `keywords` are message keys; `keywords` names a
+ * space-separated list of words that match searches the label does not contain.
+ */
+export type NavItem = { href: AppPath; label: MessageKey; keywords?: MessageKey };
 
 export const NAV: NavItem[] = [
-  { href: "/overview", label: "Overview" },
-  { href: "/records", label: "Records", keywords: ["table", "list"] },
-  { href: "/settings", label: "Settings", keywords: ["account", "profile", "theme", "invite"] },
-  { href: "/help", label: "Help", keywords: ["docs", "guide"] },
+  { href: "/overview", label: "nav.overview" },
+  { href: "/records", label: "nav.records", keywords: "nav.keywords.records" },
+  { href: "/settings", label: "nav.settings", keywords: "nav.keywords.settings" },
+  { href: "/help", label: "nav.help", keywords: "nav.keywords.help" },
   ...TARGET_NAV,
 ];
 

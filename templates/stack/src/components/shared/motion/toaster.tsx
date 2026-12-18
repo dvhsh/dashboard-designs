@@ -9,6 +9,7 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
+import { useTranslations } from "next-intl";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -38,6 +39,7 @@ const useHidden = (): boolean => {
  * fans them into a list and pauses their timers. Render once, beside AnnouncerRegion.
  */
 export const Toaster = () => {
+  const t = useTranslations("shell");
   const toasts = useSyncExternalStore(subscribe, getToasts, () => NONE);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -92,7 +94,7 @@ export const Toaster = () => {
   return (
     <ol
       ref={list}
-      aria-label="Notifications"
+      aria-label={t("notifications")}
       data-expanded={String(expanded)}
       className={`fixed inset-x-4 bottom-4 z-50 sm:right-4 sm:left-auto sm:w-full sm:max-w-md ${expanded ? "flex flex-col gap-2" : "grid items-end"}`}
       onMouseEnter={() => setHovered(true)}

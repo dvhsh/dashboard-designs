@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
 import { EmptyMessage } from "@/components/shared/empty-message";
 import { EmptyState } from "@/components/shared/motion/empty-state";
@@ -97,14 +98,15 @@ export const DataTable = <T,>({
       { sort: id, dir: sort === id && dir === "asc" ? "desc" : "asc" },
       { reset: PAGE_PARAMS },
     );
+  const t = useTranslations("feedback");
   const clearFilters = () => setMany({}, { reset: [...filterKeys, ...PAGE_PARAMS] });
 
   const fallback = filtered ? (
     (noMatches ?? (
       <EmptyMessage
         kind="no-matches"
-        title="No matches"
-        body="Nothing matches these filters."
+        title={t("noMatches")}
+        body={t("noMatchesBody")}
         onClear={clearFilters}
       />
     ))

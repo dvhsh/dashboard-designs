@@ -24,6 +24,14 @@ describe("formatValue", () => {
   });
 });
 
+describe("in another locale", () => {
+  test("numbers, units and dates follow the locale", () => {
+    expect(formatValue(1234.4, "number", "de")).toBe("1.234");
+    expect(formatValue(42.4, "duration", "de")).toBe("42 ms");
+    expect(formatX("2026-12-01T23:30:00Z", "day", "de")).toBe("1. Dez.");
+  });
+});
+
 describe("formatX", () => {
   test("dates read in UTC whatever the machine zone", () => {
     expect(formatX("2026-12-01T23:30:00Z", "day")).toBe("Dec 1");

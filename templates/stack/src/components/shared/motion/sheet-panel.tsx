@@ -9,6 +9,7 @@
 "use client";
 
 import { animate, motion, useDragControls, useMotionValue } from "motion/react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { SHEET_DISMISS_OFFSET, SHEET_DISMISS_VELOCITY } from "@/constants/mobile";
 import { DRAG_ELASTIC, EASED, SLIDE_OFFSET, SPRING_SNAPPY } from "@/constants/motion";
@@ -57,6 +58,7 @@ export const SheetPanel = ({
   onClose: () => void;
   children: ReactNode;
 }) => {
+  const t = useTranslations("shell");
   const reduce = usePrefersReducedMotion();
   const y = useMotionValue(0);
   const drags = side === "bottom" && !reduce;
@@ -81,7 +83,7 @@ export const SheetPanel = ({
     >
       {drags && <div aria-hidden className="bg-border rounded-1 mx-auto mb-3 h-1 w-6" />}
       <Press
-        aria-label="Close"
+        aria-label={t("close")}
         onClick={onClose}
         className="concentric absolute end-2 top-2 grid size-6 place-items-center text-lg"
       >

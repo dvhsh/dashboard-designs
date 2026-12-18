@@ -1,0 +1,16 @@
+{
+  "summary": {
+    "none": "No data",
+    "empty": "{label} has no data.",
+    "one": "{label} was {value} on {x}.",
+    "held": "{label} held at {value} from {from} to {to}.",
+    "byPercent": "{label} {direction, select, up {rose} other {fell}} {change}% from {from} to {to}; high {high} on {highX}, low {low} on {lowX}.",
+    "fromZero": "{label} {direction, select, up {rose} other {fell}} from {start} to {end} from {from} to {to}; high {high} on {highX}, low {low} on {lowX}."
+  },
+  "title": "{title} chart",
+  "desc": "Show data, below the chart, lists the numbers.",
+  "noData": "No data yet",
+  "showData": "Show data",
+  "series": "Series",
+  "tableCaption": "{title} data"
+}

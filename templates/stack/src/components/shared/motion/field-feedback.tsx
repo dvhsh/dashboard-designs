@@ -9,6 +9,7 @@
 "use client";
 
 import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId } from "react";
 import { DURATION, RISE_OFFSET } from "@/constants/motion";
 import { announce } from "@/lib/feedback/announce";
@@ -33,6 +34,7 @@ export const FieldFeedback = ({
   saved?: boolean;
   children: (describedBy: string) => ReactNode;
 }) => {
+  const t = useTranslations("shell");
   const [scope, animate] = useAnimate();
   const reduce = usePrefersReducedMotion();
   const id = useId();
@@ -67,7 +69,7 @@ export const FieldFeedback = ({
               exit={{ opacity: 0 }}
             >
               <CheckDraw drawn className="size-3" />
-              Saved
+              {t("saved")}
             </motion.span>
           ) : null}
         </AnimatePresence>

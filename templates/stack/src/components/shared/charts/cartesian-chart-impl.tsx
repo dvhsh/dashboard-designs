@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import {
   Area,
   AreaChart,
@@ -62,11 +63,13 @@ export const CartesianChartImpl = ({
 }: CartesianChartProps) => {
   const config = seriesConfig(spec.series, spec.labels);
   const reduced = useReducedMotionPref();
+  const t = useTranslations("charts");
+  const locale = useLocale();
   const xFormat = spec.xFormat ?? "category";
   const sideways = kind === "bar" && horizontal;
   const Chart = CHARTS[kind];
-  const tickX = (v: string | number) => formatX(v, xFormat);
-  const tickY = (v: number) => formatValue(v, spec.format);
+  const tickX = (v: string | number) => formatX(v, xFormat, locale);
+  const tickY = (v: number) => formatValue(v, spec.format, locale);
   const category = { dataKey: spec.xKey, tickFormatter: tickX, tick: TICK, tickLine: false };
   const value = { tickFormatter: tickY, tick: TICK, tickLine: false, axisLine: false };
   return (
@@ -74,8 +77,8 @@ export const CartesianChartImpl = ({
       <Chart
         data={spec.data}
         layout={sideways ? "vertical" : "horizontal"}
-        title={`${title} chart`}
-        desc="Show data, below the chart, lists the numbers."
+        title={t("title", { title })}
+        desc={t("desc")}
         margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
       >
         <CartesianGrid

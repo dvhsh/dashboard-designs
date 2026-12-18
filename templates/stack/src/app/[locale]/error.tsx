@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { sendClientError } from "@/lib/observability/client";
@@ -16,6 +17,7 @@ export type ErrorPageProps = { error: Error & { digest?: string }; reset: () => 
 
 /** Shown when a page throws. The layout and navigation stay, so the user can go elsewhere. */
 const ErrorPage = ({ error, reset }: ErrorPageProps) => {
+  const t = useTranslations("feedback.error");
   useEffect(() => {
     void sendClientError({
       message: error.message || error.name,
@@ -25,20 +27,18 @@ const ErrorPage = ({ error, reset }: ErrorPageProps) => {
   }, [error]);
   return (
     <main id="main" className="flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-xl font-semibold">This page failed to load</h1>
-      <p className="text-muted-fg max-w-sm">
-        We have been told. Try again; if it keeps failing, send us the reference below.
-      </p>
+      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      <p className="text-muted-fg max-w-sm">{t("body")}</p>
       {error.digest ? (
         <p className="text-sm">
-          Reference: <code>{error.digest}</code>
+          {t.rich("reference", { digest: error.digest, code: (c) => <code>{c}</code> })}
         </p>
       ) : null}
       <Press
         onClick={reset}
         className="bg-accent text-accent-fg concentric px-4 py-2 text-sm font-medium"
       >
-        Try again
+        {t("retry")}
       </Press>
     </main>
   );

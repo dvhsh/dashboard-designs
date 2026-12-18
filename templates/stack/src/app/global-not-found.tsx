@@ -16,7 +16,6 @@ const GlobalNotFound = () => (
   <html lang="en">
     <body>
       <main className="grid min-h-svh place-items-center p-6">
-        {/* i18n-ignore: no locale exists above this page */}
         <p>Page not found.</p>
       </main>
     </body>

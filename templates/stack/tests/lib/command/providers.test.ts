@@ -18,7 +18,7 @@ const rows = (n: number, kind = "x") =>
 
 const provider = (kind: string, search: SearchProvider["search"]): SearchProvider => ({
   kind,
-  title: kind.toUpperCase(),
+  title: "nav.records",
   search,
 });
 
@@ -27,7 +27,7 @@ describe("runProviders", () => {
     const groups = await runProviders("a", new AbortController().signal, [
       provider("x", async () => rows(9)),
     ]);
-    expect(groups).toEqual([{ kind: "x", title: "X", results: rows(5) }]);
+    expect(groups).toEqual([{ kind: "x", title: "nav.records", results: rows(5) }]);
   });
 
   test("failing provider drops out", async () => {

@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Press } from "@/components/shared/motion/press";
 import type { ChartConfig } from "@/lib/charts/series";
 
@@ -20,11 +21,12 @@ export type ChartLegendProps = {
 
 /** Toggle buttons that show or hide a series in the drawing; the summary and table keep it. */
 export const ChartLegend = ({ config, hidden, onToggle }: ChartLegendProps) => {
+  const t = useTranslations("charts");
   const keys = Object.keys(config);
   if (keys.length < 2) return null;
   const visible = keys.filter((k) => !hidden.has(k)).length;
   return (
-    <ul aria-label="Series" className="flex flex-wrap gap-2 text-xs">
+    <ul aria-label={t("series")} className="flex flex-wrap gap-2 text-xs">
       {keys.map((key) => {
         const last = visible === 1 && !hidden.has(key);
         return (

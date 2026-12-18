@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { headingComponents } from "@/components/mdx/heading";
 import { HELP_PAGES, helpPage } from "@/content/help/index";
 import { Link } from "@/i18n/navigation";
@@ -31,14 +32,16 @@ const HelpArticle = async ({ params }: Props) => {
   const load = helpPage((await params).slug);
   if (!load) notFound();
   const { default: Body, meta } = await load();
+  const t = await getTranslations("help");
   return (
     <main id="main" className="mx-auto flex max-w-3xl flex-col gap-3 p-5">
       <Link href={"/help"} className="text-muted-fg text-sm underline">
-        Help
+        {t("title")}
       </Link>
-      <article className="help-article">
+      {/* Help pages are written in English only; the chrome around them is translated. */}
+      <article className="help-article" lang="en">
         <h1 className="text-2xl font-semibold">{meta.title}</h1>
-        <Body components={headingComponents()} />
+        <Body components={headingComponents((heading) => t("anchor", { heading }))} />
       </article>
     </main>
   );

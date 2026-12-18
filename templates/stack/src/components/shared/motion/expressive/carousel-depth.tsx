@@ -11,6 +11,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import type { KeyboardEvent, ReactNode } from "react";
 import { CAROUSEL_SIDE_SCALE, DURATION, EASE_IN_OUT, RISE_OFFSET } from "@/constants/motion";
 import { usePrefersReducedMotion } from "../use-prefers-reduced-motion";
@@ -33,6 +34,7 @@ export const CarouselDepth = ({
   index: number;
   onIndexChange: (index: number) => void;
 }) => {
+  const t = useTranslations("shell");
   const reduce = usePrefersReducedMotion();
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const to = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : -1;
@@ -56,7 +58,7 @@ export const CarouselDepth = ({
             // biome-ignore lint/suspicious/noArrayIndexKey: slide order is the identity
             key={i}
             aria-roledescription="slide"
-            aria-label={`${i + 1} of ${items.length}`}
+            aria-label={t("slide", { n: i + 1, total: items.length })}
             inert={offset !== 0}
             className="surface-2 frame col-start-1 row-start-1 w-full max-w-sm"
             style={{ zIndex: items.length - Math.abs(offset) }}

@@ -60,7 +60,7 @@ const LocaleLayout = async ({ children, params }: LayoutProps<"/[locale]">) => {
     <html lang={locale} dir={dirOf(locale)} className={body.variable} suppressHydrationWarning>
       <body>
         <ThemeScript />
-        <Messages ns={[]}>
+        <Messages ns={["nav", "shell", "feedback", "charts", "help"]}>
           <MotionProvider>
             {/* usePathname is runtime data on catch-all routes: stream these two in. */}
             <Suspense fallback={null}>
