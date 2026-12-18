@@ -26,6 +26,7 @@ const OPERATOR_CODES = new Set([
   "missing-input-secret",
   "invalid-input-secret",
   "internal-error",
+  "bad-request",
 ]);
 
 /** Lowercase, without the trailing dot a fully qualified name may carry. */
@@ -112,6 +113,21 @@ export const captchaVerifier = (
         // A broken sink must not turn a refused token into a server error.
       }
     }
-    return accepted(outcome, secret, appHost, action);
+    const ok = accepted(outcome, secret, appHost, action);
+    // A good token for another host or form: rare from a bot (it needs our site key), common when
+    // the app is also served on a host APP_URL does not name, so the operator hears of it.
+    if (outcome.success && !ok) {
+      try {
+        report("warn", "captcha token for another host or form", {
+          area: "auth/captcha",
+          hostname: outcome.hostname,
+          action: outcome.action,
+          expected: { hostname: appHost, action },
+        });
+      } catch {
+        // As above.
+      }
+    }
+    return ok;
   };
 };
