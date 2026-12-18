@@ -220,6 +220,10 @@
   body {
     background-color: var(--color-dominant);
     color: var(--color-dominant-fg);
+    /* Other languages run longer and join words (German, Finnish): a word too long for its box
+       wraps and hyphenates in the page's lang instead of pushing the page sideways. */
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
   /* Code and keys: slashed zero, so 0 and O never read alike. */
   :where(code, kbd, pre, samp, .font-mono) {

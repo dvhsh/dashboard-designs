@@ -51,6 +51,7 @@ import { checkArrowFunctions, checkNoConsole, checkSwallowedErrors } from "./rul
 import { checkBrowserDialogs, checkLiveRegions } from "./rules/feedback";
 import type { Violation } from "./rules/files";
 import { checkNoDashes, checkReachability } from "./rules/governance";
+import { checkI18nLinks, checkJsxText, checkMessageKeys } from "./rules/i18n";
 import { checkMailImports } from "./rules/mail";
 import { checkMdxImports, checkMdxMeta, checkMdxRegistry } from "./rules/mdx";
 import { checkTestMirror } from "./rules/mirror";
@@ -157,6 +158,9 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["mdx registry", () => checkMdxRegistry(root)],
   ["mdx meta", () => checkMdxMeta(root)],
   ["mdx imports", () => checkMdxImports(root)],
+  ["i18n jsx text", () => checkJsxText(root)],
+  ["i18n keys", () => checkMessageKeys(root)],
+  ["i18n links", () => checkI18nLinks(root)],
   ["sign-in methods", () => checkSignInMethods(root)],
   ["auth client imports", () => checkAuthClientImports(root)],
   ["focus ring", () => checkFocusRing(root)],

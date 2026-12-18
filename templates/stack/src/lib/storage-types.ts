@@ -29,7 +29,7 @@ export type Storage = {
   list: (prefix: string, after?: string) => Promise<KeyPage>;
 };
 
-const BAD = (): AppError => new AppError("VALIDATION", "That file name is not allowed.");
+const BAD = (): AppError => new AppError("VALIDATION", "errors.fileName");
 
 /**
  * A key safe on disk and in a bucket: relative, `/`-separated, no empty, `.` or `..` segments,

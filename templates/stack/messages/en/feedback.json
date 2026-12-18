@@ -1,0 +1,24 @@
+{
+  "error": {
+    "title": "This page failed to load",
+    "body": "We have been told. Try again; if it keeps failing, send us the reference below.",
+    "reference": "Reference: <code>{digest}</code>",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may be old, or the page was moved. Check the address, or start from the overview.",
+    "home": "Go to overview"
+  },
+  "loading": "Loading…",
+  "clearFilters": "Clear filters",
+  "retry": "Try again",
+  "dismiss": "Dismiss",
+  "noMatches": "No matches",
+  "noMatchesBody": "Nothing matches these filters.",
+  "deleted": "{name} deleted",
+  "undo": "Undo",
+  "restored": "Restored {name}",
+  "deleteFailed": "Couldn't delete {name}",
+  "failed": "Something went wrong"
+}

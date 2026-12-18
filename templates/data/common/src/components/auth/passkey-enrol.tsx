@@ -8,11 +8,11 @@
  */
 "use client";
 
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FormError } from "@/components/shared/form-error";
 import { PendingButton } from "@/components/shared/pending-button";
+import { useRouter } from "@/i18n/navigation";
 import { addPasskey } from "@/lib/auth/client";
 
 /**
@@ -29,24 +29,25 @@ export const PasskeyEnrol = ({
   signIn: boolean;
   next: string;
 }) => {
+  const t = useTranslations("auth");
   const router = useRouter();
   const [error, setError] = useState<string>();
 
   const start = async () => {
     const { error: failed } = await addPasskey({ context: token, signIn });
     if (failed) setError(failed);
-    else router.push(next as Route);
+    else router.push(next);
   };
 
   return (
     <div className="flex flex-col gap-3">
-      <p>Your device saves a passkey for this account. You sign in with it from now on.</p>
+      <p>{t("passkey.enrolIntro")}</p>
       <PendingButton
         action={start}
-        pendingLabel="Waiting for passkey"
+        pendingLabel={t("passkey.waiting")}
         className="bg-accent text-accent-fg concentric px-4 py-2 text-sm font-medium"
       >
-        Create your passkey
+        {t("passkey.create")}
       </PendingButton>
       <FormError message={error} />
     </div>

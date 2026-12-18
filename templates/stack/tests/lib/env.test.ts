@@ -27,6 +27,7 @@ describe("parseEnv", () => {
       STORAGE_DIR: "./storage",
       MAIL_DISABLED: false,
       MOTION_GALLERY: false,
+      I18N_LOCALES: "en",
     });
   });
 
@@ -67,6 +68,7 @@ describe("parseEnv", () => {
       STORAGE_DIR: "./storage",
       MAIL_DISABLED: false,
       MOTION_GALLERY: false,
+      I18N_LOCALES: "en",
     });
   });
 

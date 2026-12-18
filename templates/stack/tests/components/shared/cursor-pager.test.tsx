@@ -12,7 +12,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { render } from "../../_helpers/render";
 
 let search = "";
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/records",
   useSearchParams: () => new URLSearchParams(search),

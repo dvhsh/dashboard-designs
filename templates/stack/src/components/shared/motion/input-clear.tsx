@@ -10,6 +10,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { DURATION, EASE_OUT, POPOVER_SCALE } from "@/constants/motion";
@@ -33,6 +34,7 @@ export const InputClear = ({
   onChange: (value: string) => void;
   onClear: () => void;
 }) => {
+  const t = useTranslations("shell");
   const field = useRef<HTMLInputElement>(null);
   const [ghost, setGhost] = useState<{ id: number; text: string } | null>(null);
   return (
@@ -61,7 +63,7 @@ export const InputClear = ({
       </AnimatePresence>
       {value && (
         <Press
-          aria-label={`Clear ${label}`}
+          aria-label={t("clear", { label })}
           onClick={() => {
             setGhost({ id: Date.now(), text: value });
             onClear();

@@ -12,7 +12,10 @@ import { SetupChecklist } from "@/components/shared/setup-checklist";
 import type { SetupStep } from "@/lib/setup/steps";
 import { act, render, stubMedia } from "../../_helpers/render";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch: () => {} }) }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ prefetch: () => {} }),
+}));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ prefetchQuery: () => {} }) }));
 
 afterEach(() => {
@@ -21,8 +24,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const LABELS = [
+  "shell.setup.steps.invite",
+  "shell.setup.steps.secure",
+  "shell.setup.steps.record",
+] as const;
+
 const steps = (done: boolean[]): SetupStep[] =>
-  done.map((d, i) => ({ id: `s${i}`, label: `Step ${i}`, href: "/settings", done: d }));
+  done.map((d, i) => ({ id: `s${i}`, label: LABELS[i % 3], href: "/settings", done: d }));
 
 const region = () => document.querySelector("section");
 const hide = () => {
@@ -43,7 +52,7 @@ describe("SetupChecklist", () => {
     render(<SetupChecklist steps={steps([true, false, true])} />);
     expect(region()?.textContent).toContain("2 of 3 done");
     const items = [...document.querySelectorAll("li")].map((li) => li.textContent);
-    expect(items[0]).toContain("Step 1");
+    expect(items[0]).toContain("Secure your account");
     const bar = document.querySelector('[role="progressbar"]');
     expect(bar?.getAttribute("aria-valuenow")).toBe("2");
     expect(bar?.getAttribute("aria-valuemax")).toBe("3");

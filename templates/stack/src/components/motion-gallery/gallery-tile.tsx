@@ -3,6 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description One gallery tile: the component's name, when to use it, and a live demo.
+ *   i18n-ignore-file: dev-only gallery behind MOTION_GALLERY; its demo copy stays English.
  * @whererun [SHARED]
  */
 

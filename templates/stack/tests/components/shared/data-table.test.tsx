@@ -11,7 +11,8 @@ import { act, render } from "../../_helpers/render";
 
 const push = vi.fn();
 let search = "";
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => "/records",
   useSearchParams: () => new URLSearchParams(search),

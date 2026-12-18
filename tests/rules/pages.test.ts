@@ -12,20 +12,21 @@ import { project } from "../_helpers/project";
 
 const page = "export default () => null;";
 const ALL = {
-  "src/app/not-found.tsx": page,
-  "src/app/error.tsx": page,
+  "src/app/global-not-found.tsx": page,
+  "src/app/[locale]/not-found.tsx": page,
+  "src/app/[locale]/error.tsx": page,
   "src/app/global-error.tsx": page,
-  "src/app/(auth)/sign-in/page.tsx": page,
-  "src/app/(auth)/register/page.tsx": page,
-  "src/app/(auth)/invite/page.tsx": page,
-  "src/app/(auth)/forgot-password/page.tsx": page,
-  "src/app/(auth)/reset-password/page.tsx": page,
-  "src/app/(auth)/lost-passkey/page.tsx": page,
-  "src/app/(auth)/add-passkey/page.tsx": page,
-  "src/app/(auth)/verify-2fa/page.tsx": page,
-  "src/app/(auth)/setup-2fa/page.tsx": page,
-  "src/app/(dashboard)/settings/page.tsx": page,
-  "src/app/(dashboard)/settings/security/page.tsx": page,
+  "src/app/[locale]/(auth)/sign-in/page.tsx": page,
+  "src/app/[locale]/(auth)/register/page.tsx": page,
+  "src/app/[locale]/(auth)/invite/page.tsx": page,
+  "src/app/[locale]/(auth)/forgot-password/page.tsx": page,
+  "src/app/[locale]/(auth)/reset-password/page.tsx": page,
+  "src/app/[locale]/(auth)/lost-passkey/page.tsx": page,
+  "src/app/[locale]/(auth)/add-passkey/page.tsx": page,
+  "src/app/[locale]/(auth)/verify-2fa/page.tsx": page,
+  "src/app/[locale]/(auth)/setup-2fa/page.tsx": page,
+  "src/app/[locale]/(dashboard)/settings/page.tsx": page,
+  "src/app/[locale]/(dashboard)/settings/security/page.tsx": page,
 };
 
 describe("default-pages rule", () => {
@@ -35,8 +36,8 @@ describe("default-pages rule", () => {
 
   test("a missing page or error file fails, naming it", () => {
     const {
-      "src/app/error.tsx": _e,
-      "src/app/(auth)/register/page.tsx": _r,
+      "src/app/[locale]/error.tsx": _e,
+      "src/app/[locale]/(auth)/register/page.tsx": _r,
       ...rest
     } = ALL;
     const found = checkDefaultPages(project(rest));
@@ -50,7 +51,8 @@ describe("default-pages rule", () => {
   });
 
   test("the password reset pages are required", () => {
-    const { "src/app/(auth)/reset-password/page.tsx": _r, ...rest } = ALL;
+    const { "src/app/[locale]/(auth)/reset-password/page.tsx": _r, ...rest } =
+      ALL;
     expect(
       checkDefaultPages(project(rest))
         .map((v) => v.message)
@@ -59,9 +61,11 @@ describe("default-pages rule", () => {
   });
 
   test("a page outside the expected route group still counts", () => {
-    const { "src/app/(auth)/invite/page.tsx": _i, ...rest } = ALL;
+    const { "src/app/[locale]/(auth)/invite/page.tsx": _i, ...rest } = ALL;
     expect(
-      checkDefaultPages(project({ ...rest, "src/app/invite/page.tsx": page })),
+      checkDefaultPages(
+        project({ ...rest, "src/app/[locale]/invite/page.tsx": page }),
+      ),
     ).toEqual([]);
   });
 });

@@ -93,7 +93,9 @@ describe("review fixes", () => {
       body: { name: "A", email: "a@x.dev", role: "user" },
     });
     const ctx = await strict.$context;
-    await expect(ctx.internalAdapter.createSession(user.id)).rejects.toThrow(/Confirm your email/);
+    await expect(ctx.internalAdapter.createSession(user.id)).rejects.toThrow(
+      "account.errors.confirmEmail",
+    );
     expect(auth).toBeDefined();
   });
 

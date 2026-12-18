@@ -25,7 +25,7 @@ const defaults = (): AnalyticsDeps => ({
   token: env.CF_ANALYTICS_TOKEN,
 });
 
-const unavailable = () => new AppError("UNAVAILABLE", "Metrics are unavailable right now.");
+const unavailable = () => new AppError("UNAVAILABLE", "admin.errors.metricsUnavailable");
 
 /**
  * Run one SQL statement and return its rows.

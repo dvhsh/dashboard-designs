@@ -8,6 +8,7 @@
 
 import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 import { securityHeaders } from "./src/constants/security-headers";
 
 const dev = process.env.NODE_ENV === "development";
@@ -25,6 +26,9 @@ const nextConfig: NextConfig = {
   // AVIF first, WebP next; next/image serves each at the width `sizes` asks for.
   images: { formats: ["image/avif", "image/webp"] },
   partialPrefetching: true,
+  // A request no route matches at all gets app/global-not-found.tsx: [locale]/layout.tsx is the
+  // root layout, so there is no layout above a plain not-found.tsx.
+  experimental: { globalNotFound: true },
   turbopack: {
     rules: {
       "*.css": {
@@ -61,4 +65,7 @@ const withMDX = createMDX({
   },
 });
 
-export default withMDX(nextConfig);
+// next-intl finds the per-request locale and messages here.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(withMDX(nextConfig));

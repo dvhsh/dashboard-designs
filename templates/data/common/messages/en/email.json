@@ -1,0 +1,53 @@
+{
+  "footer": "You got this because of an action on {app}. If it was not you, you can ignore it.",
+  "paste": "Or paste this link into your browser:",
+  "addPasskey": {
+    "subject": "Add a new passkey",
+    "preview": "Add a passkey to get back in",
+    "heading": "Add a new passkey",
+    "body": "Someone asked for a way back into the account for this email.",
+    "action": "Add a passkey",
+    "note": "The link works once, for {minutes} minutes. If you did not ask, ignore this email. Your passkeys stay as they are."
+  },
+  "magicLink": {
+    "subject": "Your sign-in link",
+    "preview": "Sign in with one click",
+    "heading": "Sign in",
+    "body": "Someone asked to sign in to the account for this email.",
+    "action": "Sign in",
+    "note": "The link works once, for {minutes} minutes. If you did not ask, ignore this email: nobody can sign in without it."
+  },
+  "passwordChanged": {
+    "subject": "Your password was changed",
+    "preview": "Your password was just changed",
+    "heading": "Your password was changed",
+    "body": "The password for this account was just changed, and every other device was signed out.",
+    "ifNotYou": "If that was not you, reset it now.",
+    "action": "Reset password"
+  },
+  "resetPassword": {
+    "subject": "Reset your password",
+    "preview": "Choose a new password",
+    "heading": "Reset your password",
+    "body": "Someone asked to reset the password for this email.",
+    "action": "Choose a new password",
+    "note": "The link works once, for {minutes} minutes. If you did not ask, your password stays as it is."
+  },
+  "verify": {
+    "subject": "Confirm your email",
+    "preview": "Confirm your email to finish signing up",
+    "heading": "Confirm your email",
+    "body": "Confirm this address to finish setting up your account.",
+    "action": "Confirm email",
+    "note": "The link works for {hours} hours."
+  },
+  "invite": {
+    "subject": "You're invited to {app}",
+    "preview": "{inviter} invited you to {app}",
+    "heading": "You're invited",
+    "body": "{inviter} invited you to {app}. Make your account with the link below.",
+    "action": "Make your account",
+    "note": "The link works once, until {expires}.",
+    "anAdmin": "An admin"
+  }
+}

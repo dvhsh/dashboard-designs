@@ -43,6 +43,8 @@ const fields = {
   MAIL_DISABLED: z.stringbool().default(false),
   /** true serves the /motion gallery of every motion component. Off in real deployments. */
   MOTION_GALLERY: z.stringbool().default(false),
+  /** Comma list of locales to serve besides English, e.g. `de,fr`. English is always served. */
+  I18N_LOCALES: z.string().default("en"),
   /** Where people report accessibility problems: an email or a URL. Shown on /accessibility. */
   A11Y_CONTACT: z.string().min(3).optional(),
 };
@@ -71,6 +73,7 @@ const PLACEHOLDERS: Env = {
   STORAGE_DIR: "./storage",
   MAIL_DISABLED: true,
   MOTION_GALLERY: false,
+  I18N_LOCALES: "en",
 };
 
 /** Drop unset and blank values so `KEY=` in a .env file counts as missing. */

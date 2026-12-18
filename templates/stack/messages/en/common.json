@@ -1,0 +1,6 @@
+{
+  "appName": "{{name}}",
+  "appDescription": "{{description}}",
+  "cancel": "Cancel",
+  "typeToConfirm": "Type <code>{text}</code> to confirm"
+}

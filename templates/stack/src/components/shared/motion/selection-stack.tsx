@@ -9,6 +9,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { SPRING_LAYOUT } from "@/constants/motion";
 import { AnimatedNumber } from "./animated-number";
@@ -31,6 +32,7 @@ export const SelectionStack = <T,>({
   getId: (item: T) => string;
   render: (item: T) => ReactNode;
 }) => {
+  const t = useTranslations("shell");
   const top = items.slice(-VISIBLE).reverse();
   return (
     <div className="relative grid">
@@ -52,7 +54,10 @@ export const SelectionStack = <T,>({
       </AnimatePresence>
       {items.length > 0 && (
         <span className="bg-accent text-accent-fg absolute -top-2 -right-2 z-10 rounded-full px-2 text-xs">
-          <AnimatedNumber value={items.length} /> selected
+          {t.rich("selected", {
+            count: items.length,
+            n: () => <AnimatedNumber value={items.length} />,
+          })}
         </span>
       )}
     </div>

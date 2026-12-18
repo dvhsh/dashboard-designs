@@ -8,8 +8,8 @@
  */
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { TOTP_REQUIRED, totpRequired } from "@/constants/auth";
+import { localeRedirect } from "@/i18n/redirect";
 import type { Actor } from "@/lib/auth/actor";
 import { API_KEY_HEADER, type Auth, getAuth, signInMethods } from "@/lib/auth/auth";
 import { AppError } from "@/lib/errors";
@@ -109,8 +109,9 @@ export const requirePageUser = async (
     return await requireUser(deps);
   } catch (error) {
     if (error instanceof AppError && error.code === "UNAUTHORIZED")
-      redirect(`/sign-in?next=${encodeURIComponent(safeNext(next))}`);
-    if (error instanceof AppError && error.message === TOTP_REQUIRED) redirect("/setup-2fa");
+      await localeRedirect(`/sign-in?next=${encodeURIComponent(safeNext(next))}`);
+    if (error instanceof AppError && error.message === TOTP_REQUIRED)
+      await localeRedirect("/setup-2fa");
     throw error;
   }
 };

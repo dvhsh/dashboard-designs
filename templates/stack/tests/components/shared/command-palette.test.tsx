@@ -16,11 +16,15 @@ import { act, render } from "../../_helpers/render";
 
 const push = vi.fn();
 let pathname = "/";
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => pathname }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
+  usePathname: () => pathname,
+}));
 vi.mock("@/constants/nav", () => ({
   NAV: [
-    { href: "/overview", label: "Overview" },
-    { href: "/billing", label: "Billing", keywords: ["invoices"] },
+    { href: "/overview", label: "nav.overview" },
+    { href: "/records", label: "nav.records", keywords: "nav.keywords.records" },
   ],
 }));
 
@@ -49,7 +53,7 @@ const stubFetch = (fail = false) =>
         groups: [
           {
             kind: "sample",
-            title: "Records",
+            title: "nav.records",
             results: [
               { id: "1", label: `Invoice ${q}`, href: "/overview?item=1" },
               { id: "2", label: `Deploy ${q}`, href: "/overview?item=2" },
@@ -143,16 +147,16 @@ describe("CommandPalette", () => {
   test("lists NAV pages and registered actions", () => {
     mount();
     key("k", { ctrlKey: true });
-    expect(items()).toEqual(expect.arrayContaining(["Overview", "Billing", "Archive all"]));
+    expect(items()).toEqual(expect.arrayContaining(["Overview", "Records", "Archive all"]));
   });
 
   test("selecting a page navigates and records a visit", () => {
     mount();
     key("k", { ctrlKey: true });
-    choose("Billing");
-    expect(push).toHaveBeenCalledWith("/billing");
+    choose("Records");
+    expect(push).toHaveBeenCalledWith("/records");
     expect(dialog()).toBeNull();
-    expect(getRecents().map((r) => r.href)).toEqual(["/billing"]);
+    expect(getRecents().map((r) => r.href)).toEqual(["/records"]);
   });
 
   test("selecting an action runs it and closes", () => {
@@ -190,13 +194,13 @@ describe("CommandPalette", () => {
     stubFetch(true);
     mount();
     key("k", { ctrlKey: true });
-    type("bill");
+    type("rec");
     await wait(300);
     await wait(50);
     expect(document.querySelector('[role="alert"]:not(#announcer-alert)')?.textContent).toBe(
       "Search failed. Try again.",
     );
-    expect(items()).toContain("Billing");
+    expect(items()).toContain("Records");
   });
 
   test("server results show without the empty state", async () => {

@@ -6,8 +6,10 @@
  * @whererun [SERVER]
  */
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+import { LanguageMenu } from "./language-menu";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
 
@@ -15,27 +17,31 @@ import { NavList } from "./nav-list";
  * Frame for every dashboard page. Pages render their own `<main id="main">`.
  * @param props.children The page.
  */
-export const AppShell = ({ children }: { children: ReactNode }) => (
-  <div className="min-h-svh lg:flex">
-    <a
-      href="#main"
-      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-3"
-    >
-      Skip to content
-    </a>
-    <header className="border-border flex items-center gap-3 border-b px-4 py-1 lg:hidden">
-      <NavDrawer />
-    </header>
-    <aside className="border-border hidden w-3xs shrink-0 border-r p-4 lg:block">
-      <nav aria-label="Main">
-        <NavList />
-      </nav>
-      <footer className="mt-6 text-sm">
-        <Link href="/accessibility" className="text-muted-fg">
-          Accessibility
-        </Link>
-      </footer>
-    </aside>
-    <div className="min-w-0 flex-1">{children}</div>
-  </div>
-);
+export const AppShell = ({ children }: { children: ReactNode }) => {
+  const t = useTranslations();
+  return (
+    <div className="min-h-svh lg:flex">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-3"
+      >
+        {t("shell.skip")}
+      </a>
+      <header className="border-border flex items-center gap-3 border-b px-4 py-1 lg:hidden">
+        <NavDrawer />
+      </header>
+      <aside className="border-border hidden w-3xs shrink-0 border-r p-4 lg:block">
+        <nav aria-label={t("shell.mainNav")}>
+          <NavList />
+        </nav>
+        <footer className="mt-6 flex flex-col gap-3 text-sm">
+          <LanguageMenu />
+          <Link href="/accessibility" className="text-muted-fg">
+            {t("nav.accessibility")}
+          </Link>
+        </footer>
+      </aside>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+};

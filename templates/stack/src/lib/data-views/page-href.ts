@@ -6,7 +6,7 @@
  * @whererun [SHARED]
  */
 
-import type { Route } from "next";
+import type { AppPath } from "@/i18n/navigation";
 
 /**
  * The URL for `pathname` with `params` changed by `patch`.
@@ -17,7 +17,7 @@ export const pageHref = (
   pathname: string,
   params: URLSearchParams | { toString: () => string },
   patch: Record<string, string | null>,
-): Route => {
+): AppPath => {
   const next = new URLSearchParams(params.toString());
   for (const [key, value] of Object.entries(patch)) {
     if (value === null || value === "") next.delete(key);
@@ -25,5 +25,5 @@ export const pageHref = (
   }
   const qs = next.toString();
   // The current path with new params is a route by construction.
-  return (qs ? `${pathname}?${qs}` : pathname) as Route;
+  return (qs ? `${pathname}?${qs}` : pathname) as AppPath;
 };

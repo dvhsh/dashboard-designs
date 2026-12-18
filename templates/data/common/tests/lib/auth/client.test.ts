@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "vitest";
 import { autofillReady, passkeyMessage } from "@/lib/auth/client";
+import { english } from "../../_helpers/i18n";
 
 describe("passkeyMessage", () => {
   test("success shows nothing", () => {
@@ -16,14 +17,14 @@ describe("passkeyMessage", () => {
   });
 
   test("a cancel reads as a cancel, not a failure", () => {
-    expect(passkeyMessage({ code: "AUTH_CANCELLED" })).toMatch(/cancelled/);
-    expect(passkeyMessage({ code: "ERROR_CEREMONY_ABORTED" })).toMatch(/cancelled/);
+    expect(english()(passkeyMessage({ code: "AUTH_CANCELLED" }))).toMatch(/cancelled/);
+    expect(english()(passkeyMessage({ code: "ERROR_CEREMONY_ABORTED" }))).toMatch(/cancelled/);
   });
 
   test("a second passkey on the same device, and anything else", () => {
-    expect(passkeyMessage({ code: "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED" })).toMatch(
-      /already has a passkey/,
-    );
+    expect(
+      english()(passkeyMessage({ code: "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED" })),
+    ).toMatch(/already has a passkey/);
     expect(passkeyMessage({ code: "WHATEVER", message: "raw text" })).not.toMatch(/raw text/);
   });
 });

@@ -17,6 +17,9 @@ export default defineConfig({
     setupFiles: ["tests/_helpers/setup.ts"],
     // A timezone west of UTC, so date bugs that hide in UTC show up.
     env: { TZ: "America/Los_Angeles" },
+    // next-intl's ESM imports `next/navigation` without an extension, which Node cannot resolve;
+    // inlining sends it through Vite's resolver instead.
+    server: { deps: { inline: ["next-intl"] } },
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/utils/**"],

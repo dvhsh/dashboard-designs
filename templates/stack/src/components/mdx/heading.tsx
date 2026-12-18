@@ -27,9 +27,10 @@ const SIZE = { 2: "text-xl", 3: "text-lg" } as const;
 /**
  * Heading components for one page render, sharing one slugger so repeated titles stay unique.
  * Pass the result to the MDX body as `components` each time the page renders.
+ * @param anchorLabel Names a heading's `#` link for screen readers, in the page's locale.
  * @returns `h2` and `h3`.
  */
-export const headingComponents = () => {
+export const headingComponents = (anchorLabel: (heading: string) => string) => {
   const slug = createSlugger();
   const make = (level: 2 | 3) => {
     const Tag = `h${level}` as const;
@@ -42,7 +43,7 @@ export const headingComponents = () => {
           <a
             href={`#${id}`}
             className="text-muted-fg inline-flex min-w-5 items-center justify-center align-middle opacity-60 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
-            aria-label={`Link to ${textOf(children)}`}
+            aria-label={anchorLabel(textOf(children))}
           >
             #
           </a>

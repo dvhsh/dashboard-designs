@@ -10,5 +10,5 @@ import type { NavItem } from "@/constants/nav";
 
 /** Nav entries for pages the target adds. */
 export const TARGET_NAV: NavItem[] = [
-  { href: "/admin/metrics", label: "Metrics", keywords: ["requests", "errors", "latency"] },
+  { href: "/admin/metrics", label: "admin.nav.metrics", keywords: "admin.nav.keywords" },
 ];

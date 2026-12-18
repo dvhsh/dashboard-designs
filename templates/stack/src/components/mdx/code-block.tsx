@@ -8,6 +8,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Children,
   type ComponentProps,
@@ -47,6 +48,7 @@ export const CodeBlock = ({
   tabIndex: _shikiTabStop,
   ...rest
 }: ComponentProps<"pre"> & { "data-language"?: string }) => {
+  const t = useTranslations("help");
   const language = named ?? languageOf(children);
   const pre = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
@@ -60,7 +62,7 @@ export const CodeBlock = ({
       await navigator.clipboard.writeText(pre.current?.textContent ?? "");
       setCopied(true);
     } catch {
-      announce("Copy failed");
+      announce(t("copyFailed"));
     }
   };
   return (
@@ -68,7 +70,7 @@ export const CodeBlock = ({
       <div className="border-border text-muted-fg flex items-center justify-between border-b px-3 py-1 text-xs">
         {language ? <span data-code-label="">{language}</span> : <span />}
         <Press
-          aria-label={copied ? "Copied" : "Copy code"}
+          aria-label={copied ? t("copied") : t("copy")}
           className="min-h-5 min-w-5 px-1 pointer-coarse:min-h-6 pointer-coarse:min-w-6"
           onClick={copy}
         >
@@ -78,7 +80,7 @@ export const CodeBlock = ({
       <section
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to scroll by keyboard
         tabIndex={0}
-        aria-label={language ? `${language} code` : "Code"}
+        aria-label={language ? t("languageCode", { language }) : t("code")}
         className="overflow-x-auto"
       >
         <pre {...rest} ref={pre} className={`w-max min-w-full p-3 text-sm ${className}`}>

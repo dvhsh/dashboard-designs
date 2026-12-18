@@ -1,0 +1,83 @@
+{
+  "palette": {
+    "label": "Command palette",
+    "placeholder": "Search or jump to…",
+    "failed": "Search failed. Try again.",
+    "empty": "No results",
+    "recent": "Recent",
+    "pages": "Pages",
+    "actions": "Actions",
+    "count": "{count, plural, one {# result} other {# results}}",
+    "open": "Search or jump to…"
+  },
+  "skip": "Skip to content",
+  "menu": "Menu",
+  "mainNav": "Main",
+  "shortcuts": {
+    "label": "Keyboard shortcuts",
+    "filter": "Filter shortcuts",
+    "empty": "No shortcuts",
+    "groups": {
+      "navigation": "Navigation",
+      "help": "Help",
+      "overview": "Overview"
+    },
+    "openPalette": "Open command palette",
+    "show": "Show shortcuts",
+    "refreshActivity": "Refresh activity"
+  },
+  "search": {
+    "label": "Search",
+    "failed": "Search failed. Try again.",
+    "empty": "No results",
+    "results": "Search results",
+    "count": "{count, plural, one {# result} other {# results}}"
+  },
+  "pager": {
+    "label": "Pages",
+    "start": "Start",
+    "prev": "Prev",
+    "next": "Next",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "page": "Page {page}",
+    "position": "Page {current} of {pages}"
+  },
+  "setup": {
+    "title": "Get set up",
+    "done": "All set",
+    "hide": "Hide",
+    "progress": "{done} of {total} done",
+    "progressLabel": "Setup progress",
+    "steps": {
+      "invite": "Invite a teammate",
+      "secure": "Secure your account",
+      "record": "Create your first record"
+    }
+  },
+  "slide": "{n} of {total}",
+  "saved": "Saved",
+  "selectionActions": "Selection actions",
+  "selected": "<n>{count}</n> selected",
+  "clear": "Clear {label}",
+  "close": "Close",
+  "moveUp": "Move {item} up",
+  "moveDown": "Move {item} down",
+  "theme": {
+    "label": "Theme: {current}. Switch to {next}",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "notifications": "Notifications",
+  "stream": {
+    "connecting": "Connecting",
+    "live": "Live",
+    "polling": "Reconnecting",
+    "offline": "Offline",
+    "paused": "Paused"
+  },
+  "moved": "Moved {item} to position {position} of {total}",
+  "language": "Language",
+  "switchTo": "Switch language to {name}"
+}

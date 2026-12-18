@@ -9,6 +9,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResetRecords } from "@/components/records/reset-records";
 import { type Column, DataTable } from "@/components/shared/data-table";
@@ -30,23 +31,43 @@ import {
   type SampleRecord,
 } from "@/lib/query/records";
 
-const money = new Intl.NumberFormat("en", { style: "currency", currency: "USD" });
-const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-
-const DATA_COLUMNS: Column<SampleRecord>[] = [
-  { id: "title", header: "Title", cell: (r) => r.title, sortable: true, mobile: "primary" },
-  { id: "kind", header: "Kind", cell: (r) => r.kind, mobile: "hide" },
+/**
+ * The data columns, in the page's locale.
+ * @param t Translates `records.columns` keys.
+ * @param format next-intl's formatter, for money and dates.
+ */
+const dataColumns = (
+  t: (key: "title" | "kind" | "amount" | "created") => string,
+  format: ReturnType<typeof useFormatter>,
+): Column<SampleRecord>[] => [
+  {
+    id: "title",
+    header: t("title"),
+    cell: (r) => <span translate="no">{r.title}</span>,
+    sortable: true,
+    mobile: "primary",
+  },
+  {
+    id: "kind",
+    header: t("kind"),
+    cell: (r) => <span translate="no">{r.kind}</span>,
+    mobile: "hide",
+  },
   {
     id: "amount",
-    header: "Amount",
-    cell: (r) => money.format(r.amount),
+    header: t("amount"),
+    cell: (r) => format.number(r.amount, { style: "currency", currency: "USD" }),
     numeric: true,
     sortable: true,
   },
   {
     id: "createdAt",
-    header: "Created",
-    cell: (r) => day.format(new Date(r.createdAt)),
+    header: t("created"),
+    cell: (r) => (
+      <span translate="no">
+        {format.dateTime(new Date(r.createdAt), { dateStyle: "medium", timeZone: "UTC" })}
+      </span>
+    ),
     sortable: true,
   },
 ];
@@ -59,6 +80,8 @@ export const recordsQuery = (query: ListQuery) => ({
 
 /** Search, page sizes, the table and the pager. */
 export const RecordsTable = () => {
+  const t = useTranslations("records");
+  const format = useFormatter();
   const { params, set } = useUrlParams();
   const query = parseListQuery(params, RECORDS_LIST);
   const [text, setText] = useState(query.q);
@@ -108,22 +131,22 @@ export const RecordsTable = () => {
   const { remove } = removal;
   const columns = useMemo<Column<SampleRecord>[]>(
     () => [
-      ...DATA_COLUMNS,
+      ...dataColumns((key) => t(`columns.${key}`), format),
       {
         id: "actions",
-        header: "Actions",
+        header: t("columns.actions"),
         cell: (r) => (
           <Press
-            aria-label={`Delete ${r.title}`}
+            aria-label={t("deleteRecord", { title: r.title })}
             className="concentric text-danger px-2 py-1 text-sm"
             onClick={() => remove(r)}
           >
-            Delete
+            {t("delete")}
           </Press>
         ),
       },
     ],
-    [remove],
+    [remove, t, format],
   );
 
   const { data, isPlaceholderData, isError } = useQuery({
@@ -142,13 +165,13 @@ export const RecordsTable = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Input
           type="search"
-          aria-label="Search records"
-          placeholder="Search records"
+          aria-label={t("search")}
+          placeholder={t("search")}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <fieldset className="flex items-center gap-1 text-sm">
-          <legend className="sr-only">Rows per page</legend>
+          <legend className="sr-only">{t("rowsPerPage")}</legend>
           {PAGE_SIZES.map((size) => (
             <Press
               key={size}
@@ -164,7 +187,7 @@ export const RecordsTable = () => {
       </div>
       {isError && (
         <p role="alert" className="text-danger text-sm">
-          Records could not load. Try again.
+          {t("loadFailed")}
         </p>
       )}
       {!data && !isError && <TableSkeleton rows={query.size} columns={columns.length} />}
@@ -176,8 +199,8 @@ export const RecordsTable = () => {
             columns={columns}
             rows={data.rows.filter((r) => !removal.isPending(r))}
             getRowKey={(r) => r.id}
-            caption="Records"
-            empty="No records yet"
+            caption={t("title")}
+            empty={t("empty")}
             busy={isPlaceholderData}
             scrollClassName="max-h-svh"
           />

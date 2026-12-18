@@ -11,15 +11,23 @@ import { NavList } from "@/components/shared/nav-list";
 import { act, render } from "../../_helpers/render";
 
 let pathname = "/overview";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  usePathname: () => pathname,
+}));
 vi.mock("@/constants/nav", () => ({
   NAV: [
-    { href: "/overview", label: "Overview" },
-    { href: "/records", label: "Records" },
+    { href: "/overview", label: "nav.overview" },
+    { href: "/records", label: "nav.records" },
   ],
 }));
 
+// Unmount every root: a root left mounted can run React work after jsdom is torn down.
+const views: { unmount: () => void }[] = [];
+const mount = (ui: Parameters<typeof render>[0]) => views.push(render(ui));
+
 afterEach(() => {
+  for (const v of views.splice(0)) v.unmount();
   document.body.innerHTML = "";
 });
 
@@ -29,20 +37,20 @@ const current = () =>
 describe("NavList", () => {
   test("marks only the current page", () => {
     pathname = "/overview";
-    render(<NavList />);
+    mount(<NavList />);
     expect(current()).toEqual(["Overview"]);
   });
 
   test("marks the section for a nested path", () => {
     pathname = "/records/12";
-    render(<NavList />);
+    mount(<NavList />);
     expect(current()).toEqual(["Records"]);
   });
 
   test("a link click calls onNavigate", () => {
     pathname = "/overview";
     const onNavigate = vi.fn();
-    render(<NavList onNavigate={onNavigate} />);
+    mount(<NavList onNavigate={onNavigate} />);
     const link = [...document.querySelectorAll("a")].find((a) => a.textContent === "Records");
     link?.addEventListener("click", (e) => e.preventDefault());
     act(() => link?.click());

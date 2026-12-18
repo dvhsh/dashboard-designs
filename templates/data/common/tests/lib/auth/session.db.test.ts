@@ -8,11 +8,17 @@
 
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { type SignInMethods, TOTP_REQUIRED } from "@/constants/auth";
 import type { Auth } from "@/lib/auth/auth";
 import { actorFrom, requirePageUser, requireSetupUser, requireUser } from "@/lib/auth/session";
 import { signUp, testAuth } from "../../_helpers/test-auth";
+
+// Outside a request there is no locale; pages here are English.
+vi.mock("next-intl/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next-intl/server")>()),
+  getLocale: async () => "en",
+}));
 
 let auth: Auth;
 beforeEach(() => {

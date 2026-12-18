@@ -6,8 +6,9 @@
  * @whererun [SERVER]
  */
 
-import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { RegisterForm } from "@/components/auth/register-form";
+import { localeRedirect } from "@/i18n/redirect";
 import { getAuth } from "@/lib/auth/auth";
 import { signupMode } from "@/lib/auth/invites";
 import { signedIn } from "@/lib/auth/request-deps";
@@ -15,15 +16,13 @@ import { getDb } from "@/lib/db";
 
 /** The request-time part: who may register right now. */
 export const RegisterBody = async () => {
-  if (await signedIn()) redirect("/overview");
+  const t = await getTranslations("auth");
+  if (await signedIn()) await localeRedirect("/overview");
   const mode = await signupMode({ auth: await getAuth(), db: await getDb() });
-  if (mode === "invite")
-    return <p>Accounts are by invite only. Ask an admin for an invite link.</p>;
+  if (mode === "invite") return <p>{t("inviteOnlyIntro")}</p>;
   return (
     <>
-      {mode === "bootstrap" ? (
-        <p className="text-muted-fg text-sm">This is the first account, so it becomes the admin.</p>
-      ) : null}
+      {mode === "bootstrap" ? <p className="text-muted-fg text-sm">{t("firstAccount")}</p> : null}
       <RegisterForm />
     </>
   );

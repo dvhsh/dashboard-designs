@@ -1,6 +1,6 @@
 ---
 name: dashboard-pages
-description: Use when adding, changing or reviewing the pages every dashboard-designs app ships - sign-in, register, invite links, the 404 page, the error pages, settings, security (password, devices, API keys) - or when sign-up should open or close, the first admin cannot get in, an invite link fails, a user is sent to a /sign-in that 404s, or default-pages fails. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y and dashboard-mdx. Triggers on "sign in", "login page", "register", "sign up", "invite", "invite link", "first user", "admin account", "404", "not found page", "500", "error page", "settings page", "security page", "change password", "sessions", "devices", "API keys page".
+description: Use when adding, changing or reviewing the pages every dashboard-designs app ships - sign-in, register, invite links, the 404 page, the error pages, settings, security (password, devices, API keys) - or when sign-up should open or close, the first admin cannot get in, an invite link fails, a user is sent to a /sign-in that 404s, or default-pages fails. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "sign in", "login page", "register", "sign up", "invite", "invite link", "first user", "admin account", "404", "not found page", "500", "error page", "settings page", "security page", "change password", "sessions", "devices", "API keys page".
 ---
 
 # Dashboard default pages
@@ -9,12 +9,12 @@ Every app ships the same pages before anyone can use it. The template has them a
 
 | Route or file | What it does | Code |
 |---|---|---|
-| `/sign-in` | Email and password; returns to `?next=` (same-site only) | `src/app/(auth)/sign-in/`, `sign-in-form.tsx` |
-| `/register` | First account (becomes admin), or open sign-up; otherwise "ask for an invite" | `src/app/(auth)/register/`, `register-form.tsx` |
-| `/invite?token=` | Makes an account from an invite link | `src/app/(auth)/invite/` |
-| `/forgot-password` | Email in, reset link out; the same answer for every email | `src/app/(auth)/forgot-password/` |
-| `/reset-password?token=` | New password from a mailed link; signs out every session | `src/app/(auth)/reset-password/` |
-| `/settings` | Name, theme, link to Security; admins also get Invites | `src/app/(dashboard)/settings/` |
+| `/sign-in` | Email and password; returns to `?next=` (same-site only) | `src/app/[locale]/(auth)/sign-in/`, `sign-in-form.tsx` |
+| `/register` | First account (becomes admin), or open sign-up; otherwise "ask for an invite" | `src/app/[locale]/(auth)/register/`, `register-form.tsx` |
+| `/invite?token=` | Makes an account from an invite link | `src/app/[locale]/(auth)/invite/` |
+| `/forgot-password` | Email in, reset link out; the same answer for every email | `src/app/[locale]/(auth)/forgot-password/` |
+| `/reset-password?token=` | New password from a mailed link; signs out every session | `src/app/[locale]/(auth)/reset-password/` |
+| `/settings` | Name, theme, link to Security; admins also get Invites | `src/app/[locale]/(dashboard)/settings/` |
 | `/settings/security` | Change password, sign out other devices, API keys | `settings/security/` |
 | `not-found.tsx` | 404, inside no layout | `src/app/not-found.tsx` |
 | `error.tsx` | A page threw: Try again, a reference, reported once | `src/app/error.tsx` |

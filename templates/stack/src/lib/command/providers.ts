@@ -7,6 +7,7 @@
  */
 
 import { PALETTE_RESULTS_PER_KIND, PROVIDER_TIMEOUT_MS } from "@/constants/commands";
+import type { MessageKey } from "@/i18n/english";
 import { searchSample } from "@/lib/sample/search-data";
 
 /** One record the palette can open. */
@@ -15,18 +16,19 @@ export type CommandResult = { id: string; label: string; href: string; hint?: st
 /** Searches one record type. It must stop when `signal` aborts. */
 export type SearchProvider = {
   kind: string;
-  title: string;
+  /** Message key of the group heading; the palette translates it. */
+  title: MessageKey;
   search: (q: string, signal: AbortSignal) => Promise<CommandResult[]>;
 };
 
 /** One provider's results, as the palette shows them. */
-export type ResultGroup = { kind: string; title: string; results: CommandResult[] };
+export type ResultGroup = { kind: string; title: MessageKey; results: CommandResult[] };
 
 /** Every record type the palette searches. Add a provider per type. */
 export const searchProviders: SearchProvider[] = [
   {
     kind: "sample",
-    title: "Records",
+    title: "nav.records",
     search: async (q, signal) =>
       searchSample(q, signal)
         .slice(0, PALETTE_RESULTS_PER_KIND)

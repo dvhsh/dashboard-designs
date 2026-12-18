@@ -11,11 +11,14 @@ import { NavDrawer } from "@/components/shared/nav-drawer";
 import { act, render, stubDialog, stubMedia } from "../../_helpers/render";
 
 let pathname = "/overview";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  usePathname: () => pathname,
+}));
 vi.mock("@/constants/nav", () => ({
   NAV: [
-    { href: "/overview", label: "Overview" },
-    { href: "/records", label: "Records" },
+    { href: "/overview", label: "nav.overview" },
+    { href: "/records", label: "nav.records" },
   ],
 }));
 

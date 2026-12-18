@@ -7,13 +7,24 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { AppError, errorLabel, GENERIC_ERROR_COPY, toErrorBody, userMessage } from "@/lib/errors";
+import {
+  AppError,
+  ERROR_STATUS,
+  errorLabel,
+  GENERIC_ERROR_COPY,
+  toErrorBody,
+  userMessage,
+} from "@/lib/errors";
+import { english } from "../_helpers/i18n";
 
 describe("AppError", () => {
-  test("takes status and default copy from its code", () => {
+  test("takes status and a default message key from its code; every code has English", () => {
     const err = new AppError("NOT_FOUND");
     expect(err.status).toBe(404);
-    expect(err.message).toBe("We could not find that.");
+    expect(err.message).toBe("errors.NOT_FOUND");
+    expect(english()(err.message)).toBe("We could not find that.");
+    for (const code of Object.keys(ERROR_STATUS))
+      expect(english()(`errors.${code}`)).not.toBe(`errors.${code}`);
   });
 
   test("envelope keeps code, message and fields", () => {
@@ -27,7 +38,7 @@ describe("AppError", () => {
       error: { code: "INTERNAL", message: GENERIC_ERROR_COPY },
     });
     expect(userMessage(new Error("secret"))).toBe(GENERIC_ERROR_COPY);
-    expect(userMessage(new AppError("FORBIDDEN"))).toBe("You do not have access to that.");
+    expect(userMessage(new AppError("FORBIDDEN"))).toBe("errors.FORBIDDEN");
   });
 
   test("errorLabel logs name and code, never the message", () => {

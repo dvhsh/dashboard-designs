@@ -7,8 +7,9 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import type { disableTotpAction } from "@/app/(dashboard)/settings/actions";
+import type { disableTotpAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { BackupCodes } from "@/components/settings/backup-codes";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
@@ -27,12 +28,13 @@ export const PasswordAction = ({
   label: string;
   pending: string;
 }) => {
+  const t = useTranslations("settings");
   const [state, submit] = useActionState(run, {});
   return (
     <form action={submit} className="flex flex-col gap-3" noValidate>
       <Field
         name="password"
-        label="Password"
+        label={t("password.label")}
         type="password"
         autoComplete="current-password"
         required
@@ -40,7 +42,7 @@ export const PasswordAction = ({
       />
       <FormError message={state.error} />
       {state.backupCodes ? <BackupCodes codes={state.backupCodes} /> : null}
-      {state.ok && !state.backupCodes ? <p className="text-sm">Two-factor is off.</p> : null}
+      {state.ok && !state.backupCodes ? <p className="text-sm">{t("twoFactor.off")}</p> : null}
       <SubmitButton pendingLabel={pending}>{label}</SubmitButton>
     </form>
   );
