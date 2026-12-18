@@ -19,7 +19,7 @@ Work in progress, not released yet. The design is in [`docs/superpowers/specs/`]
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
 | `dashboard-motion`     | Motion rules: golden-ratio durations, no-bounce springs, reduced motion, 40-odd shared motion patterns, a fenced expressive tier, and a `/motion` gallery |
 | `dashboard-commands` | Command palette (⌘K: pages, page actions, record search, recents), one shortcut registry, `useShortcut`, `?` sheet |
-| `dashboard-data-views` | Server-paged tables: URL filter and sort state, cached pages, offset and cursor pagers, empty states, `tabular-nums`, windowed rows |
+| `dashboard-data-views` | Server-paged tables: URL filter and sort state, cached pages, offset and cursor pagers, empty states, `tabular-nums`, windowed rows, CSV export and previewed import |
 | `dashboard-feedback` | Toasts with Undo, one screen-reader announcer, hold-to-confirm, danger dialogs, pending buttons |
 | `dashboard-inputs` | Combobox, multi-select, date and date-range pickers and a file input on React Aria, posting plain `FormData` to server actions |
 | `dashboard-uploads` | Private uploads with progress: ticketed PUT streaming into the target's storage, size and type limits enforced as bytes arrive, image signature checks, owner-only reads, a profile picture sample |

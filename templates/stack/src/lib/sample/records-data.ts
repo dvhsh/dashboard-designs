@@ -16,10 +16,11 @@ import {
 } from "@/lib/data-views/paging";
 import { dayAfterIso } from "@/lib/dates/calendar-date";
 import type { SampleRecord } from "@/lib/query/records";
+import { RECORD_KINDS } from "@/lib/sample/record-schema";
 
 export { RECORD_SORTS, type SampleRecord } from "@/lib/query/records";
 
-const KINDS = ["Invoice", "Deploy", "Report", "Ticket", "Alert"];
+const KINDS = RECORD_KINDS;
 const START = Date.UTC(2026, 0, 1);
 const HOUR = 3_600_000;
 

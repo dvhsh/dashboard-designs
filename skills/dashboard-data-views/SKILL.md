@@ -118,3 +118,20 @@ bun run test tests/architecture
 ```
 
 Then open the list, sort, search, change page and size, reload, and paste the URL in a new tab: the same view opens. Go back a page: it shows at once, from cache. Filter to nothing and clear it. Look at it below 640px.
+
+## CSV export and import
+
+`src/lib/csv/` works for any list:
+
+- `toCsv` and `csvStream` write RFC 4180 with CRLF line ends and a UTF-8 BOM, so Excel reads the encoding. A cell starting with `=`, `+`, `-`, `@`, a tab or a CR gets a leading `'`, so no spreadsheet runs it as a formula. Plain negative numbers stay numbers.
+- `parseCsv` reads quoted cells, either line end and a BOM. Each row keeps the file line it starts on. An unclosed quote, or more than `maxRows` (5,000), throws `CsvError` with its line.
+- `checkRows(parsed, zodObject)` matches headers whatever their case and spacing, and names missing or doubled columns. It returns the good rows and every bad one as `{ line, field, message }`.
+
+**Export.** A GET route reads the list's own query (`parseListQuery`) and walks every page through the keyset reader, up to 10,000 rows. It streams with `content-disposition: attachment` and `no-store`. Its headers are the field names, so a file imports back. Link to it with a plain `<a download href={"/api/<list>/export?" + search}>`. `/records` is the worked example.
+
+**Import.**
+- The browser parses and checks the file first, and shows the counts, a preview and each problem by line. Nothing is written yet.
+- **Import N rows** sends only the good rows. The server action checks every row again with the same schema (`src/lib/sample/record-schema.ts`).
+- The import is all or nothing, and capped (2,000 rows). A file is at most 1 MB, within the server action's body limit.
+- Imported text is kept as text: a formula-looking title stays a string.
+
