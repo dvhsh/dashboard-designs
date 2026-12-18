@@ -31,6 +31,7 @@ export const NameForm = ({ name }: { name: string }) => {
         autoComplete="name"
         required
         defaultValue={state.values?.name ?? name}
+        attempt={state}
         error={state.fields?.name}
       />
       <FormError message={state.error} />

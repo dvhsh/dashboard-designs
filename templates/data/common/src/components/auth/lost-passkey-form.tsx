@@ -32,6 +32,7 @@ export const LostPasskeyForm = () => {
         autoComplete="email"
         required
         defaultValue={state.values?.email}
+        attempt={state}
         error={state.fields?.email}
       />
       <Captcha attempt={state} action="lost-passkey" />

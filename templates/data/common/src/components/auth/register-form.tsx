@@ -39,6 +39,7 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
         autoComplete="name"
         required
         defaultValue={state.values?.name}
+        attempt={state}
         error={state.fields?.name}
       />
       <Field
@@ -49,6 +50,7 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
         required
         readOnly={Boolean(email)}
         defaultValue={email ?? state.values?.email}
+        attempt={state}
         error={state.fields?.email}
       />
       {SIGN_IN.password ? (
@@ -59,7 +61,9 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
           autoComplete="new-password"
           required
           minLength={PASSWORD_MIN}
-          error={state.fields?.password ?? t("form.passwordHint", { min: PASSWORD_MIN })}
+          attempt={state}
+          error={state.fields?.password}
+          hint={t("form.passwordHint", { min: PASSWORD_MIN })}
         />
       ) : null}
       <Captcha attempt={state} action="register" />
