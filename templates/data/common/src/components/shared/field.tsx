@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { type ComponentProps, type FocusEvent, type InputEvent, useState } from "react";
+import { type ComponentProps, type FocusEvent, type InputEvent, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useText } from "@/i18n/use-text";
@@ -47,8 +47,10 @@ export const Field = ({
   ...props
 }: FieldProps) => {
   const text = useText();
-  // Two forms on one page may share a field name; give one of them its own id.
-  const id = given ?? `field-${name}`;
+  // Two forms on one page may share a field name (change email, invite by email), so the id is
+  // unique per instance: a name-only id would point both labels at the first input.
+  const auto = useId();
+  const id = given ?? `field-${name}-${auto.replace(/[^\w-]/g, "")}`;
   const [local, setLocal] = useState<string>();
   const [edited, setEdited] = useState(false);
   // A new attempt brings the server's verdict back, even an unchanged one.

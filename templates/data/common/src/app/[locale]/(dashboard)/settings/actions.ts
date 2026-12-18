@@ -10,6 +10,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { currentLocale } from "@/i18n/current-locale";
+import { localeRedirect } from "@/i18n/redirect";
 import { localePath } from "@/i18n/routing";
 import { deleteAccountForm } from "@/lib/account/delete";
 import { changeEmailForm } from "@/lib/account/email";
@@ -24,6 +25,7 @@ import {
   regenerateBackupCodesForm,
   renameForm,
   revokeSession,
+  signOut,
 } from "@/lib/auth/forms";
 import { createInvite, revokeInvite } from "@/lib/auth/invites";
 import { createServiceKey, revokeServiceKey } from "@/lib/auth/keys";
@@ -36,6 +38,7 @@ import { env } from "@/lib/env";
 import { getMailer } from "@/lib/mail";
 import { inviteMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
+import { sentNote } from "@/lib/mail/sent-note";
 import { mailLang } from "@/lib/mail/text";
 import { storage } from "@/lib/storage";
 import { setAvatar } from "@/lib/uploads/avatar";
@@ -111,17 +114,6 @@ const newInvite = z.object({
   send: z.boolean().default(false),
 });
 
-/** What the panel shows about the email (a message key, with `to`), or null when none was asked for. */
-const sentNote = (
-  to: string | null,
-  send: boolean,
-  ok: boolean,
-): { key: "account.notices.sentTo" | "account.notices.mailFailed"; to: string } | null => {
-  if (!send || !to) return null;
-  // A timeout does not stop the provider, so a "failed" email may still arrive.
-  return { key: ok ? "account.notices.sentTo" : "account.notices.mailFailed", to };
-};
-
 const createInviteActionRun = action(
   { input: newInvite, permission: "invite:create" },
   async ({ role, email, send }, actor) => {
@@ -135,6 +127,7 @@ const createInviteActionRun = action(
       env.APP_URL,
     ).toString();
     let ok = false;
+    const mailer = getMailer();
     if (send && to && actor.kind === "user") {
       const auth = await getAuth();
       const inviter = await (await auth.$context).internalAdapter.findUserById(actor.id);
@@ -148,10 +141,14 @@ const createInviteActionRun = action(
           },
           lang,
         ),
-        { mailer: getMailer(), db },
+        { mailer, db },
       );
     }
-    return { link, expiresAt: invite.expiresAt, sent: sentNote(to, send, ok) };
+    return {
+      link,
+      expiresAt: invite.expiresAt,
+      sent: sentNote({ to, send, ok, mailer: mailer.name }),
+    };
   },
 );
 
@@ -162,6 +159,15 @@ const revokeInviteActionRun = action(
 
 /** Sign out one of the user's other sessions. */
 export const revokeSessionAction = async (raw: unknown) => revokeSessionActionRun(raw);
+
+/**
+ * Sign out of this device. Returns the sign-in path in the visitor's locale; the client loads it
+ * as a full page (useSignOut) so no cached data survives for the next person.
+ */
+export const signOutAction = async (): Promise<string> => {
+  await signOut({ auth: await getAuth(), headers: await headers() });
+  return localePath(await currentLocale(), "/sign-in");
+};
 
 /** Make an API key. The secret is returned once, here, and never again. */
 export const createKeyAction = async (raw: unknown) => createKeyActionRun(raw);

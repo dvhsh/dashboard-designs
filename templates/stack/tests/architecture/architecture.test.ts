@@ -61,6 +61,7 @@ import { checkMotionImports, checkMotionValues, checkReducedMotion } from "./rul
 import { checkExpressiveFence } from "./rules/motion-expressive";
 import { checkDefaultPages } from "./rules/pages";
 import {
+  checkClientZod,
   checkEffectFetch,
   checkFontLoading,
   checkImgSizes,
@@ -139,6 +140,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["query signal", () => checkQuerySignal(root)],
   ["img sizes", () => checkImgSizes(root)],
   ["font loading", () => checkFontLoading(root)],
+  ["client zod", () => checkClientZod(root)],
   ["keydown listeners", () => checkKeydownListeners(root)],
   ["shortcut ids", () => checkShortcutIds(root)],
   ["nav routes", () => checkNavRoutes(root)],

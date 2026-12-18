@@ -3,12 +3,13 @@
  * @author David Heffler (@dvhsh)
  * @created 2026-12-17
  * @description Tests the performance checks: no fetch in effects, no raw <img>, query functions
- *   take the signal, fill images give sizes, fonts load through next/font.
+ *   take the signal, fill images give sizes, fonts load through next/font, no zod in client bundles.
  * @whererun [SERVER]
  */
 
 import { describe, expect, test } from "vitest";
 import {
+  checkClientZod,
   checkEffectFetch,
   checkFontLoading,
   checkImgSizes,
@@ -139,5 +140,23 @@ describe("performance rules", () => {
         'export const D = () => <div><p>Don\'t</p><img src="/d.png" alt="" /></div>;',
     });
     expect(rules(checkRawImg(jsx))).toEqual(["raw-img"]);
+  });
+
+  test("zod reached from a client component fails; types, server actions and dynamic imports pass", () => {
+    const root = project({
+      "src/components/a.tsx":
+        '"use client";\nimport { LIMIT } from "@/lib/schemas";\nexport const A = () => LIMIT;',
+      "src/lib/schemas.ts":
+        'import { z } from "zod";\nexport const LIMIT = 1;\nexport const s = z.string();',
+      "src/components/b.tsx":
+        '/** header */\n"use client";\nimport type { T } from "@/lib/schemas";\nimport { type U } from "@/lib/schemas";\nimport { save } from "./actions";\nconst L = () => import("@/lib/schemas");\nexport const B = () => null;',
+      "src/components/actions.ts":
+        '"use server";\nimport { z } from "zod";\nexport const save = async () => z;',
+      "src/lib/server-only.ts":
+        'import { z } from "zod";\nexport const s = z.string();',
+    });
+    expect(checkClientZod(root).map((v) => v.path)).toEqual([
+      "src/lib/schemas.ts",
+    ]);
   });
 });

@@ -27,6 +27,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { href: "/overview", label: "nav.overview", tab: true },
   { href: "/records", label: "nav.records", keywords: "nav.keywords.records", tab: true },
+  { href: "/projects", label: "nav.projects", keywords: "nav.keywords.projects" },
   {
     href: "/settings",
     label: "nav.settings",
@@ -105,8 +106,7 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // Dev only: the log mailer points here instead of sending.
   "/dev/emails": { parent: "/overview", file: "src/lib/mail/log.ts", link: "/dev/emails" },
   "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
-  // The workspace switcher links to the active workspace's projects; settings to its members.
-  "/projects": { parent: "/overview", file: "src/components/workspaces/workspace-switcher.tsx" },
+  // Settings links to the active workspace's members.
   "/settings/workspace": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
   "/settings/webhooks": {
     parent: "/settings",

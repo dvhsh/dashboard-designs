@@ -1,6 +1,6 @@
 ---
 name: dashboard-inputs
-description: Use when a dashboard-designs form needs more than a text box - choosing one item from a long or searchable list, choosing several, picking a date or a date range, or attaching files - or when reviewing such an input for keyboard, screen-reader, locale or time-zone bugs. Stage 3 alongside dashboard-design, dashboard-data-views, dashboard-feedback, dashboard-pages, dashboard-a11y and dashboard-i18n. Triggers on "combobox", "autocomplete", "typeahead", "select search", "multi-select", "tags input", "chips", "date picker", "calendar", "date range", "from to dates", "file input", "file upload", "drag and drop files", "dropzone", "react-aria".
+description: Use when a dashboard-designs form needs more than a text box - choosing one item from a long or searchable list, choosing several, picking a date or a date range, or attaching files - or when reviewing such an input for keyboard, screen-reader, locale or time-zone bugs. Stage 3 of the dashboard-designs flow. Triggers on "combobox", "autocomplete", "typeahead", "select search", "multi-select", "tags input", "chips", "date picker", "calendar", "date range", "from to dates", "file input", "file upload", "drag and drop files", "dropzone", "react-aria".
 ---
 
 # Dashboard inputs

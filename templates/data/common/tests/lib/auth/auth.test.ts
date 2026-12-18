@@ -19,6 +19,7 @@ vi.mock("@/lib/db/adapter", () => ({
       verification: [],
       apikey: [],
       passkey: [],
+      member: [],
     }),
   migrateAuth: (...args: unknown[]) => migrateAuth(...(args as [])),
 }));

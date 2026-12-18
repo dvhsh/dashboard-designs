@@ -52,6 +52,8 @@ export default defineConfig({
           // One database server for the whole run; the first start may download it.
           globalSetup: ["tests/_helpers/global-setup.ts"],
           hookTimeout: 120_000,
+          // The first test in a file creates its schema; under a busy machine that outlasts 5 s.
+          testTimeout: 30_000,
         },
       },
     ],

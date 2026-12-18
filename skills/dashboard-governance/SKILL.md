@@ -1,6 +1,6 @@
 ---
 name: dashboard-governance
-description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
+description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Stage 3 of the dashboard-designs flow. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
 ---
 
 # Dashboard governance
@@ -82,6 +82,10 @@ The Cloudflare target keeps `cacheComponents: false`. Re-tested 2026-12-17 under
 ## 5. Copy (`no-dashes`)
 
 No em dash (—) or en dash (–) as punctuation in strings or JSX text under `src/app` and `src/components`. Use a comma, a colon or parentheses. Comments and `src/lib` are not checked. A lone dash as an empty-cell placeholder (`"–"`, `<td>–</td>`) passes.
+
+## 6. Env files (`env-example`)
+
+The governance layer ships `.env.example`; the Cloudflare target adds `.dev.vars.example`. Both are the reference for configuration: every key the app reads, grouped, with what it does, required or optional, the default, allowed values, how to generate secrets, and which keys `next build` reads. Values stay placeholders; secrets stay blank. A new key goes into `src/lib/env.ts`, `.env.example` and the data tier's `compose.yaml` in the same change, and a secret also into `.dev.vars.example`. The `env-example` rule fails on a key the schema reads that the example lacks, a key with no comment, or a value that looks like a real secret. `.env`, `.env.local` and `.dev.vars` are git-ignored and never committed.
 
 ## Check
 

@@ -5,7 +5,7 @@
     {
       "name": "dashboard-designs",
       "source": "./",
-      "description": "One-shot dashboard bases on Next.js, React, Tailwind CSS and Bun."
+      "description": "Production dashboards on Bun, Next.js, React and Tailwind CSS, with architecture tests and a Playwright bench gate."
     }
   ]
 }

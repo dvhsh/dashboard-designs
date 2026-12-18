@@ -13,14 +13,13 @@ import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import { AnnouncerRegion } from "@/components/shared/announcer-region";
 import { CommandActionsProvider } from "@/components/shared/command-actions-provider";
-import { LazyCommandPalette } from "@/components/shared/lazy-command-palette";
+import { LazyCommandPalette, LazyShortcutSheet } from "@/components/shared/lazy-command-palette";
 import { CookieBanner } from "@/components/shared/legal/cookie-banner";
 import { MotionProvider } from "@/components/shared/motion/motion-provider";
 import { RouteProgress } from "@/components/shared/motion/route-progress";
 import { Toaster } from "@/components/shared/motion/toaster";
 import { QueryProvider } from "@/components/shared/query-provider";
 import ServiceWorkerRegister from "@/components/shared/service-worker-register";
-import { ShortcutSheet } from "@/components/shared/shortcut-sheet";
 import { ThemeScript } from "@/components/shared/theme-script";
 import WebVitalsReporter from "@/components/shared/web-vitals-reporter";
 import { Messages } from "@/i18n/provider";
@@ -81,7 +80,7 @@ const LocaleLayout = async ({ children, params }: Props) => {
                 <Suspense fallback={null}>
                   <LazyCommandPalette />
                 </Suspense>
-                <ShortcutSheet />
+                <LazyShortcutSheet />
                 <AnnouncerRegion />
                 <Toaster />
               </CommandActionsProvider>

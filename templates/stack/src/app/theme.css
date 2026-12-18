@@ -434,6 +434,18 @@
   }
 }
 
+/* Shared elements (<SharedElement>): the group moves and resizes from one end to the other, but
+   each snapshot keeps its own size, pinned to the group's top start corner, and the two crossfade.
+   The default stretches the old snapshot to the new box, so a short link title became a large,
+   blurred ghost of the article heading. */
+::view-transition-old(.shared-element),
+::view-transition-new(.shared-element) {
+  inline-size: auto;
+  block-size: auto;
+  inset-inline-start: 0;
+  object-fit: none;
+}
+
 /* Shimmer text: a light band sweeps across "Thinking…" style text. <ShimmerText> applies it. */
 @utility shimmer-text {
   background-image: linear-gradient(

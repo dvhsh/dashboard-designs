@@ -16,6 +16,21 @@ export type Namespace = keyof typeof ENGLISH;
 /** Every namespace, in the order ENGLISH lists them. */
 export const NAMESPACES = Object.keys(ENGLISH) as Namespace[];
 
+/**
+ * Namespaces sent to the browser on every page: the app shell's and those of the shared components
+ * (src/components/shared), which any page may render.
+ */
+export const SHELL: Namespace[] = [
+  "common",
+  "nav",
+  "shell",
+  "feedback",
+  "charts",
+  "help",
+  "errors",
+  "inputs",
+];
+
 /** Nested message tree. */
 export type Tree = { [key: string]: string | Tree };
 

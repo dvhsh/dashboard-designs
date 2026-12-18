@@ -9,24 +9,35 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { revokeSessionAction } from "@/app/[locale]/(dashboard)/settings/actions";
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { PendingButton } from "@/components/shared/pending-button";
+import { describeDevice, displayIp } from "@/lib/auth/device";
 import type { SessionRow } from "@/lib/auth/forms";
 import { useRunAction } from "./use-run-action";
 
-/** One row per session; the current one is marked and cannot be signed out here. */
+/** One row per session; the current one is marked and signs out with a redirect to sign-in. */
 export const SessionList = ({ sessions }: { sessions: SessionRow[] }) => {
   const t = useTranslations("settings");
+  const signOut = useSignOut();
   const format = useFormatter();
   const run = useRunAction();
+  // "Chrome on macOS" from the user agent; the raw agent stays in the tooltip.
+  const deviceName = (ua: string | null) => {
+    const { browser, os } = describeDevice(ua);
+    if (browser && os) return t("sessions.device", { browser, os });
+    return browser ?? os ?? t("sessions.unknownDevice");
+  };
   return (
     <ul className="flex flex-col gap-3">
       {sessions.map((s) => (
         <li key={s.id} className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm">{s.userAgent ?? t("sessions.unknownDevice")}</p>
+            <p className="truncate text-sm" title={s.userAgent ?? undefined}>
+              {deviceName(s.userAgent)}
+            </p>
             <p className="text-muted-fg text-sm">
               {t.rich("sessions.since", {
-                ip: s.ip ?? t("sessions.unknownIp"),
+                ip: displayIp(s.ip) ?? t("sessions.unknownIp"),
                 time: () => (
                   <time dateTime={s.createdAt}>
                     {format.dateTime(new Date(s.createdAt), { dateStyle: "medium" })}
@@ -36,7 +47,16 @@ export const SessionList = ({ sessions }: { sessions: SessionRow[] }) => {
             </p>
           </div>
           {s.current ? (
-            <span className="text-muted-fg text-sm">{t("sessions.thisDevice")}</span>
+            <span className="flex items-center gap-3">
+              <span className="text-muted-fg text-sm">{t("sessions.thisDevice")}</span>
+              <PendingButton
+                className="concentric border px-3 py-1 text-sm"
+                pendingLabel={t("sessions.signingOut")}
+                action={signOut}
+              >
+                {t("sessions.signOut")}
+              </PendingButton>
+            </span>
           ) : (
             <PendingButton
               className="concentric border px-3 py-1 text-sm"
