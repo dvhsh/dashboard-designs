@@ -19,6 +19,11 @@ describe("enabledLocales", () => {
     expect(enabledLocales("", "test")).toEqual(["en", "en-XA"]);
   });
 
+  it("adds en-XA to a production build only when the bench asks for it", () => {
+    expect(enabledLocales("en", "production", "true")).toEqual(["en", "en-XA"]);
+    expect(enabledLocales("en", "production", "false")).toEqual(["en"]);
+  });
+
   it("ignores blanks and spaces in the list", () => {
     expect(enabledLocales(" de , ,fr ", "production")).toEqual(["en", "de", "fr"]);
   });

@@ -148,13 +148,19 @@ const checkRoute = async (browser: Browser, url: string, route: string, signedIn
   return failed;
 };
 
+/** `--locale en-XA` visits every route in that locale: longer text, the same checks. */
+const localeArg = process.argv.indexOf("--locale");
+const PREFIX = localeArg > 0 ? `/${process.argv[localeArg + 1]}` : "";
+
 const main = async () => {
   const app = await startApp({ build: process.argv.includes("--build") });
   const browser = await chromium.launch();
   let failed = 0;
   try {
-    for (const route of benchRoutes()) failed += await checkRoute(browser, app.url, route, true);
-    for (const route of PUBLIC_ROUTES) failed += await checkRoute(browser, app.url, route, false);
+    for (const route of benchRoutes())
+      failed += await checkRoute(browser, app.url, `${PREFIX}${route}`, true);
+    for (const route of PUBLIC_ROUTES)
+      failed += await checkRoute(browser, app.url, `${PREFIX}${route}`, false);
   } finally {
     await browser.close();
     await app.stop();

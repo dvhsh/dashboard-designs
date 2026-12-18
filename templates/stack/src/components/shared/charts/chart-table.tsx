@@ -43,7 +43,8 @@ export const ChartTable = ({ title, table }: { title: string; table: ChartTableD
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        {/* The cells are data (dates and numbers), not interface text. */}
+        <TableBody translate="no">
           {table.rows.map((row, r) => (
             <TableRow key={keys[r]}>
               {row.map((cell, c) => (

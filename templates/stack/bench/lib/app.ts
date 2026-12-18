@@ -22,6 +22,8 @@ const BENCH_ENV = {
   BETTER_AUTH_SECRET: "x".repeat(32),
   MAIL_DISABLED: "true",
   MOTION_GALLERY: "true",
+  // The bench build serves the en-XA test language too, so bench:pseudo and the a11y run can visit it.
+  I18N_PSEUDO: "true",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 
