@@ -18,7 +18,10 @@ export type ChartTable = { head: string[]; rows: string[][] };
  * @param locale The page's locale, for numbers and dates.
  */
 export const toTable = (spec: ChartSpec, locale = "en"): ChartTable => ({
-  head: [titleCase(spec.xKey), ...spec.series.map((k) => spec.labels?.[k] ?? titleCase(k))],
+  head: [
+    spec.labels?.[spec.xKey] ?? titleCase(spec.xKey),
+    ...spec.series.map((k) => spec.labels?.[k] ?? titleCase(k)),
+  ],
   rows: spec.data.map((row) => {
     const x = row[spec.xKey];
     return [

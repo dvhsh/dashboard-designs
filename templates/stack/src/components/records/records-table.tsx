@@ -40,8 +40,19 @@ const dataColumns = (
   t: (key: "title" | "kind" | "amount" | "created") => string,
   format: ReturnType<typeof useFormatter>,
 ): Column<SampleRecord>[] => [
-  { id: "title", header: t("title"), cell: (r) => r.title, sortable: true, mobile: "primary" },
-  { id: "kind", header: t("kind"), cell: (r) => r.kind, mobile: "hide" },
+  {
+    id: "title",
+    header: t("title"),
+    cell: (r) => <span translate="no">{r.title}</span>,
+    sortable: true,
+    mobile: "primary",
+  },
+  {
+    id: "kind",
+    header: t("kind"),
+    cell: (r) => <span translate="no">{r.kind}</span>,
+    mobile: "hide",
+  },
   {
     id: "amount",
     header: t("amount"),
@@ -52,7 +63,11 @@ const dataColumns = (
   {
     id: "createdAt",
     header: t("created"),
-    cell: (r) => format.dateTime(new Date(r.createdAt), { dateStyle: "medium", timeZone: "UTC" }),
+    cell: (r) => (
+      <span translate="no">
+        {format.dateTime(new Date(r.createdAt), { dateStyle: "medium", timeZone: "UTC" })}
+      </span>
+    ),
     sortable: true,
   },
 ];

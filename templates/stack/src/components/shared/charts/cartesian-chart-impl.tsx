@@ -73,73 +73,76 @@ export const CartesianChartImpl = ({
   const category = { dataKey: spec.xKey, tickFormatter: tickX, tick: TICK, tickLine: false };
   const value = { tickFormatter: tickY, tick: TICK, tickLine: false, axisLine: false };
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <Chart
-        data={spec.data}
-        layout={sideways ? "vertical" : "horizontal"}
-        title={t("title", { title })}
-        desc={t("desc")}
-        margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
-      >
-        <CartesianGrid
-          stroke="var(--color-border)"
-          strokeDasharray="3 3"
-          vertical={sideways}
-          horizontal={!sideways}
-        />
-        {sideways ? (
-          <>
-            <XAxis type="number" {...value} />
-            <YAxis type="category" width={96} {...category} />
-          </>
-        ) : (
-          <>
-            <XAxis {...category} minTickGap={16} />
-            <YAxis width={56} {...value} />
-          </>
-        )}
-        <Tooltip
-          cursor={{ stroke: "var(--color-border)", fill: "var(--color-secondary)" }}
-          content={<ChartTooltipImpl config={config} format={spec.format} xFormat={xFormat} />}
-        />
-        {spec.series.map((key, index) => {
-          const color = config[key]?.color;
-          const dash = SERIES_DASH[index % SERIES_DASH.length] || undefined;
-          const common = {
-            dataKey: key,
-            name: config[key]?.label,
-            hide: hidden.has(key),
-            isAnimationActive: !reduced,
-            stackId: stacked ? "stack" : undefined,
-          };
-          if (kind === "line")
-            return (
-              <Line
-                key={key}
-                {...common}
-                type="monotone"
-                stroke={color}
-                strokeWidth={2}
-                strokeDasharray={dash}
-                dot={false}
-              />
-            );
-          if (kind === "area")
-            return (
-              <Area
-                key={key}
-                {...common}
-                type="monotone"
-                stroke={color}
-                strokeWidth={2}
-                strokeDasharray={dash}
-                fill={color}
-                fillOpacity={0.15}
-              />
-            );
-          return <Bar key={key} {...common} fill={color} radius={2} />;
-        })}
-      </Chart>
-    </ResponsiveContainer>
+    // Axis ticks are data (dates and numbers), not interface text.
+    <div translate="no">
+      <ResponsiveContainer width="100%" height={height}>
+        <Chart
+          data={spec.data}
+          layout={sideways ? "vertical" : "horizontal"}
+          title={t("title", { title })}
+          desc={t("desc")}
+          margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+        >
+          <CartesianGrid
+            stroke="var(--color-border)"
+            strokeDasharray="3 3"
+            vertical={sideways}
+            horizontal={!sideways}
+          />
+          {sideways ? (
+            <>
+              <XAxis type="number" {...value} />
+              <YAxis type="category" width={96} {...category} />
+            </>
+          ) : (
+            <>
+              <XAxis {...category} minTickGap={16} />
+              <YAxis width={56} {...value} />
+            </>
+          )}
+          <Tooltip
+            cursor={{ stroke: "var(--color-border)", fill: "var(--color-secondary)" }}
+            content={<ChartTooltipImpl config={config} format={spec.format} xFormat={xFormat} />}
+          />
+          {spec.series.map((key, index) => {
+            const color = config[key]?.color;
+            const dash = SERIES_DASH[index % SERIES_DASH.length] || undefined;
+            const common = {
+              dataKey: key,
+              name: config[key]?.label,
+              hide: hidden.has(key),
+              isAnimationActive: !reduced,
+              stackId: stacked ? "stack" : undefined,
+            };
+            if (kind === "line")
+              return (
+                <Line
+                  key={key}
+                  {...common}
+                  type="monotone"
+                  stroke={color}
+                  strokeWidth={2}
+                  strokeDasharray={dash}
+                  dot={false}
+                />
+              );
+            if (kind === "area")
+              return (
+                <Area
+                  key={key}
+                  {...common}
+                  type="monotone"
+                  stroke={color}
+                  strokeWidth={2}
+                  strokeDasharray={dash}
+                  fill={color}
+                  fillOpacity={0.15}
+                />
+              );
+            return <Bar key={key} {...common} fill={color} radius={2} />;
+          })}
+        </Chart>
+      </ResponsiveContainer>
+    </div>
   );
 };

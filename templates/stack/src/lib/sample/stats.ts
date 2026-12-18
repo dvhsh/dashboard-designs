@@ -8,8 +8,11 @@
  * @whererun [SERVER]
  */
 
+import type { MessageKey } from "@/i18n/english";
+
 export type Stat = {
-  label: string;
+  /** Message key of the stat's name. */
+  label: MessageKey;
   value: number;
   decimals: number;
   suffix: string;
@@ -21,7 +24,7 @@ export type Stat = {
 /** The overview's three stats. */
 export const getStats = async (): Promise<Stat[]> => [
   {
-    label: "Active users",
+    label: "overview.stats.activeUsers",
     value: 1204,
     decimals: 0,
     suffix: "",
@@ -29,7 +32,7 @@ export const getStats = async (): Promise<Stat[]> => [
     trend: [1101, 1120, 1098, 1135, 1150, 1142, 1160, 1158, 1171, 1169, 1180, 1188, 1195, 1204],
   },
   {
-    label: "Requests today",
+    label: "overview.stats.requests",
     value: 38910,
     decimals: 0,
     suffix: "",
@@ -40,7 +43,7 @@ export const getStats = async (): Promise<Stat[]> => [
     ],
   },
   {
-    label: "Error rate",
+    label: "overview.stats.errorRate",
     value: 0.12,
     decimals: 2,
     suffix: "%",

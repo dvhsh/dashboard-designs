@@ -22,7 +22,7 @@ export const OverviewTraffic = async () => {
         xKey="day"
         xFormat="day"
         series={["visits", "returning"]}
-        labels={{ visits: t("visits"), returning: t("returning") }}
+        labels={{ day: t("day"), visits: t("visits"), returning: t("returning") }}
         format="compact"
       />
     </Card>
