@@ -83,6 +83,10 @@ The Cloudflare target keeps `cacheComponents: false`. Re-tested 2026-12-17 under
 
 No em dash (—) or en dash (–) as punctuation in strings or JSX text under `src/app` and `src/components`. Use a comma, a colon or parentheses. Comments and `src/lib` are not checked. A lone dash as an empty-cell placeholder (`"–"`, `<td>–</td>`) passes.
 
+## 6. Env files (`env-example`)
+
+The governance layer ships `.env.example`; the Cloudflare target adds `.dev.vars.example`. Both are the reference for configuration: every key the app reads, grouped, with what it does, required or optional, the default, allowed values, how to generate secrets, and which keys `next build` reads. Values stay placeholders; secrets stay blank. A new key goes into `src/lib/env.ts`, `.env.example` and the data tier's `compose.yaml` in the same change, and a secret also into `.dev.vars.example`. The `env-example` rule fails on a key the schema reads that the example lacks, a key with no comment, or a value that looks like a real secret. `.env`, `.env.local` and `.dev.vars` are git-ignored and never committed.
+
 ## Check
 
 ```bash

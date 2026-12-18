@@ -1,4 +1,27 @@
-# Local secrets for `wrangler dev`. Copy to .dev.vars (git-ignored). Production: `wrangler secret put <KEY>`.
+# Local secrets for `wrangler dev` and `bun run preview`. Copy to .dev.vars (git-ignored).
+# Production: `bunx wrangler secret put <KEY>` for each secret, never wrangler.jsonc.
+# Plain settings (APP_URL, LOG_LEVEL, CAPTCHA_SITE_KEY, LEGAL...) go in wrangler.jsonc
+# "vars"; .env.example describes every key. Placeholders only.
+#
+# CAPTCHA_SITE_KEY and APP_URL are also read by `next build`: export them in the shell
+# that runs `bun run deploy`.
+
+# Required, secret. Signs session cookies and tokens, 32+ random characters.
+# Generate: openssl rand -base64 32
 BETTER_AUTH_SECRET=
+
+# Optional, secret. Bearer secret for cron and service routes, 32+ characters.
+# Unset: those routes answer 503. Generate: openssl rand -base64 32
+CRON_SECRET=
+
+# Required in production unless MAIL_DISABLED=true, secret. Resend API key (re_...).
+RESEND_API_KEY=
+
+# Optional, secret. Captcha secret key; set with CAPTCHA_SITE_KEY or not at all.
+CAPTCHA_SECRET_KEY=
+
+# Optional. Account id for /admin/metrics. Not a secret; may move to wrangler vars.
 CF_ACCOUNT_ID=
+
+# Optional, secret. API token with Account Analytics Read only, for /admin/metrics.
 CF_ANALYTICS_TOKEN=
