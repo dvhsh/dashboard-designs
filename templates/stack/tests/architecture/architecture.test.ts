@@ -86,6 +86,7 @@ import {
   checkNoColocatedTests,
   parseAllowedDeps,
 } from "./rules/structure";
+import { checkTenantScope } from "./rules/tenant";
 
 const root = process.cwd();
 const allowed = parseAllowedDeps(
@@ -166,6 +167,7 @@ const RULES: [string, () => Violation[], Allowlist?][] = [
   ["auth client imports", () => checkAuthClientImports(root)],
   ["focus ring", () => checkFocusRing(root)],
   ["aria imports", () => checkAriaImports(root)],
+  ["tenant scope", () => checkTenantScope(root)],
 ];
 
 describe("architecture", () => {

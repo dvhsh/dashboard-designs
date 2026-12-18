@@ -24,7 +24,8 @@ export type MailTemplate =
   | "add-passkey"
   | "magic-link"
   | "notification"
-  | "change-email";
+  | "change-email"
+  | "workspace-invite";
 
 /** One email to send. */
 export type Mail = { template: MailTemplate; to: string; subject: string; react: ReactElement };

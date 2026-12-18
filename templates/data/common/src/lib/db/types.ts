@@ -24,6 +24,8 @@ export type IndexDef = { fields: string[]; unique?: boolean };
 export type Collection<T extends Doc> = {
   name: string;
   indexes?: IndexDef[];
+  /** "org": rows belong to a workspace and are reached only through scopedRepo. */
+  scope?: "org";
   /** Type marker only; never read. */
   readonly __doc?: T;
 };
@@ -161,6 +163,20 @@ export const defineCollection = <T extends Doc>(
   for (const index of indexes) index.fields.forEach(assertName);
   return { name, indexes };
 };
+
+/**
+ * A collection whose rows belong to a workspace. Read and write it only through scopedRepo
+ * (src/lib/db/scoped.ts); the tenant-scope architecture rule fails any other `.repo(` on it.
+ * @param name Table or collection name.
+ * @param indexes Extra indexes; one on `orgId` is added.
+ */
+export const defineOrgCollection = <T extends Doc & { orgId: string }>(
+  name: string,
+  indexes: IndexDef[] = [],
+): Collection<T> => ({
+  ...defineCollection<T>(name, [{ fields: ["orgId"] }, ...indexes]),
+  scope: "org",
+});
 
 /** What migrateAuth talks to; the defaults are the adapter's. Injectable for tests. */
 export type MigrateAuthDeps = {

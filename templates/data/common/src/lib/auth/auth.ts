@@ -13,7 +13,7 @@ import { passkey } from "@better-auth/passkey";
 import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin, magicLink, twoFactor } from "better-auth/plugins";
+import { admin, magicLink, organization, twoFactor } from "better-auth/plugins";
 import { after } from "next/server";
 import {
   BACKUP_CODES,
@@ -28,6 +28,7 @@ import {
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
 import { currentLocale } from "@/i18n/current-locale";
+import { localePath } from "@/i18n/routing";
 import { purgeAccountData } from "@/lib/account/purge";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
@@ -35,6 +36,7 @@ import { captchaConfig } from "@/lib/captcha/config";
 import { getDb } from "@/lib/db";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
 import { recordAudit } from "@/lib/db/collections/audit-log";
+import { purgeWorkspaceData } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/types";
 import { databaseUrl, shareConnections } from "@/lib/db/url";
 import { env } from "@/lib/env";
@@ -50,6 +52,7 @@ import {
   resetLink,
   resetPasswordMail,
   verifyMail,
+  workspaceInviteMail,
 } from "@/lib/mail/messages";
 import { type Mail, sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
@@ -146,6 +149,8 @@ export type AuthConfig = {
   background?: (task: Promise<unknown>) => void;
   /** Removes the app's own data for a deleted account (purgeAccountData). */
   purge?: (userId: string) => Promise<void>;
+  /** Removes a gone workspace's own data (purgeWorkspaceData). */
+  purgeOrg?: (orgId: string) => Promise<void>;
   /** Sign-in refuses unverified emails. Defaults to REQUIRE_EMAIL_VERIFICATION. */
   requireVerification?: boolean;
   /** Which sign-in methods are on. Defaults to SIGN_IN. */
@@ -179,6 +184,7 @@ export const createAuth = ({
   mailDb,
   background,
   purge,
+  purgeOrg,
   requireVerification = REQUIRE_EMAIL_VERIFICATION,
   signIn = SIGN_IN,
   captcha = false,
@@ -298,6 +304,21 @@ export const createAuth = ({
             String(r ?? "")
               .split(",")
               .map((x) => x.trim());
+          // An owner of a workspace that others still use must hand it over first.
+          const owned = await ctx.adapter.findMany<{ organizationId: string; role: string }>({
+            model: "member",
+            where: [{ field: "userId", value: user.id }],
+          });
+          for (const m of owned.filter((x) => role(x.role).includes("owner"))) {
+            const everyone = await ctx.adapter.findMany<{ userId: string; role: string }>({
+              model: "member",
+              where: [{ field: "organizationId", value: m.organizationId }],
+            });
+            const others = everyone.filter((x) => x.userId !== user.id);
+            // Others still use it and none of them owns it: it would be left without an owner.
+            if (others.length > 0 && !others.some((x) => role(x.role).includes("owner")))
+              throw new APIError("FORBIDDEN", { message: "workspaces.errors.ownerLeft" });
+          }
           if (!role((user as { role?: unknown }).role).includes("admin")) return;
           const maybe = await ctx.adapter.findMany<{ id: string; role?: string }>({
             model: "user",
@@ -318,6 +339,37 @@ export const createAuth = ({
             ["passkey", "userId"],
             ["twoFactor", "userId"],
           ];
+          // Workspaces: one this person was alone in goes, with its data; elsewhere only their
+          // membership goes.
+          const memberships = await ctx.adapter.findMany<{ organizationId: string }>({
+            model: "member",
+            where: [{ field: "userId", value: user.id }],
+          });
+          for (const m of memberships) {
+            const count = await ctx.adapter.count({
+              model: "member",
+              where: [{ field: "organizationId", value: m.organizationId }],
+            });
+            if (count > 1) continue;
+            await Promise.all([
+              ctx.adapter.deleteMany({
+                model: "invitation",
+                where: [{ field: "organizationId", value: m.organizationId }],
+              }),
+              ctx.adapter.delete({
+                model: "organization",
+                where: [{ field: "id", value: m.organizationId }],
+              }),
+              purgeOrg?.(m.organizationId),
+            ]).catch((error: unknown) =>
+              reportError("error", error, {
+                area: "account",
+                step: "purge-workspace",
+                orgId: m.organizationId,
+              }),
+            );
+          }
+          owned.push(["member", "userId"]);
           for (const [model, field] of owned)
             await ctx.adapter
               .deleteMany({ model, where: [{ field, value: user.id }] })
@@ -459,6 +511,29 @@ export const createAuth = ({
       }),
       passkeys,
       twoFactors,
+      // Workspaces: members with owner, admin or member roles, email invitations, and the active
+      // workspace on the session (dashboard-workspaces). Teams stay off.
+      organization({
+        invitationExpiresIn: 7 * 24 * 60 * 60,
+        organizationLimit: 10,
+        sendInvitationEmail: async ({ email, id, organization: org, inviter }) => {
+          const lang = await mailLang(await currentLocale());
+          await mail(
+            workspaceInviteMail(
+              email,
+              {
+                url: new URL(
+                  localePath(lang.locale, `/workspace-invite?id=${encodeURIComponent(id)}`),
+                  baseURL,
+                ).toString(),
+                workspace: org.name,
+                inviter: inviter.user.name || inviter.user.email,
+              },
+              lang,
+            ),
+          );
+        },
+      }),
       magicLinks,
       magicLinkChallenge,
       // Last: lets server actions that sign in set cookies.
@@ -488,6 +563,7 @@ const buildAuth = (): Auth =>
     mailer: getMailer(),
     mailDb: getDb,
     background: (task) => after(task),
+    purgeOrg: async (orgId) => purgeWorkspaceData(await getDb(), orgId),
     purge: async (userId) => purgeAccountData(userId, { db: await getDb(), storage: fileStorage }),
     captcha: captchaConfig() !== null,
   });
