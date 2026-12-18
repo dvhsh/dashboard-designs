@@ -472,7 +472,10 @@
   *:not(.animate-spin),
   ::before,
   ::after,
-  ::details-content {
+  ::details-content,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     transition-duration: 0.01ms;
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
