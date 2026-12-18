@@ -184,6 +184,8 @@ describe("RecordsTable", () => {
     expect(getToasts()[0]?.message).toBe("T a deleted");
     act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS));
     vi.useRealTimers();
+    // The delete runs through useMutation, which starts the request on a later tick.
+    await act(() => wait(10));
     expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/records/a", { method: "DELETE" });
     act(() => resetToasts());
   });
