@@ -34,3 +34,26 @@ Morphing, diagonal or page-drop menus. A safe triangle for click menus (they don
 - **Title Case means three or more words, every one capitalised.** Two-word labels like "Sign In" slip through, but false positives on names stay rare.
 - **The shared element is help title to help page.** The stack has no record detail page. The pattern stays the same for any list to detail.
 - **`Disclosure` uses native `<details>`.** You get keyboard, screen-reader and find-in-page support for free. Its open animation uses `::details-content` where the browser supports it.
+
+## Review
+
+One Opus review of the whole branch. Fixed, each with a test that failed first:
+
+- **Fixed bottom overlays covered the tab bar** (toaster, floating toolbar, cookie banner). They now carry `above-bottom-bar`, which lifts them by `--bottom-bar-h`, and a new architecture rule `bottom-bar` fails any `fixed … bottom-*` class list without it (`tests/rules/mobile.test.ts`).
+- **`HoverMenu` was not operable by keyboard.** It now follows the disclosure pattern: `aria-expanded` plus `aria-controls`, and no `aria-haspopup`. ArrowRight opens the submenu and moves focus into it. Escape or ArrowLeft closes it and returns focus to the item. Leaving with the pointer keeps it open while focus is inside (`hover-menu.test.tsx`).
+
+Found during the build: the help index called `sharedName` from a client module during prerender. It moved to `src/lib/ui/shared-name.ts`, and `next build` now passes.
+
+Rulings on the rest:
+
+- **The drawer reopening on a sub-layer** is not a bug. The test passed before any change, because the sheet unmounts its content on close. The test stays as a guard.
+- **The 8 px gap between items and the submenu**: the 300 ms aim delay covers the crossing. No change.
+- **Other review notes are left as they are:**
+  - `ui-case` skips labels of one or two words, and its allow list matches whole messages.
+  - `text-align` doesn't see `cn(...)` or `${}` class lists.
+  - A badge that appears for the first time shows its halo without a fade.
+  - The chevron is mirrored in CSS in `Disclosure` but with `rtl:` classes in `NavList`.
+
+  These are known limits of static checks or cosmetic, and the spec already records them as tradeoffs.
+
+No deferred minors.
