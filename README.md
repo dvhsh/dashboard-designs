@@ -34,6 +34,7 @@ Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one o
 | `dashboard-workspaces` | Workspaces on better-auth's organization plugin: roles, invitations, a switcher, `/settings/workspace`, and `scopedRepo` with a `tenant-scope` rule so no query forgets its workspace |
 | `dashboard-webhooks` | Outgoing webhooks per workspace: Standard Webhooks signatures, SSRF-safe URLs, retries with backoff from a cron route, a delivery log with Resend |
 | `dashboard-jobs` | Background jobs on both targets: `enqueue()`, idempotency keys, a leased cron run with retries and housekeeping |
+| `dashboard-legal` | SaaS legal layer behind `LEGAL=true`: terms, privacy, cookies, DMCA, sub-processors and refunds pages from config, cookie consent, an age floor and terms acceptance |
 | `dashboard-mobile` | App shell with a phone drawer, sheets, touch rules, and a Playwright + axe bench that gates phone layout, accessibility and speed |
 | `dashboard-charts` | Chart tokens checked for contrast, recharts line, area, bar and sparkline loaded lazily, toggle legends, keyboard tooltips, and a server-rendered summary and data table for every chart |
 | `dashboard-streaming` | Live data in the query cache: server-sent events routes with heartbeat and cleanup, `useEventStream` with reconnect, poll fallback and hidden-tab pause, fetch-body stream reader |

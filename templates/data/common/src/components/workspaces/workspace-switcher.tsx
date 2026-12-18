@@ -14,8 +14,9 @@ import { getAuth } from "@/lib/auth/auth";
 
 /** The switcher; renders nothing when signed out. */
 export const WorkspaceSwitcher = async () => {
-  const auth = await getAuth();
+  // The request first: reading it is what keeps this out of the prerendered shell.
   const h = await headers();
+  const auth = await getAuth();
   const session = await auth.api.getSession({ headers: h });
   if (!session) return null;
   const t = await getTranslations("workspaces");

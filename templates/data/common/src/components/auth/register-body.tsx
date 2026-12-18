@@ -13,6 +13,8 @@ import { getAuth } from "@/lib/auth/auth";
 import { signupMode } from "@/lib/auth/invites";
 import { signedIn } from "@/lib/auth/request-deps";
 import { getDb } from "@/lib/db";
+import { env } from "@/lib/env";
+import { legalConfig } from "@/lib/legal/config";
 
 /** The request-time part: who may register right now. */
 export const RegisterBody = async () => {
@@ -23,7 +25,7 @@ export const RegisterBody = async () => {
   return (
     <>
       {mode === "bootstrap" ? <p className="text-muted-fg text-sm">{t("firstAccount")}</p> : null}
-      <RegisterForm />
+      <RegisterForm minAge={legalConfig(env)?.minAge} />
     </>
   );
 };

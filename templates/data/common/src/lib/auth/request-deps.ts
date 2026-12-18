@@ -13,9 +13,14 @@ import { getAuth } from "@/lib/auth/auth";
 import type { FormDeps } from "@/lib/auth/forms";
 import { captchaVerifier } from "@/lib/captcha/config";
 import { getDb } from "@/lib/db";
+import { env } from "@/lib/env";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { getKv } from "@/lib/kv-store";
+import { legalConfig } from "@/lib/legal/config";
 import { getMailer } from "@/lib/mail";
+
+const legalOf = (c: ReturnType<typeof legalConfig>) =>
+  c ? { version: c.version, minAge: c.minAge } : null;
 
 /** Auth, database, this request's headers and the shared rate limiter. */
 export const formDeps = async (): Promise<FormDeps> => {
@@ -28,6 +33,7 @@ export const formDeps = async (): Promise<FormDeps> => {
     limiter: createRateLimiter({ kv: getKv() }),
     mailer: getMailer(),
     defer: (task) => after(task),
+    legal: legalOf(legalConfig(env)),
     ...(verify
       ? {
           verifyCaptcha: (form: FormData, action: CaptchaAction) =>
