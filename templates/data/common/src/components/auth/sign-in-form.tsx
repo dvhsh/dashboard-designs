@@ -10,6 +10,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { signInAction } from "@/app/[locale]/(auth)/actions";
+import { Captcha } from "@/components/auth/captcha";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -40,6 +41,7 @@ export const SignInForm = ({ next }: { next: string }) => {
         required
         error={state.fields?.password}
       />
+      <Captcha attempt={state} />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.signingIn")}>{t("signIn")}</SubmitButton>
     </form>

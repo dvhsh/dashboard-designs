@@ -34,6 +34,8 @@ When a second area needs a component, move it to `shared/` and generalize it (`A
 
 `docs/a11y/` holds the accessibility conformance report (`acr.md`) and the manual screen-reader script (`manual.md`); `bench/a11y/` holds the a11y bench, its check ids and page probes (`dashboard-a11y`).
 
+`lib/captcha/` holds the captcha providers (Turnstile ships), the registry and the verifier the auth forms call (`dashboard-auth-methods`). Each provider's CSP sources live in `constants/captcha.ts`; the data tier's `constants/csp-extra.ts` replaces the stack's empty one so `security-headers.ts` picks them up.
+
 `lib/setup/` holds the first-run setup steps the overview checklist reads (`dashboard-principles`). The stack has none; a data tier replaces `steps.ts`.
 
 - One component per `.tsx` file, exported or private. The file is named after it: `invite-user-dialog.tsx` exports `InviteUserDialog`.

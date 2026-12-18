@@ -1,6 +1,6 @@
 ---
 name: dashboard-auth-methods
-description: Use when choosing or changing how people sign in to a dashboard-designs app - passwords, passkeys, passkeys only, emailed sign-in links, or TOTP two-factor with backup codes - when turning SIGN_IN methods on or off, requiring two-factor for admins or everyone, adding passkey sign-in or autofill, managing passkeys or two-factor on Security, recovering a lost passkey or authenticator, or when passkey registration fails on a domain, a preview URL or localhost, the RP ID does not match, a TOTP code is refused, sign-in-methods or auth-client-imports fails, or production refuses to start with passwords off or magic links on. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish, dashboard-pages, dashboard-email, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "passkey", "passkeys", "webauthn", "passwordless", "passkey only", "sign-in methods", "SIGN_IN", "lost passkey", "add passkey", "rpID", "conditional UI", "autofill sign in", "simplewebauthn", "2fa", "two-factor", "totp", "authenticator app", "backup codes", "magic link", "sign-in link", "passwordless email".
+description: Use when choosing or changing how people sign in to a dashboard-designs app - passwords, passkeys, passkeys only, emailed sign-in links, or TOTP two-factor with backup codes - when adding a captcha (Turnstile or another service, invisible or interactive) to sign-in, register or the mail forms, when turning SIGN_IN methods on or off, requiring two-factor for admins or everyone, adding passkey sign-in or autofill, managing passkeys or two-factor on Security, recovering a lost passkey or authenticator, or when passkey registration fails on a domain, a preview URL or localhost, the RP ID does not match, a TOTP code is refused, sign-in-methods or auth-client-imports fails, or production refuses to start with passwords off or magic links on. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-feedback, dashboard-mobile, dashboard-charts, dashboard-streaming, dashboard-governance, dashboard-polish, dashboard-pages, dashboard-email, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "passkey", "passkeys", "webauthn", "passwordless", "passkey only", "sign-in methods", "SIGN_IN", "lost passkey", "add passkey", "rpID", "conditional UI", "autofill sign in", "simplewebauthn", "2fa", "two-factor", "totp", "authenticator app", "backup codes", "magic link", "sign-in link", "passwordless email".
 ---
 
 # Dashboard auth methods
@@ -85,6 +85,19 @@ Passkeys belong to a domain (the relying party ID). The plugin takes `rpID` from
 - **Requiring two-factor:** start with `"optional"`, ask people to set it up, then `"admins"` or `"required"`.
 - Never turn every way in off. The rule stops it.
 
+## 7. Captcha
+
+Off until both keys are set. On, sign-in, register (invites too), forgot-password, magic-link and lost-passkey need a valid token. The server checks it in `forms.ts` before any auth call or mail. A failed check says "Confirm you're human, then try again." and the widget asks for a new token, because each token works once. Signed-in forms (2FA codes, password change) have none: a session and rate limits guard them.
+
+- **Turn on:** create a Turnstile widget for the app's host in the Cloudflare dashboard, then set `CAPTCHA_SITE_KEY` and `CAPTCHA_SECRET_KEY`. Set them for `next build` as well as the server: the auth pages are prerendered with the site key, and the CSP is built with the provider's origin. The build stamps its site key; a server whose `CAPTCHA_SITE_KEY` differs (or a build that had none) throws "rebuild with the captcha keys set" on the first form instead of refusing everyone quietly.
+- **Modes:** `CAPTCHA_MODE=invisible` shows the widget only when Cloudflare wants the person to act; `interactive` (default) always shows it. The widget type chosen on the site key in the dashboard (managed, non-interactive, invisible) also decides how often Turnstile asks.
+- **Over HTTP:** with captcha on, better-auth's own `/api/auth/sign-in/email`, `/request-password-reset` and `/forget-password` answer 404, so a bot cannot skip the forms. Passkey sign-in has no captcha: a passkey is already proof of a person with a device.
+- **Language:** English pages draw the widget in English; other locales let Turnstile follow the browser.
+- **Blocked script:** if the widget cannot load (an ad blocker, a CSP built without the keys), the form says so.
+- **Failure is closed:** if siteverify cannot be reached, or answers an error, the form is refused.
+- **Another service:** write `src/lib/captcha/<name>.ts` as a `CaptchaProvider` (script, ready, render, verify), add it to `CAPTCHA_PROVIDERS` in `providers.ts`, add its CSP sources to `CAPTCHA_CSP` in `src/constants/captcha.ts`, and set `CAPTCHA_PROVIDER=<name>`.
+- **Testing:** unit tests pass `verifyCaptcha` in `FormDeps`. For a real run, Cloudflare's test keys always pass: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`. Site `2x00000000000000000000AB` always fails.
+
 ## Check
 
 ```bash
@@ -97,7 +110,8 @@ The WebAuthn ceremonies need a real browser; Vitest covers the server side. By h
 2. On Security, add a second passkey, rename it, remove it. Try to remove the last one: refused.
 3. `/lost-passkey` for your email and for an unknown one: the same message, one email. Use the link once, then again: the second time fails.
 4. With passkeys off, `/lost-passkey` and `/api/auth/passkey/generate-register-options` answer 404.
-5. Repeat step 1 in Safari and on a phone, and once on Workers after `wrangler deploy` to a preview.
+5. With the Turnstile test keys set, sign in: the widget shows, sign-in works. With site key `2x00000000000000000000AB`, the form answers "Confirm you're human" every time.
+6. Repeat step 1 in Safari and on a phone, and once on Workers after `wrangler deploy` to a preview.
 6. TOTP `"optional"`: on Security, set up two-factor with a real authenticator app, save the codes, sign out. Sign in with the password: `/verify-2fa` asks for a code. Sign in again with a backup code; use the same code once more: refused.
 7. Magic links on: ask for a link for your email and an unknown one: the same message, one email. Use the link: with TOTP on, it ends at `/verify-2fa`.
 8. TOTP `"required"`: an account without it lands on `/setup-2fa` from any dashboard page; Security has no **Turn off**.

@@ -30,6 +30,7 @@ import { PWA_APP } from "@/constants/pwa";
 import { currentLocale } from "@/i18n/current-locale";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
+import { captchaConfig } from "@/lib/captcha/config";
 import { getDb } from "@/lib/db";
 import { authDatabase, migrateAuth } from "@/lib/db/adapter";
 import { recordAudit } from "@/lib/db/collections/audit-log";
@@ -66,6 +67,9 @@ const PASSKEY_MANAGED = new Set([
 ]);
 
 /** Password endpoints that stay off with SIGN_IN.password off. */
+/** Requests the captcha-checked forms make; over HTTP they would skip the check. */
+const CAPTCHA_PATHS = new Set(["/sign-in/email", "/request-password-reset", "/forget-password"]);
+
 const PASSWORD_PATHS = new Set([
   "/request-password-reset",
   "/forget-password",
@@ -140,6 +144,8 @@ export type AuthConfig = {
   requireVerification?: boolean;
   /** Which sign-in methods are on. Defaults to SIGN_IN. */
   signIn?: SignInMethods;
+  /** Captcha is on: sign-in and reset requests come only through the forms, which check it. */
+  captcha?: boolean;
 };
 
 /**
@@ -168,6 +174,7 @@ export const createAuth = ({
   background,
   requireVerification = REQUIRE_EMAIL_VERIFICATION,
   signIn = SIGN_IN,
+  captcha = false,
 }: AuthConfig) => {
   const mail = async (message: Mail): Promise<void> => {
     await sendMail(message, { mailer, db: mailDb ? await mailDb() : undefined });
@@ -288,6 +295,9 @@ export const createAuth = ({
           (ctx.path === "/sign-in/magic-link" && (!signIn.magicLink || ctx.request))
         )
           throw new APIError("NOT_FOUND");
+        // Captcha on: the forms check the token, so better-auth's own HTTP endpoints for the same
+        // requests would let a bot skip it. Server calls (no ctx.request) still pass.
+        if (captcha && ctx.request && CAPTCHA_PATHS.has(ctx.path)) throw new APIError("NOT_FOUND");
         // Passkeys are listed, renamed and removed by passkeys.ts, which audits and keeps the
         // last way in; better-auth's own endpoints for that would skip both.
         if (PASSKEY_MANAGED.has(ctx.path)) throw new APIError("NOT_FOUND");
@@ -415,6 +425,7 @@ const buildAuth = (): Auth =>
     mailer: getMailer(),
     mailDb: getDb,
     background: (task) => after(task),
+    captcha: captchaConfig() !== null,
   });
 
 /** Migrate once per process; a failure is forgotten so the next call retries. */
