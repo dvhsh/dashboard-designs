@@ -84,6 +84,16 @@ describe("Captcha", () => {
     expect(reset).toHaveBeenCalledTimes(1);
   });
 
+  test("a script that cannot load says so instead of failing every submit", () => {
+    loaded = false;
+    mount(config);
+    const tag = document.querySelector("script[src='https://captcha.test/api.js']");
+    act(() => {
+      tag?.dispatchEvent(new Event("error"));
+    });
+    expect(document.body.textContent).toContain("The human check could not load");
+  });
+
   test("the script loads once for two widgets", () => {
     loaded = false;
     mount(config);

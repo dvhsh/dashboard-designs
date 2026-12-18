@@ -11,12 +11,18 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { use, useEffect, useRef, useState } from "react";
+import { FormError } from "@/components/shared/form-error";
 import { Input } from "@/components/ui/input";
 import { CAPTCHA_PROVIDERS } from "@/lib/captcha/providers";
 import { CaptchaContext } from "./captcha-scope";
 
-/** Resolves when the script at `src` has loaded, adding the tag only once per page. */
-const loadScript = (src: string, ready: () => boolean, onReady: () => void): (() => void) => {
+/** Calls onReady when the script at `src` has loaded, or onFail when it cannot; one tag per page. */
+const loadScript = (
+  src: string,
+  ready: () => boolean,
+  onReady: () => void,
+  onFail: () => void,
+): (() => void) => {
   if (ready()) {
     onReady();
     return () => {};
@@ -29,8 +35,12 @@ const loadScript = (src: string, ready: () => boolean, onReady: () => void): (()
     document.head.append(tag);
   }
   tag.addEventListener("load", onReady);
+  tag.addEventListener("error", onFail);
   const added = tag;
-  return () => added.removeEventListener("load", onReady);
+  return () => {
+    added.removeEventListener("load", onReady);
+    added.removeEventListener("error", onFail);
+  };
 };
 
 /**
@@ -45,12 +55,18 @@ export const Captcha = ({ attempt }: { attempt: unknown }) => {
   const reset = useRef<() => void>(undefined);
   const seen = useRef(attempt);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [token, setToken] = useState("");
   const provider = config ? CAPTCHA_PROVIDERS[config.provider] : undefined;
 
   useEffect(() => {
     if (!provider) return;
-    return loadScript(provider.script, provider.ready, () => setReady(true));
+    return loadScript(
+      provider.script,
+      provider.ready,
+      () => setReady(true),
+      () => setFailed(true),
+    );
   }, [provider]);
 
   useEffect(() => {
@@ -76,6 +92,7 @@ export const Captcha = ({ attempt }: { attempt: unknown }) => {
       className={config.mode === "interactive" ? "min-h-7" : undefined}
     >
       <div ref={box} />
+      {failed ? <FormError message="auth.captcha.blocked" /> : null}
       <Input type="hidden" name="captcha" value={token} />
     </fieldset>
   );

@@ -35,8 +35,10 @@ describe("turnstile.verify", () => {
 });
 
 describe("turnstileLanguage", () => {
-  test("the test language asks for English", () => {
+  test("English pages ask for English; every other locale lets Turnstile follow the browser", () => {
+    expect(turnstileLanguage("en")).toBe("en");
     expect(turnstileLanguage("en-XA")).toBe("en");
-    expect(turnstileLanguage("de")).toBe("de");
+    expect(turnstileLanguage("pt-BR")).toBe("auto");
+    expect(turnstileLanguage("de")).toBe("auto");
   });
 });

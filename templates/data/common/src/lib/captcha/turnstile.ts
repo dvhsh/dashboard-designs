@@ -20,10 +20,13 @@ type TurnstileApi = {
 const api = (): TurnstileApi | undefined => (globalThis as { turnstile?: TurnstileApi }).turnstile;
 
 /**
- * The language Turnstile draws in. The test language has no Turnstile translation.
+ * The language Turnstile draws in. English pages (the test language too) ask for English; any
+ * other locale lets Turnstile follow the browser, because its language codes are not ours and an
+ * unknown one makes the widget fail.
  * @param locale The page's locale.
  */
-export const turnstileLanguage = (locale: string): string => (locale === "en-XA" ? "en" : locale);
+export const turnstileLanguage = (locale: string): string =>
+  locale === "en" || locale === "en-XA" ? "en" : "auto";
 
 export const turnstile: CaptchaProvider = {
   script: `${ORIGIN}/turnstile/v0/api.js?render=explicit`,
