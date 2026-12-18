@@ -7,12 +7,12 @@
  * @whererun [SERVER]
  */
 
-import { keyWith } from "@/i18n/key-with";
 import { z } from "zod";
 import { PASSWORD_MIN } from "@/constants/auth";
 import type { CaptchaAction } from "@/constants/captcha";
 import { FORGOT_MIN_MS } from "@/constants/mail";
 import { currentLocale } from "@/i18n/current-locale";
+import { keyWith } from "@/i18n/key-with";
 import { type Auth, signInMethods } from "@/lib/auth/auth";
 import { hashToken, registerAccount } from "@/lib/auth/invites";
 import { issueEnrolment } from "@/lib/auth/passkeys";
