@@ -1,0 +1,16 @@
+# Workers Static Assets serves these files before the Worker runs, so next.config's headers
+# never reach them. Keep the /* block equal to securityHeaders(false) in
+# src/constants/security-headers.ts, less the CSP (it follows build-time captcha keys and does
+# nothing for scripts, styles and fonts); tests/constants/security-headers.static.test.ts checks it.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Robots-Tag: noindex, nofollow
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
