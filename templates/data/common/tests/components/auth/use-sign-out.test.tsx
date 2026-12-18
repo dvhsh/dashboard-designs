@@ -14,18 +14,19 @@ vi.mock("@/app/[locale]/(dashboard)/settings/actions", () => ({ signOutAction })
 
 const { useSignOut } = await import("@/components/auth/use-sign-out");
 
+const go = vi.fn();
+let signOut: () => Promise<void> = async () => {};
+const Probe = () => {
+  signOut = useSignOut(go);
+  return null;
+};
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
 describe("useSignOut", () => {
   test("signs out, then hard-navigates to the path the server gives", async () => {
-    const go = vi.fn();
-    let signOut: () => Promise<void> = async () => {};
-    const Probe = () => {
-      signOut = useSignOut(go);
-      return null;
-    };
     render(<Probe />);
     await act(() => signOut());
     expect(signOutAction).toHaveBeenCalledOnce();
