@@ -48,6 +48,15 @@ Run `dashboard-start` (or `bun scripts/audit.ts <folder>`) first. It picks one o
 | `dashboard-i18n` | Every string in `messages/<locale>/` through next-intl: English at today's URLs and other languages under `/<locale>/`, a remembered language cookie, a language menu, mail in the reader's language, the `en-XA` test language with `bench:pseudo`, and rules for JSX text, message keys and links. |
 | `dashboard-performance` | Performance rules: TanStack Query cache, optimistic updates, cancelled search, virtual lists, images, fonts, hover prefetch, pointer-down |
 
+## Configuration
+
+Generated apps read their settings from the environment. Two files describe every key:
+
+- [`templates/governance/.env.example`](templates/governance/.env.example): every key the app reads, grouped (app, auth, database, mail, captcha, storage, observability, security and proxy, legal, feature flags, build and bench). Each says what it does, whether it is required, its default, allowed values, how to generate secrets, and whether `next build` reads it. Copy it to `.env.local`.
+- [`templates/target/cloudflare/.dev.vars.example`](templates/target/cloudflare/.dev.vars.example): the secrets a Worker reads under `wrangler dev`. In production they go through `wrangler secret put`.
+
+`src/lib/env.ts` validates them at boot. `tests/env-examples.test.ts` fails when the examples, the compose files or `wrangler.jsonc` drift from what the templates read.
+
 ## Works with
 
 These are required. The skills check for them and tell you what is missing.
