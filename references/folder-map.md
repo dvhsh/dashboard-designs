@@ -30,6 +30,8 @@ When a second area needs a component, move it to `shared/` and generalize it (`A
 
 `components/shared/motion/` holds every motion pattern, and `motion/expressive/` the playful ones, fenced away from data, tables and forms (`dashboard-motion`). `components/motion-gallery/` is the area behind the flagged `/motion` gallery.
 
+`lib/webhooks/` and `app/api/cron/webhooks/` hold outgoing webhooks (`dashboard-webhooks`).
+
 `lib/workspaces/`, `lib/db/scoped.ts` and `components/workspaces/` hold workspaces and tenant scoping (`dashboard-workspaces`).
 
 `lib/notifications/` and `app/api/notifications/` hold the inbox and `notify()` (`dashboard-notifications`).
