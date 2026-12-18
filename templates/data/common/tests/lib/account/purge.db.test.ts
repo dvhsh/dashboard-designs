@@ -68,14 +68,12 @@ test("the person's uploads (and bytes), notifications, settings and open invites
 });
 
 test("open passkey enrolments go with the person", async () => {
-  await db
-    .repo(passkeyEnrolments)
-    .insert({
-      userId: "ana",
-      tokenHash: "h1",
-      expiresAt: "2099-01-01T00:00:00Z",
-      usedAt: null,
-    } as never);
+  await db.repo(passkeyEnrolments).insert({
+    userId: "ana",
+    tokenHash: "h1",
+    expiresAt: "2099-01-01T00:00:00Z",
+    usedAt: null,
+  } as never);
   await purgeAccountData("ana", { db, storage: memoryStorage() });
   expect((await db.repo(passkeyEnrolments).findMany({ where: { userId: "ana" } })).items).toEqual(
     [],
