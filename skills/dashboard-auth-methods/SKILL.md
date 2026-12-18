@@ -94,9 +94,11 @@ Off until both keys are set. On, sign-in, register (invites too), forgot-passwor
 - **Over HTTP:** with captcha on, better-auth's own `/api/auth/sign-in/email`, `/request-password-reset` and `/forget-password` answer 404, so a bot cannot skip the forms. Passkey sign-in has no captcha: a passkey is already proof of a person with a device.
 - **Language:** English pages draw the widget in English; other locales let Turnstile follow the browser.
 - **Blocked script:** if the widget cannot load (an ad blocker, a CSP built without the keys), the form says so.
-- **Failure is closed:** if siteverify cannot be reached, or answers an error, the form is refused.
+- **Failure is closed:** if siteverify cannot be reached, answers an error or takes more than 5 seconds, the form is refused.
+- **Bound to this app and this form:** each form sends its own action (`sign-in`, `register`, `forgot-password`, `magic-link`, `lost-passkey`). The server accepts a token only when its action matches and its hostname is `APP_URL`'s host, so a token solved on another form, or on another site sharing the site key, fails. A site key used on several hosts works as long as each app has its own `APP_URL`. An app served on a second host (www and apex, a preview domain) fails every check there: redirect it to `APP_URL`'s host. Such a mismatch is logged at `warn` with the token's hostname and action.
+- **Logs:** a bad secret (`invalid-input-secret`, `missing-input-secret`), Cloudflare's `internal-error` and an unreachable or slow siteverify (`network`) go to `reportError` at `error` with the codes. `bad-request` (our request was malformed) is reported too. A bad, expired or reused token is the visitor's failure and is not logged, so bots cannot flood the logs. The token and the secret are never logged.
 - **Another service:** write `src/lib/captcha/<name>.ts` as a `CaptchaProvider` (script, ready, render, verify), add it to `CAPTCHA_PROVIDERS` in `providers.ts`, add its CSP sources to `CAPTCHA_CSP` in `src/constants/captcha.ts`, and set `CAPTCHA_PROVIDER=<name>`.
-- **Testing:** unit tests pass `verifyCaptcha` in `FormDeps`. For a real run, Cloudflare's test keys always pass: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`. Site `2x00000000000000000000AB` always fails.
+- **Testing:** unit tests pass `verifyCaptcha` in `FormDeps`. For a real run, Cloudflare's test keys always pass: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`. Site `2x00000000000000000000AB` always fails. The test secrets answer with hostname `example.com` and no action, so the hostname and action checks skip them.
 
 ## Check
 

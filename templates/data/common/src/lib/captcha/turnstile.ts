@@ -7,8 +7,8 @@
  * @whererun [SHARED]
  */
 
-import { TURNSTILE_ORIGIN } from "@/constants/captcha";
-import type { CaptchaProvider } from "./provider";
+import { CAPTCHA_VERIFY_TIMEOUT_MS, TURNSTILE_ORIGIN } from "@/constants/captcha";
+import type { CaptchaOutcome, CaptchaProvider } from "./provider";
 
 const ORIGIN = TURNSTILE_ORIGIN;
 export const TURNSTILE_VERIFY_URL = `${ORIGIN}/turnstile/v0/siteverify`;
@@ -17,6 +17,15 @@ type TurnstileApi = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
   reset: (id: string) => void;
 };
+const NETWORK: CaptchaOutcome = { success: false, codes: ["network"] };
+
+type Siteverify = {
+  success?: boolean;
+  "error-codes"?: string[];
+  hostname?: string;
+  action?: string;
+};
+
 const api = (): TurnstileApi | undefined => (globalThis as { turnstile?: TurnstileApi }).turnstile;
 
 /**
@@ -31,11 +40,12 @@ export const turnstileLanguage = (locale: string): string =>
 export const turnstile: CaptchaProvider = {
   script: `${ORIGIN}/turnstile/v0/api.js?render=explicit`,
   ready: () => Boolean(api()),
-  render: (el, { siteKey, mode, locale, onToken }) => {
+  render: (el, { siteKey, mode, locale, action, onToken }) => {
     const widget = api();
     if (!widget) return () => {};
     const id = widget.render(el, {
       sitekey: siteKey,
+      action,
       appearance: mode === "invisible" ? "interaction-only" : "always",
       language: turnstileLanguage(locale),
       theme: "auto",
@@ -52,11 +62,21 @@ export const turnstile: CaptchaProvider = {
     const body = new URLSearchParams({ secret, response: token });
     if (ip) body.set("remoteip", ip);
     try {
-      const res = await fetcher(TURNSTILE_VERIFY_URL, { method: "POST", body });
-      if (!res.ok) return false;
-      return ((await res.json()) as { success?: boolean }).success === true;
+      const res = await fetcher(TURNSTILE_VERIFY_URL, {
+        method: "POST",
+        body,
+        signal: AbortSignal.timeout(CAPTCHA_VERIFY_TIMEOUT_MS),
+      });
+      if (!res.ok) return NETWORK;
+      const data = (await res.json()) as Siteverify;
+      return {
+        success: data.success === true,
+        hostname: data.hostname,
+        action: data.action,
+        codes: Array.isArray(data["error-codes"]) ? data["error-codes"] : [],
+      };
     } catch {
-      return false;
+      return NETWORK;
     }
   },
 };

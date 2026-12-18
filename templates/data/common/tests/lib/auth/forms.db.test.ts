@@ -644,6 +644,18 @@ describe("captcha", () => {
     },
   );
 
+  test.each([
+    ["sign-in", signInForm],
+    ["register", registerForm],
+    ["forgot-password", forgotPasswordForm],
+    ["lost-passkey", lostPasskeyForm],
+    ["magic-link", magicLinkForm],
+  ] as const)("%s asks for a token made for that form", async (action, run) => {
+    const verifyCaptcha = vi.fn(async () => false);
+    await run(form(fields), { ...deps, verifyCaptcha, minResponseMs: 0 });
+    expect(verifyCaptcha).toHaveBeenCalledWith(expect.any(FormData), action);
+  });
+
   test("a refused register makes no account", async () => {
     await registerForm(form({ ...fields, email: "new@x.dev" }), { ...deps, ...refuse });
     const ctx = await auth.$context;

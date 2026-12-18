@@ -37,7 +37,7 @@ export const MagicLinkForm = () => {
         defaultValue={state.values?.email}
         error={state.fields?.email}
       />
-      <Captcha attempt={state} />
+      <Captcha attempt={state} action="magic-link" />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.sending")}>{t("form.emailMeLink")}</SubmitButton>
     </form>

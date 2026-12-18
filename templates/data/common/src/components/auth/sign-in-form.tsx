@@ -41,7 +41,7 @@ export const SignInForm = ({ next }: { next: string }) => {
         required
         error={state.fields?.password}
       />
-      <Captcha attempt={state} />
+      <Captcha attempt={state} action="sign-in" />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.signingIn")}>{t("signIn")}</SubmitButton>
     </form>
