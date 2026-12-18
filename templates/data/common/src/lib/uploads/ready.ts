@@ -28,9 +28,9 @@ export const readyUploads = async (
   if (actor.kind !== "user") return [];
   const repo = db.repo(uploads);
   const found = await Promise.all(
-    [...new Set(ids)].slice(0, 50).map((id) => repo
-        .findById(id)
-        .catch(() => null) // a malformed id, which some stores refuse, is not the caller's upload),
+    [...new Set(ids)].slice(0, 50).map(
+      (id) => repo.findById(id).catch(() => null), // a malformed id, which some stores refuse, is not the caller's upload
+    ),
   );
   return found.filter(
     (u): u is Upload =>
