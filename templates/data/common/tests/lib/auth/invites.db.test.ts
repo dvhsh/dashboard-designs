@@ -22,6 +22,7 @@ import { hasPassword, resolveEnrolment } from "@/lib/auth/passkeys";
 import { listAudit } from "@/lib/db/collections/audit-log";
 import { invites } from "@/lib/db/collections/invites";
 import type { Db } from "@/lib/db/types";
+import { listNotifications } from "@/lib/notifications/inbox";
 import { testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -89,6 +90,33 @@ describe("invites", () => {
     await expect(
       registerAccount({ name: "C", email: "c@x.dev", password, token }, { auth, db }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  test("redeeming an invite notifies the admin who made it", async () => {
+    const { token } = await createInvite(admin, { role: "user" }, { db });
+    await registerAccount({ name: "B", email: "b@x.dev", password, token }, { auth, db });
+    const inbox = await listNotifications(admin, { db });
+    expect(inbox.items.map((n) => [n.kind, n.text, n.href])).toEqual([
+      ["invite", "notifications.text.inviteAccepted?email=b%40x.dev", "/settings"],
+    ]);
+  });
+
+  test("a failing notification never breaks the sign-up it follows", async () => {
+    const { token } = await createInvite(admin, { role: "user" }, { db });
+    const broken: Db = {
+      ...db,
+      repo: ((c: { name: string }) => {
+        const repo = db.repo(c as never);
+        return c.name === "notifications"
+          ? { ...repo, insert: async () => Promise.reject(new Error("db hiccup")) }
+          : repo;
+      }) as Db["repo"],
+    };
+    const made = await registerAccount(
+      { name: "B", email: "b@x.dev", password, token },
+      { auth, db: broken },
+    );
+    expect(made.role).toBe("user");
   });
 
   test("a token is stored only as its hash", async () => {

@@ -75,6 +75,8 @@ export const PARENT_LINKED: Record<string, ParentLink> = {
   // Dev only: the log mailer points here instead of sending.
   "/dev/emails": { parent: "/overview", file: "src/lib/mail/log.ts", link: "/dev/emails" },
   "/settings/security": { parent: "/settings", file: "src/components/settings/settings-body.tsx" },
+  // The bell in the app shell links here on every page.
+  "/notifications": { parent: "/overview", file: "src/components/shared/notification-bell.tsx" },
   // Invite links are made in settings and copied out by an admin.
   "/invite": {
     parent: "/settings",
