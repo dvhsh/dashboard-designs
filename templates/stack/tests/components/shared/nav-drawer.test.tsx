@@ -19,6 +19,11 @@ vi.mock("@/constants/nav", () => ({
   NAV: [
     { href: "/overview", label: "nav.overview" },
     { href: "/records", label: "nav.records" },
+    {
+      href: "/settings",
+      label: "nav.settings",
+      children: [{ href: "/settings/security", label: "nav.security" }],
+    },
   ],
 }));
 
@@ -63,5 +68,19 @@ describe("NavDrawer", () => {
     link?.addEventListener("click", (e) => e.preventDefault());
     act(() => link?.click());
     expect(dialog().hasAttribute("open")).toBe(false);
+  });
+
+  test("an item with children opens a second layer; Back returns to the first", () => {
+    open();
+    const more = dialog().querySelector<HTMLButtonElement>('button[aria-label="Open Settings"]');
+    act(() => more?.click());
+    expect(dialog().textContent).toContain("Security");
+    const back = [...dialog().querySelectorAll("button")].find((b) => b.textContent?.includes("Back"));
+    expect(document.activeElement).toBe(back);
+    act(() => back?.click());
+    expect(dialog().textContent).toContain("Records");
+    expect(document.activeElement).toBe(
+      dialog().querySelector('button[aria-label="Open Settings"]'),
+    );
   });
 });
