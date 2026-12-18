@@ -9,7 +9,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createEndpointAction,
   deleteEndpointAction,
@@ -24,6 +24,7 @@ import { SubmitButton } from "@/components/shared/submit-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useRouter } from "@/i18n/navigation";
 import { useText } from "@/i18n/use-text";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks/events";
 import type { WebhookState } from "@/lib/webhooks/state";
@@ -55,12 +56,17 @@ export const WebhooksManage = ({ endpoints }: { endpoints: Endpoint[] }) => {
   const error = shown.error ?? made.error;
   const statuses = { ok: t("status.ok"), pending: t("status.pending"), failed: t("status.failed") };
 
-  // Changes show after a reload; a new secret stays on screen until then.
-  const act = async (work: Promise<WebhookState>, reload = true) => {
+  const router = useRouter();
+
+  // A change refetches the server data in place; client state (a new secret) stays on screen.
+  const act = async (work: Promise<WebhookState>) => {
     const state = await work;
     setShown(state);
-    if (state.ok && reload && !state.secret) window.location.reload();
+    if (state.ok) router.refresh();
   };
+  useEffect(() => {
+    if (made.ok) router.refresh();
+  }, [made, router]);
 
   return (
     <>
@@ -114,7 +120,7 @@ export const WebhooksManage = ({ endpoints }: { endpoints: Endpoint[] }) => {
             </Press>
             <Press
               className="concentric border px-2 py-px"
-              onClick={() => void act(rotateSecretAction(e.id), false)}
+              onClick={() => void act(rotateSecretAction(e.id))}
             >
               {t("rotate")}
             </Press>

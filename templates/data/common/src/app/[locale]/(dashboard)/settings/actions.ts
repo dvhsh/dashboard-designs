@@ -10,6 +10,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { currentLocale } from "@/i18n/current-locale";
+import { localeRedirect } from "@/i18n/redirect";
 import { localePath } from "@/i18n/routing";
 import { deleteAccountForm } from "@/lib/account/delete";
 import { changeEmailForm } from "@/lib/account/email";
@@ -24,6 +25,7 @@ import {
   regenerateBackupCodesForm,
   renameForm,
   revokeSession,
+  signOut,
 } from "@/lib/auth/forms";
 import { createInvite, revokeInvite } from "@/lib/auth/invites";
 import { createServiceKey, revokeServiceKey } from "@/lib/auth/keys";
@@ -162,6 +164,12 @@ const revokeInviteActionRun = action(
 
 /** Sign out one of the user's other sessions. */
 export const revokeSessionAction = async (raw: unknown) => revokeSessionActionRun(raw);
+
+/** Sign out of this device, then go to the sign-in page. */
+export const signOutAction = async (): Promise<never> => {
+  await signOut({ auth: await getAuth(), headers: await headers() });
+  return localeRedirect("/sign-in");
+};
 
 /** Make an API key. The secret is returned once, here, and never again. */
 export const createKeyAction = async (raw: unknown) => createKeyActionRun(raw);

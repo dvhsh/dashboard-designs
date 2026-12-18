@@ -11,10 +11,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import type { ReactNode } from "react";
-import type { Namespace } from "./messages";
-
-/** Namespaces the app shell's client components use on every page; always sent. */
-const SHELL: Namespace[] = ["common", "nav", "shell", "feedback", "charts", "help", "errors"];
+import { type Namespace, SHELL } from "./messages";
 
 /**
  * Wrap client components that call useTranslations for these namespaces.
