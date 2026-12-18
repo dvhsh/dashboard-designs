@@ -15,5 +15,6 @@ Agreed with David 2026-12-17. Source: a grep audit of `cps-sh/dash` (2bc8e18) an
 | 9 | `dashboard-uploads` | ticketed streaming uploads into the target's storage, limits, sniffing, private reads, profile picture | built |
 | 10 | CSV (in `dashboard-data-views`) | export of the filtered view, previewed and re-checked import | built |
 | 11 | `dashboard-notifications` | inbox, polled bell, per-kind email settings, notify() | built |
+| 12 | Account lifecycle (in `dashboard-pages`) | email change, data export, account deletion with purge | built |
 
 Each skill follows the existing shape: SKILL.md, template code in `templates/stack/src/`, a sample on the overview page, architecture checks where a static check can catch the mistake, all four apps green.

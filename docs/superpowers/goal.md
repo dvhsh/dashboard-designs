@@ -10,11 +10,13 @@ Goal: finish dashboard-designs as a complete kit for building good dashboards, w
 6. **Orgs and teams.** Workspaces, a member role per workspace, a workspace switcher, and invites per workspace. Every query is scoped to the tenant, and a check fails on any query that isn't.
 7. **Outgoing webhooks.** Signed deliveries, retries with backoff, and a delivery log.
 8. **Background jobs.** A queue for slow work (exports, bulk mail) that runs on every target (Node and Cloudflare).
-9. **New vs existing.** Split the plugin's entry workflows into two paths: create a new dashboard, or clean up and improve an existing one.
-   - The existing path audits an app against the plugin's skills and rules.
-   - It produces a ranked migration plan and adopts the plugin piece by piece, without a rewrite.
-   - The README and skill triggers route each kind of request to the right path.
-   - Test it on one real fixture app.
+9. **New, existing, or port.** Split the plugin's entry workflows into three paths:
+   - **Create** a new dashboard.
+   - **Improve** an existing one that already runs on this stack. The path audits the app against the plugin's skills and rules, produces a ranked migration plan, and adopts the plugin piece by piece, without a rewrite.
+   - **Port** an existing dashboard whose stack doesn't match (another framework, router, ORM, auth or styling). The path inventories what the app does, meaning its pages, data, roles and flows, and maps each to the plugin's equivalent. It then scaffolds a new app from the plugin and moves features over in a ranked order. A parity checklist shows when the port is done, and the old and new apps run side by side until then.
+
+   The README and the skill triggers route each kind of request to the right path. Test each path on a real fixture app.
+
 10. **Optimization review.** Review everything for performance: bundle size per route, server and DB query costs, caching, render cost, and Workers limits. Fix what matters, and record what was measured before and after.
 11. **Security review.** Review everything for security:
     - auth and session handling, CSRF, CSP

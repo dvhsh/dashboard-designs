@@ -9,6 +9,8 @@
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { AvatarForm } from "@/components/settings/avatar-form";
+import { DeleteAccount } from "@/components/settings/delete-account";
+import { EmailForm } from "@/components/settings/email-form";
 import { InvitePanel } from "@/components/settings/invite-panel";
 import { NameForm } from "@/components/settings/name-form";
 import { Card } from "@/components/shared/card";
@@ -16,6 +18,7 @@ import { ThemeSwitch } from "@/components/shared/motion/theme-switch";
 import { Link } from "@/i18n/navigation";
 import { getAuth } from "@/lib/auth/auth";
 import { listInvites } from "@/lib/auth/invites";
+import { hasPassword } from "@/lib/auth/passkeys";
 import { can, ROLES } from "@/lib/auth/permissions";
 import { requirePageUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
@@ -34,7 +37,20 @@ export const SettingsBody = async () => {
         <h2 className="font-semibold">{t("profile")}</h2>
         <NameForm name={session?.user.name ?? ""} />
         <AvatarForm image={session?.user.image ?? null} />
-        <p className="text-muted-fg text-sm">{t("email", { email: session?.user.email ?? "" })}</p>
+        <EmailForm email={session?.user.email ?? ""} />
+      </Card>
+      <Card>
+        <h2 className="font-semibold">{t("account.title")}</h2>
+        <p className="text-sm">
+          {/* A download, not a page. */}
+          <a href="/api/account/export" download>
+            {t("account.download")}
+          </a>
+        </p>
+        <p className="text-muted-fg text-sm">{t("account.downloadHint")}</p>
+        <DeleteAccount
+          hasPassword={session ? await hasPassword(await getAuth(), session.user.id) : false}
+        />
       </Card>
       <Card>
         <h2 className="font-semibold">{t("appearance")}</h2>

@@ -23,7 +23,8 @@ export type MailTemplate =
   | "password-changed"
   | "add-passkey"
   | "magic-link"
-  | "notification";
+  | "notification"
+  | "change-email";
 
 /** One email to send. */
 export type Mail = { template: MailTemplate; to: string; subject: string; react: ReactElement };

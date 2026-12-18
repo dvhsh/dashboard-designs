@@ -29,6 +29,7 @@ describe("mail messages", () => {
     const mails = sampleMails(app);
     expect(mails.map((m) => m.template).sort()).toEqual([
       "add-passkey",
+      "change-email",
       "invite",
       "magic-link",
       "notification",
