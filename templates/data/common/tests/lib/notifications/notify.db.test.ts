@@ -65,4 +65,25 @@ describe("notify", () => {
     await notify({ userId: "ana", kind: "invite", text: "y", href: null }, { db, email });
     expect(email).toHaveBeenCalledTimes(1);
   });
+
+  test("an email sender that throws at once does not fail notify", async () => {
+    const email = () => {
+      throw new Error("sync");
+    };
+    await expect(
+      notify(
+        { userId: "ana", kind: "system", text: "x", href: null },
+        { db, email: email as never },
+      ),
+    ).resolves.toMatchObject({ text: "x" });
+  });
+
+  test.each(["//evil.example", "https://evil.example", "javascript:alert(1)", "settings"])(
+    "href %s is refused: only paths inside the app",
+    async (href) => {
+      await expect(
+        notify({ userId: "ana", kind: "system", text: "x", href }, { db }),
+      ).rejects.toThrow();
+    },
+  );
 });

@@ -101,6 +101,24 @@ describe("invites", () => {
     ]);
   });
 
+  test("a failing notification never breaks the sign-up it follows", async () => {
+    const { token } = await createInvite(admin, { role: "user" }, { db });
+    const broken: Db = {
+      ...db,
+      repo: ((c: { name: string }) => {
+        const repo = db.repo(c as never);
+        return c.name === "notifications"
+          ? { ...repo, insert: async () => Promise.reject(new Error("db hiccup")) }
+          : repo;
+      }) as Db["repo"],
+    };
+    const made = await registerAccount(
+      { name: "B", email: "b@x.dev", password, token },
+      { auth, db: broken },
+    );
+    expect(made.role).toBe("user");
+  });
+
   test("a token is stored only as its hash", async () => {
     const { id, token } = await createInvite(admin, { role: "user" }, { db });
     const stored = await db.repo(invites).findById(id);

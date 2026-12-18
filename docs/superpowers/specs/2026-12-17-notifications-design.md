@@ -87,3 +87,29 @@ Things happen in a dashboard while you are away: a colleague accepts your invite
 
 - The page layout.
 - Whether Mark read happens on view or on click. On click is the default.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- A failing notification broke the sign-up it followed, leaving a made account and a used invite behind an error. The invite notification's failure is now reported and never thrown (`invites.db.test.ts`).
+- **Send a test notification** could mail any address without limit. It now allows 3 an hour per person and mails only a confirmed address (`test-notification.db.test.ts`).
+- `href` was taken as given, so a future caller could link the inbox to another site. `notify()` now refuses anything but a path inside the app (`//x`, `https://x`, `javascript:`) (`notify.db.test.ts`).
+- An email sender that threw at once, or a failing read of the settings, failed `notify` after the row was stored. Both are now inside the guard (`notify.db.test.ts`).
+- Minor, fixed: a list cursor that no longer exists ends the list instead of starting over (`inbox.db.test.ts`).
+
+Rulings on the rest:
+
+- Every inbox call reads the person's rows, at most 200 of them. That is bounded and cheap enough. A real app with more traffic would count with the index.
+- The test notification links to the current page. The reload shows it.
+- The email subject is the notification text, written in the sender's language. Only the test sends mail today, and it goes to the sender.
+- Removing notifications and settings on account deletion belongs to the account-lifecycle phase, which adds deletion.
+- The bell test checks the accessible name, which is behaviour: the unread count is announced through it.
+- `AppShell` mounts both bells, and CSS shows one. React Query shares the poll.
+- An unknown text key shows as the key. React escapes it.
+- The `actor as NonNullable` casts are kept. `auth: "user"` guarantees the actor.
+
+No deferred minors.
+

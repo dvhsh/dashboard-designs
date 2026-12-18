@@ -55,7 +55,10 @@ export const listNotifications = async (
   const userId = ownerOf(actor);
   if (!userId) return { items: [], next: null };
   const all = await allOf(userId, db);
-  const start = after ? all.findIndex((n) => n.id === after) + 1 : 0;
+  const at = after ? all.findIndex((n) => n.id === after) : -1;
+  // A cursor that is gone (trimmed, or never ours) ends the list rather than starting it over.
+  if (after && at === -1) return { items: [], next: null };
+  const start = after ? at + 1 : 0;
   const items = all.slice(start, start + limit);
   const last = items.at(-1);
   return { items, next: last && start + limit < all.length ? last.id : null };
