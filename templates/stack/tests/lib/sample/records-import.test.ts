@@ -30,7 +30,7 @@ describe("importRecords", () => {
   test("one bad row refuses all of them", () => {
     expect(importRecords([row, { ...row, kind: "Nope" }])).toEqual({
       ok: false,
-      error: "records.import.invalid",
+      error: "invalid",
     });
     expect(total()).toBe(2000);
   });

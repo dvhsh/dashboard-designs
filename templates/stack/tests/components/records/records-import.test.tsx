@@ -54,4 +54,25 @@ describe("RecordsImport", () => {
       expect.objectContaining({ title: "C" }),
     ]);
   });
+
+  test("a file over the import cap says so before anything is sent", async () => {
+    const run = vi.fn();
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RecordsImport importAction={run} onDone={() => {}} />
+      </QueryClientProvider>,
+    );
+    act(() =>
+      [...container.querySelectorAll("button")]
+        .find((b) => b.textContent === "Import CSV")
+        ?.click(),
+    );
+    const picker = document.querySelector('input[type="file"]:not([hidden])') as HTMLInputElement;
+    const csv = `title,kind,amount\n${"A,Invoice,1\n".repeat(2001)}`;
+    act(() => pick(picker, [new File([csv], "r.csv", { type: "text/csv" })]));
+    await flush();
+    await flush();
+    expect(document.body.textContent).toContain("more rows than one import takes");
+    expect(run).not.toHaveBeenCalled();
+  });
 });

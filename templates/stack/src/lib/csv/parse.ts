@@ -66,7 +66,8 @@ export const parseCsv = (
         i++;
       } else if (ch === '"') quoted = false;
       else {
-        if (ch === "\n") line++;
+        // A line break inside quotes: LF, CRLF (counted at its LF) or a lone CR.
+        if (ch === "\n" || (ch === "\r" && text[i + 1] !== "\n")) line++;
         value += ch;
       }
       continue;

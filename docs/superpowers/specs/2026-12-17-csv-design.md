@@ -82,3 +82,30 @@ People take dashboard data to a spreadsheet, and bring lists back in. Export mus
 
 - The exact preview layout.
 - Whether export lives in `src/app/api/records/export/route.ts`. That is the default.
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- Critical: amounts with cents (19.99, 0.29) were refused, because the two-decimal check compared floats. Amounts are now checked as text with `^-?\d+(\.\d{1,2})?$`, which also refuses `" "`, `0x10` and `1e3` (`record-schema.test.ts`).
+- A guarded cell came back with its `'`, so each export and import added another one. `checkRows` now drops the writer's `'` before formula-like text (`check.test.ts` round trip).
+- The formula guard missed leading spaces, a no-break space, full-width `＝＋－＠` and a leading newline, and it guarded `-1e3`. It now checks the trimmed text with the extended set, and exponent numbers pass (`write.test.ts`).
+- The browser accepted 5,000 rows but the server takes 2,000. The browser now stops at `MAX_IMPORT_ROWS` and says so (`records-import.test.tsx`).
+- Row problems showed zod's English. They are now message keys: the schema's own (`errors.csvAmount`, `errors.csvDate`), else `errors.csvRequired` or `errors.csvInvalid` (`check.test.ts`).
+- The import result's error is now `"invalid" | "tooMany"`, typed, with no string surgery.
+- `createdAt` took anything `Date.parse` accepts ("1", locale dates). Only an ISO date (midnight UTC) or an ISO date-time with a zone is accepted now (`record-schema.test.ts`).
+- Minor, fixed: cells are trimmed, so a blank amount is missing rather than 0 (`check.test.ts`). Line counts stay right in CR-only files with multi-line cells (`parse.test.ts`).
+
+Rulings on the rest:
+
+- After a refused import, the Import button stays next to the error so the person can try again. Re-picking the same file depends on `FileInput`, which lists a file once.
+- The parser is lenient with malformed quoting (`"a"b` reads as `ab`). Strictness would refuse files that spreadsheets export.
+- Unknown columns are ignored without a warning. A misspelled required column already shows as missing.
+- A header-only file shows "0 rows are ready" with no button. An empty file lists the missing columns.
+- The 20,000-row sample cap drops the oldest rows silently. It is a sample, held in memory.
+- The import action is public and relies on Next's 1 MB action limit, like the other sample routes. The skill tells adopters to add auth, a rate limit and an explicit body limit.
+
+No deferred minors.
+
