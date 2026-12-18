@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { classValues } from "./a11y";
 import { code, violation } from "./design";
 import { read, stripComments, type Violation } from "./files";
 
@@ -55,9 +56,9 @@ export const checkHoverOnly = (root: string): Violation[] =>
       : [],
   );
 
-/** A class list that pins an element to the bottom of the viewport. */
-const FIXED_BOTTOM =
-  /className=["'`{][^"'`}]*\bfixed\b[^"'`}]*\bbottom-\d|className=["'`{][^"'`}]*\bbottom-\d[^"'`}]*\bfixed\b/g;
+/** A class list that pins an element to the bottom of the viewport: `fixed` plus `bottom-<n>`. */
+const FIXED = /(?:^|[\s"'`])fixed(?=[\s"'`]|$)/;
+const BOTTOM = /(?:^|[\s"'`:])bottom-\d/;
 
 /**
  * Fixed bottom overlays (toasts, toolbars, banners) clear the phone tab bar: their class list
@@ -68,8 +69,8 @@ export const checkBottomBar = (root: string): Violation[] =>
   code(root)
     .filter((file) => !file.endsWith("tab-bar.tsx"))
     .filter((file) =>
-      (stripComments(read(root, file)).match(FIXED_BOTTOM) ?? []).some(
-        (cls) => !cls.includes("above-bottom-bar"),
+      classValues(stripComments(read(root, file))).some(
+        (value) => FIXED.test(value) && BOTTOM.test(value) && !value.includes("above-bottom-bar"),
       ),
     )
     .map((file) =>

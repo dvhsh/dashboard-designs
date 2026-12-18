@@ -10,6 +10,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, test } from "vitest";
 import { ENGLISH } from "@/i18n/english";
+import { keyWith } from "@/i18n/key-with";
 import { textOf } from "@/i18n/use-text";
 
 const text = textOf(createTranslator({ locale: "en", messages: ENGLISH }) as never);
@@ -23,5 +24,10 @@ describe("textOf", () => {
   test("passes anything that is not a key through", () => {
     expect(text("Passkey ceremony failed")).toBe("Passkey ceremony failed");
     expect(text(undefined)).toBe("");
+  });
+
+  test("keyWith escapes values, so & # ? and = survive the trip", () => {
+    expect(text(keyWith("feedback.deleted", { name: "Q&A #2 ?x=y" }))).toBe("Q&A #2 ?x=y deleted");
+    expect(keyWith("errors.fieldShort", { min: 8 })).toBe("errors.fieldShort?min=8");
   });
 });
