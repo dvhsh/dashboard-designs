@@ -52,9 +52,11 @@ router.push("/records");`,
     const root = project({
       "src/components/a.tsx": `const C = [
   { id: "a", header: <span>A</span>, cell: (r) => r.a },
-  { id: "b", header: t("b"), cell: (r) => r.b },
+  { id: "b", header: render("b"), cell: (r) => r.b },
+  { id: "c", header: t("c"), cell: (r) => r.c },
 ];`,
     });
+    // A translator call (t, getTranslations' t) returns a string: no label needed.
     expect(checkTableLabels(root).map((v) => v.message)).toEqual([
       expect.stringContaining("line 2"),
       expect.stringContaining("line 3"),

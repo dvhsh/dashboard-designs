@@ -53,7 +53,7 @@ const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
   try {
     return await run();
   } catch (error) {
-    if (isUniqueViolation(error)) throw new AppError("CONFLICT", "That already exists.");
+    if (isUniqueViolation(error)) throw new AppError("CONFLICT", "account.errors.exists");
     throw error;
   }
 };

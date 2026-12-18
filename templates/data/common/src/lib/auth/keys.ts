@@ -28,7 +28,7 @@ export type CreatedKey = { id: string; key: string; start: string | null };
 export type KeyDeps = { auth: Auth; db: Db };
 
 const asUser = (actor: Actor, permission: Permission): Extract<Actor, { kind: "user" }> => {
-  if (actor.kind !== "user") throw new AppError("FORBIDDEN", "Only a signed-in user can do that.");
+  if (actor.kind !== "user") throw new AppError("FORBIDDEN", "account.errors.signedInOnly");
   if (!can(actor, permission)) throw new AppError("FORBIDDEN");
   return actor;
 };
@@ -47,7 +47,7 @@ export const createServiceKey = async (
 ): Promise<CreatedKey> => {
   const user = asUser(actor, "apiKey:create");
   if (!grantable(user, permissions))
-    throw new AppError("FORBIDDEN", "A key cannot hold permissions you do not have.");
+    throw new AppError("FORBIDDEN", "account.errors.keyPermissions");
   const created = await auth.api.createApiKey({
     body: { name, permissions: toStatements(permissions), userId: user.id, expiresIn },
   });

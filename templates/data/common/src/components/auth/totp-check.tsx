@@ -7,14 +7,14 @@
  */
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { localeRedirect } from "@/i18n/redirect";
 import { getAuth } from "@/lib/auth/auth";
 import { actorFrom } from "@/lib/auth/session";
 
 /** Reads the request: put it inside a Suspense boundary. */
 export const TotpCheck = async ({ children }: { children: ReactNode }) => {
   const actor = await actorFrom(await headers(), await getAuth());
-  if (actor?.kind === "user" && actor.needsTotp) redirect("/setup-2fa");
+  if (actor?.kind === "user" && actor.needsTotp) await localeRedirect("/setup-2fa");
   return children;
 };

@@ -23,6 +23,7 @@ export const ALLOWED_SRC_ENTRIES = [
   "types",
   "emails",
   "content",
+  "i18n",
   "mdx-components.tsx",
   "instrumentation.ts",
   "proxy.ts",

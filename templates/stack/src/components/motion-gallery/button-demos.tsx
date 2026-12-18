@@ -3,6 +3,7 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description Gallery: buttons, toggles and checks.
+ *   i18n-ignore-file: dev-only gallery behind MOTION_GALLERY; its demo copy stays English.
  * @whererun [CLIENT]
  */
 

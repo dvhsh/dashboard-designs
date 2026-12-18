@@ -4,6 +4,7 @@
  * @created {{created}}
  * @description /motion demos for the UI principle components: ScrollPeek (closure),
  *   SetupChecklist (Zeigarnik), the EmptyMessage kinds and InlineNotice (banner blindness).
+ *   i18n-ignore-file: dev-only gallery behind MOTION_GALLERY; its demo copy stays English.
  * @whererun [CLIENT]
  */
 
@@ -34,9 +35,9 @@ export const PrincipleDemos = () => {
       <SetupChecklist
         storageKey="gallery-setup-hidden"
         steps={[
-          { id: "a", label: "Invite a teammate", href: "/settings", done: true },
-          { id: "b", label: "Secure your account", href: "/settings", done: false },
-          { id: "c", label: "Create your first record", href: "/records", done: false },
+          { id: "a", label: "shell.setup.steps.invite", href: "/settings", done: true },
+          { id: "b", label: "shell.setup.steps.secure", href: "/settings", done: false },
+          { id: "c", label: "shell.setup.steps.record", href: "/records", done: false },
         ]}
       />
       <div className="grid gap-4 md:grid-cols-2">

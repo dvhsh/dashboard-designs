@@ -7,16 +7,16 @@
  * @whererun [SHARED]
  */
 
-import type { Route } from "next";
 import type { ReactNode } from "react";
 import { PrefetchLink } from "@/components/shared/prefetch-link";
+import type { AppPath } from "@/i18n/navigation";
 
 /**
  * A text link with an arrow.
  * @param props.href Where it goes.
  * @param props.children The text.
  */
-export const LearnMoreHover = ({ href, children }: { href: Route; children: ReactNode }) => (
+export const LearnMoreHover = ({ href, children }: { href: AppPath; children: ReactNode }) => (
   <PrefetchLink href={href} className="group text-accent inline-flex items-center gap-1 text-sm">
     <span className="relative">
       {children}

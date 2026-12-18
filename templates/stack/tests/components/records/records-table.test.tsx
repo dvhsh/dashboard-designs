@@ -15,7 +15,8 @@ import { act, render } from "../../_helpers/render";
 const push = vi.fn();
 const replace = vi.fn();
 let search = "";
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push, replace, prefetch: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/records",
   useSearchParams: () => new URLSearchParams(search),
@@ -184,6 +185,8 @@ describe("RecordsTable", () => {
     expect(getToasts()[0]?.message).toBe("T a deleted");
     act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS));
     vi.useRealTimers();
+    // The delete runs through useMutation, which starts the request on a later tick.
+    await act(() => wait(10));
     expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/records/a", { method: "DELETE" });
     act(() => resetToasts());
   });

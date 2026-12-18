@@ -8,11 +8,13 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useText } from "@/i18n/use-text";
 import { toast } from "@/lib/feedback/toast-store";
 
 /**
@@ -41,6 +43,8 @@ export const DangerDialog = ({
   onConfirm: () => unknown;
   successMessage?: string;
 }) => {
+  const t = useTranslations("common");
+  const text = useText();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -73,7 +77,7 @@ export const DangerDialog = ({
         close();
         if (successMessage) toast(successMessage, { kind: "success" });
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong");
+        setError(e instanceof Error ? text(e.message) : text("errors.INTERNAL"));
       } finally {
         busy.current = false;
       }
@@ -85,7 +89,10 @@ export const DangerDialog = ({
       {confirmText !== undefined && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={inputId}>
-            Type <span className="text-fg font-mono">{confirmText}</span> to confirm
+            {t.rich("typeToConfirm", {
+              text: confirmText,
+              code: (chunks) => <span className="text-fg font-mono">{chunks}</span>,
+            })}
           </Label>
           <Input
             id={inputId}
@@ -108,7 +115,7 @@ export const DangerDialog = ({
           disabled={pending}
           onClick={close}
         >
-          Cancel
+          {t("cancel")}
         </Press>
         <Press
           className="concentric bg-danger text-danger-fg px-4 py-2 text-sm disabled:opacity-50"

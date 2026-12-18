@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { PASSWORD_MIN } from "@/constants/auth";
 import { FORGOT_MIN_MS } from "@/constants/mail";
+import { currentLocale } from "@/i18n/current-locale";
 import { type Auth, signInMethods } from "@/lib/auth/auth";
 import { hashToken, registerAccount } from "@/lib/auth/invites";
 import { issueEnrolment } from "@/lib/auth/passkeys";
@@ -21,6 +22,7 @@ import { clientIp } from "@/lib/http/client-ip";
 import type { RateLimiter, RateLimitRule } from "@/lib/http/rate-limit";
 import { addPasskeyLink, addPasskeyMail, passwordChangedMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
+import { mailLang } from "@/lib/mail/text";
 import type { Mailer } from "@/lib/mail/types";
 
 /** What a form shows after a submit. `values` refills the fields that are safe to echo. */
@@ -60,36 +62,39 @@ export type FormDeps = {
 /** Sign-in, register and forgot-password attempts per IP per minute. */
 export const AUTH_FORM_LIMIT: RateLimitRule = { scope: "auth-form", limit: 10, windowSeconds: 60 };
 
-const WRONG = "Wrong email or password.";
-const SLOW_DOWN = "Too many tries. Wait a minute and try again.";
-const ENDED = "Your session ended. Sign in again.";
+const WRONG = "account.errors.wrong";
+const SLOW_DOWN = "account.errors.slowDown";
+const ENDED = "errors.UNAUTHORIZED";
 /** Code tries per sign-in challenge (two_factor cookie), whatever the IP: 6 digits need a cap. */
 export const TOTP_TRY_LIMIT: RateLimitRule = { scope: "totp-try", limit: 5, windowSeconds: 600 };
 
 /** Emails to one address (reset or confirm links) per hour, so the forms cannot flood an inbox. */
 export const MAIL_TO_LIMIT: RateLimitRule = { scope: "mail-to", limit: 3, windowSeconds: 3600 };
 
-const UNVERIFIED = "Confirm your email first. We sent you a new link.";
-const RESET_INVALID = "This reset link has expired or was used. Ask for a new one.";
+const UNVERIFIED = "account.errors.unverified";
+const RESET_INVALID = "account.errors.resetInvalid";
 
-const email = z.string().trim().toLowerCase().email("Enter an email address.").max(254);
+const email = z.string().trim().toLowerCase().email("account.errors.enterEmail").max(254);
 const password = z
   .string()
-  .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`)
-  .max(128, "Use at most 128 characters.");
-const name = z.string().trim().min(1, "Enter your name.").max(100, "Use at most 100 characters.");
+  .min(PASSWORD_MIN, `account.errors.passwordShort?min=${PASSWORD_MIN}`)
+  .max(128, "account.errors.max128");
+const name = z.string().trim().min(1, "account.errors.enterName").max(100, "account.errors.max100");
 
-const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
+const signInSchema = z.object({
+  email,
+  password: z.string().min(1, "account.errors.enterPassword"),
+});
 const registerSchema = z.object({ name, email, password, token: z.string().optional() });
 const passkeyRegisterSchema = z.object({ name, email, token: z.string().optional() });
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1, "Enter your password."),
+  currentPassword: z.string().min(1, "account.errors.enterPassword"),
   newPassword: password,
 });
 const nameSchema = z.object({ name });
-const currentSchema = z.object({ password: z.string().min(1, "Enter your password.") });
+const currentSchema = z.object({ password: z.string().min(1, "account.errors.enterPassword") });
 const codeSchema = z.object({
-  code: z.string().trim().min(6, "Enter the code.").max(32),
+  code: z.string().trim().min(6, "account.errors.enterCode").max(32),
   trust: z.string().optional(),
 });
 const forgotSchema = z.object({ email });
@@ -142,7 +147,7 @@ export const signInForm = async (form: FormData, deps: FormDeps): Promise<FormSt
         });
       return { error: UNVERIFIED, values };
     }
-    if (http === 403) return { error: "This account is blocked.", values };
+    if (http === 403) return { error: "account.errors.blocked", values };
     throw error;
   }
 };
@@ -237,7 +242,8 @@ export const lostPasskeyForm = async (form: FormData, deps: FormDeps): Promise<F
       targetType: "user",
       targetId: user.id,
     });
-    const mail = addPasskeyMail(user.email, addPasskeyLink(ctx.baseURL, token));
+    const lang = await mailLang(await currentLocale());
+    const mail = addPasskeyMail(user.email, addPasskeyLink(ctx.baseURL, token, lang.locale), lang);
     const send = sendMail(mail, { mailer: deps.mailer, db: deps.db });
     if (deps.defer) deps.defer(send);
     else await send;
@@ -282,8 +288,8 @@ export const magicLinkForm = async (form: FormData, deps: FormDeps): Promise<For
   return { ok: true };
 };
 
-const NOT_YOURS = { fields: { password: "That is not your password." } };
-const BAD_CODE = "That code did not work.";
+const NOT_YOURS = { fields: { password: "account.errors.notYourPassword" } };
+const BAD_CODE = "account.errors.badCode";
 
 /** Runs a password-checked two-factor call; a wrong password is a field error, not a throw. */
 const withPassword = async (
@@ -430,15 +436,20 @@ export const changePasswordForm = async (form: FormData, deps: FormDeps): Promis
       body: { ...parsed.data, revokeOtherSessions: true },
       headers: deps.headers,
     });
-    const notice = sendMail(passwordChangedMail(user.email, deps.auth.options.baseURL as string), {
-      mailer: deps.mailer,
-      db: deps.db,
-    });
+    const notice = sendMail(
+      passwordChangedMail(
+        user.email,
+        deps.auth.options.baseURL as string,
+        await mailLang(await currentLocale()),
+      ),
+      { mailer: deps.mailer, db: deps.db },
+    );
     if (deps.defer) deps.defer(notice);
     else await notice;
     return { ok: true };
   } catch (error) {
-    if (status(error) === 400) return { fields: { currentPassword: "That is not your password." } };
+    if (status(error) === 400)
+      return { fields: { currentPassword: "account.errors.notYourPassword" } };
     if (status(error) === 401) return { error: ENDED };
     throw error;
   }

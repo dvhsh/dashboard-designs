@@ -27,11 +27,11 @@ export const passkeyMessage = (error: ClientError): string | undefined => {
   switch (error.code) {
     case "AUTH_CANCELLED":
     case "ERROR_CEREMONY_ABORTED":
-      return "Passkey cancelled. Try again when you are ready.";
+      return "account.errors.passkeyCancelled";
     case "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED":
-      return "This device already has a passkey for this account.";
+      return "account.errors.passkeyExists";
     default:
-      return "That passkey did not work. Try again, or use another one.";
+      return "account.errors.passkeyFailed";
   }
 };
 

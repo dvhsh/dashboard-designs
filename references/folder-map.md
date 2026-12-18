@@ -4,7 +4,7 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 
 | Entry                | Holds                                                                                                                                                                |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/`               | Routes, layouts, route handlers, `manifest.ts`, `globals.css`. No business logic.                                                                                    |
+| `app/`               | Routes, layouts, route handlers, `manifest.ts`, `globals.css`. No business logic. Pages and the root layout live under `app/[locale]/`; route handlers, `global-error.tsx` and `global-not-found.tsx` stay at the top. |
 | `components/`        | React components. `ui/` holds shadcn primitives only. `shared/` holds building blocks used by two or more features. Everything else lives in one folder per feature. |
 | `lib/`               | Server and shared logic: data access, auth, cache, commands, observability. One folder per concern once it has more than one file.                                   |
 | `constants/`         | Plain values: permission maps, cache profiles, shortcuts, route lists. No functions with side effects.                                                               |
@@ -14,6 +14,7 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 | `emails/`            | React Email templates, one per file, rendered on the server by `src/lib/mail`. No logic, no client code.                                                             |
 | `content/`           | Content compiled at build time. `content/help/` holds the help pages (`.mdx`) and their registry (`dashboard-mdx`). |
 | `mdx-components.tsx` | Maps MDX tags to `components/mdx/` (required by `@next/mdx`). |
+| `i18n/` | Locales, message loading, the en-XA test language and locale-aware navigation (`dashboard-i18n`). Messages themselves live in `messages/<locale>/` at the project root. |
 | `instrumentation.ts` | Next.js instrumentation hook.                                                                                                                                        |
 | `proxy.ts`           | Next.js proxy (formerly middleware).                                                                                                                                 |
 

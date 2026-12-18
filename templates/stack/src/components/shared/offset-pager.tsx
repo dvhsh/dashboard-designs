@@ -9,8 +9,10 @@
 "use client";
 
 import type { FetchQueryOptions } from "@tanstack/react-query";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { PrefetchLink } from "@/components/shared/prefetch-link";
+import { usePathname } from "@/i18n/navigation";
 import { pageHref } from "@/lib/data-views/page-href";
 import { pageWindow } from "@/lib/data-views/page-window";
 
@@ -36,6 +38,7 @@ export const OffsetPager = ({
   queryFor?: (page: number) => FetchQueryOptions;
 }) => {
   const pathname = usePathname();
+  const t = useTranslations("shell.pager");
   const params = useSearchParams();
   const pages = Math.max(1, Math.ceil(total / size));
   if (pages <= 1) return null;
@@ -53,12 +56,12 @@ export const OffsetPager = ({
     </PrefetchLink>
   );
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
+    <nav aria-label={t("label")} className="flex flex-wrap items-center justify-between gap-3">
       <span className="text-muted-fg text-sm tabular-nums">
-        Page {current} of {pages}
+        {t("position", { current, pages })}
       </span>
       <div className="flex flex-wrap items-center gap-1">
-        {current > 1 && link(current - 1, "Prev", { "aria-label": "Previous page" })}
+        {current > 1 && link(current - 1, t("prev"), { "aria-label": t("previousPage") })}
         {pageWindow(current, pages).map((p, i) =>
           p === "gap" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: at most two gaps, fixed by position.
@@ -70,10 +73,10 @@ export const OffsetPager = ({
               {p}
             </span>
           ) : (
-            link(p, String(p), { "aria-label": `Page ${p}` })
+            link(p, String(p), { "aria-label": t("page", { page: p }) })
           ),
         )}
-        {current < pages && link(current + 1, "Next", { "aria-label": "Next page" })}
+        {current < pages && link(current + 1, t("next"), { "aria-label": t("nextPage") })}
       </div>
     </nav>
   );

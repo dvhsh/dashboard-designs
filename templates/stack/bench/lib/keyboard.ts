@@ -6,9 +6,6 @@
  * @whererun [SERVER]
  */
 
-/** Label of the skip link, which must be the first Tab stop. */
-export const SKIP_LABEL = "Skip to content";
-
 /** Most Tab presses per walk. */
 export const WALK_CAP = 200;
 
@@ -36,6 +33,8 @@ export type WalkStop = {
   key: string;
   /** Accessible name or tag, for the report. */
   label: string;
+  /** The skip link (it targets `#main`), whatever language its text is in. */
+  skip: boolean;
   /** Computed outline is drawn (style not none, width above 0). */
   outline: boolean;
   /** box-shadow differs from the unfocused state. */
@@ -59,7 +58,7 @@ export const walkFindings = (
 ): string[] => {
   const found: string[] = [];
   const first = stops[0];
-  if (first && first.label !== SKIP_LABEL) found.push(`first-stop: ${first.label}`);
+  if (first && !first.skip) found.push(`first-stop: ${first.label}`);
   const visited = new Set<string>();
   const repeat = stops.find((s) => (visited.has(s.key) ? true : (visited.add(s.key), false)));
   if (repeat) found.push(`trap: ${repeat.label}`);

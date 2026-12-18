@@ -6,10 +6,14 @@
  * @whererun [SERVER]
  */
 
+import { useText } from "@/i18n/use-text";
+
 /** Shows `message` in an alert region; renders nothing without one. */
-export const FormError = ({ message }: { message?: string }) =>
-  message ? (
+export const FormError = ({ message }: { message?: string }) => {
+  const text = useText();
+  return message ? (
     <p role="alert" className="text-danger text-sm">
-      {message}
+      {text(message)}
     </p>
   ) : null;
+};

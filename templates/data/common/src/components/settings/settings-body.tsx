@@ -7,11 +7,12 @@
  */
 
 import { headers } from "next/headers";
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { InvitePanel } from "@/components/settings/invite-panel";
 import { NameForm } from "@/components/settings/name-form";
 import { Card } from "@/components/shared/card";
 import { ThemeSwitch } from "@/components/shared/motion/theme-switch";
+import { Link } from "@/i18n/navigation";
 import { getAuth } from "@/lib/auth/auth";
 import { listInvites } from "@/lib/auth/invites";
 import { can, ROLES } from "@/lib/auth/permissions";
@@ -20,6 +21,7 @@ import { getDb } from "@/lib/db";
 
 /** The request-time part: the user, and invites for admins. */
 export const SettingsBody = async () => {
+  const t = await getTranslations("settings");
   const actor = await requirePageUser("/settings");
   const session = await (await getAuth()).api.getSession({ headers: await headers() });
   const invites = can(actor, "invite:read")
@@ -28,26 +30,26 @@ export const SettingsBody = async () => {
   return (
     <>
       <Card>
-        <h2 className="font-semibold">Profile</h2>
+        <h2 className="font-semibold">{t("profile")}</h2>
         <NameForm name={session?.user.name ?? ""} />
-        <p className="text-muted-fg text-sm">Email: {session?.user.email}</p>
+        <p className="text-muted-fg text-sm">{t("email", { email: session?.user.email ?? "" })}</p>
       </Card>
       <Card>
-        <h2 className="font-semibold">Appearance</h2>
+        <h2 className="font-semibold">{t("appearance")}</h2>
         <div className="flex items-center gap-3">
-          <span className="text-sm">Theme</span>
+          <span className="text-sm">{t("theme")}</span>
           <ThemeSwitch />
         </div>
       </Card>
       <Card>
-        <h2 className="font-semibold">Security</h2>
+        <h2 className="font-semibold">{t("security")}</h2>
         <p className="text-sm">
-          <Link href="/settings/security">Password, devices and API keys</Link>
+          <Link href="/settings/security">{t("securityLink")}</Link>
         </p>
       </Card>
       {invites ? (
         <Card>
-          <h2 className="font-semibold">Invites</h2>
+          <h2 className="font-semibold">{t("invites")}</h2>
           <InvitePanel
             roles={Object.keys(ROLES)}
             invites={invites.map(({ id, email, role, expiresAt }) => ({

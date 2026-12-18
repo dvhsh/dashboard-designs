@@ -7,8 +7,9 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState, useEffect } from "react";
-import { changePasswordAction } from "@/app/(dashboard)/settings/actions";
+import { changePasswordAction } from "@/app/[locale]/(dashboard)/settings/actions";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -17,6 +18,8 @@ import { announce } from "@/lib/feedback/announce";
 
 /** Current and new password. The form clears after a change. */
 export const PasswordForm = () => {
+  const t = useTranslations("settings");
+  const tr = useTranslations();
   const [state, submit] = useActionState(changePasswordAction, {});
   useEffect(() => {
     if (state.ok) announce("Password changed. Other devices are signed out.");
@@ -25,7 +28,7 @@ export const PasswordForm = () => {
     <form action={submit} className="flex flex-col gap-3" noValidate>
       <Field
         name="currentPassword"
-        label="Current password"
+        label={t("password.current")}
         type="password"
         autoComplete="current-password"
         required
@@ -33,21 +36,17 @@ export const PasswordForm = () => {
       />
       <Field
         name="newPassword"
-        label="New password"
+        label={t("password.new")}
         type="password"
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN}
-        error={state.fields?.newPassword ?? `At least ${PASSWORD_MIN} characters.`}
+        error={state.fields?.newPassword ?? tr("auth.form.passwordHint", { min: PASSWORD_MIN })}
       />
       <FormError message={state.error} />
       <div className="flex items-center gap-3">
-        <SubmitButton pendingLabel="Changing">Change password</SubmitButton>
-        {state.ok ? (
-          <p className="text-muted-fg text-sm">
-            {"Password changed. Other devices are signed out."}
-          </p>
-        ) : null}
+        <SubmitButton pendingLabel={t("password.changing")}>{t("password.change")}</SubmitButton>
+        {state.ok ? <p className="text-muted-fg text-sm">{t("password.changed")}</p> : null}
       </div>
     </form>
   );

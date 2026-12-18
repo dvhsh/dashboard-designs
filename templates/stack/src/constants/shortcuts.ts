@@ -6,12 +6,16 @@
  * @whererun [SHARED]
  */
 
+import type { MessageKey } from "@/i18n/english";
+
 /** One shortcut. `keys` use "Mod" for Command on Apple and Ctrl elsewhere, then one key. */
 export type Shortcut = {
   id: string;
   keys: string[];
-  label: string;
-  group: string;
+  /** Message key of what the shortcut does. */
+  label: MessageKey;
+  /** Message key of the group heading. */
+  group: MessageKey;
   /** "palette" shortcuts fire only while the command palette is open. */
   scope: "global" | "palette";
 };
@@ -20,16 +24,22 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: "open-palette",
     keys: ["Mod", "K"],
-    label: "Open command palette",
-    group: "Navigation",
+    label: "shell.shortcuts.openPalette",
+    group: "shell.shortcuts.groups.navigation",
     scope: "global",
   },
-  { id: "show-shortcuts", keys: ["?"], label: "Show shortcuts", group: "Help", scope: "global" },
+  {
+    id: "show-shortcuts",
+    keys: ["?"],
+    label: "shell.shortcuts.show",
+    group: "shell.shortcuts.groups.help",
+    scope: "global",
+  },
   {
     id: "refresh-activity",
     keys: ["Alt", "R"],
-    label: "Refresh activity",
-    group: "Overview",
+    label: "shell.shortcuts.refreshActivity",
+    group: "shell.shortcuts.groups.overview",
     scope: "global",
   },
 ];

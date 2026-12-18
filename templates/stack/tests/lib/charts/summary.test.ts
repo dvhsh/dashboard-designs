@@ -9,6 +9,10 @@
 import { describe, expect, test } from "vitest";
 import type { ChartRow } from "@/lib/charts/series";
 import { summarize } from "@/lib/charts/summary";
+import { english } from "../../_helpers/i18n";
+
+/** Summarise in English, as the default locale does. */
+const sum = (s: Parameters<typeof summarize>[0]) => summarize(s, english("charts.summary"));
 
 const spec = (data: ChartRow[], series = ["revenue"]) => ({
   data,
@@ -21,7 +25,7 @@ const spec = (data: ChartRow[], series = ["revenue"]) => ({
 describe("summarize", () => {
   test("a rise names the change, the span and the high", () => {
     expect(
-      summarize(
+      sum(
         spec([
           { day: "2026-12-01", revenue: 1000 },
           { day: "2026-12-09", revenue: 4200 },
@@ -33,7 +37,7 @@ describe("summarize", () => {
 
   test("a fall", () => {
     expect(
-      summarize(
+      sum(
         spec([
           { day: "2026-12-01", revenue: 200 },
           { day: "2026-12-02", revenue: 100 },
@@ -44,7 +48,7 @@ describe("summarize", () => {
 
   test("flat", () => {
     expect(
-      summarize(
+      sum(
         spec([
           { day: "2026-12-01", revenue: 5 },
           { day: "2026-12-02", revenue: 5 },
@@ -54,12 +58,12 @@ describe("summarize", () => {
   });
 
   test("one point", () => {
-    expect(summarize(spec([{ day: "2026-12-01", revenue: 5 }]))).toBe("Revenue was 5 on Dec 1.");
+    expect(sum(spec([{ day: "2026-12-01", revenue: 5 }]))).toBe("Revenue was 5 on Dec 1.");
   });
 
   test("a zero start gives no percent", () => {
     expect(
-      summarize(
+      sum(
         spec([
           { day: "2026-12-01", revenue: 0 },
           { day: "2026-12-02", revenue: 5 },
@@ -70,7 +74,7 @@ describe("summarize", () => {
 
   test("missing and NaN values are skipped", () => {
     expect(
-      summarize(
+      sum(
         spec([
           { day: "2026-12-01", revenue: null },
           { day: "2026-12-02", revenue: 5 },
@@ -83,7 +87,7 @@ describe("summarize", () => {
 
   test("one sentence per series; a series with no values says so", () => {
     expect(
-      summarize(
+      sum(
         spec(
           [
             { day: "2026-12-01", revenue: 5, refunds: null },
@@ -96,6 +100,6 @@ describe("summarize", () => {
   });
 
   test("no rows", () => {
-    expect(summarize(spec([]))).toBe("No data");
+    expect(sum(spec([]))).toBe("No data");
   });
 });

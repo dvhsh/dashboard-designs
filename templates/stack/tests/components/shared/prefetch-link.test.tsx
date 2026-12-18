@@ -12,7 +12,10 @@ import { describe, expect, test, vi } from "vitest";
 import { act, render } from "../../_helpers/render";
 
 const prefetch = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch }) }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ prefetch }),
+}));
 
 const { PrefetchLink } = await import("@/components/shared/prefetch-link");
 

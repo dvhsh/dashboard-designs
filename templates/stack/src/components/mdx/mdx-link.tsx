@@ -6,9 +6,8 @@
  * @whererun [SHARED]
  */
 
-import type { Route } from "next";
-import Link from "next/link";
 import type { ComponentProps } from "react";
+import { Link } from "@/i18n/navigation";
 
 /**
  * Replaces MDX's `a`.
@@ -18,7 +17,7 @@ export const MdxLink = ({ href = "", children, ...rest }: ComponentProps<"a">) =
   const className = "text-accent underline underline-offset-2";
   if (href.startsWith("/") && !href.startsWith("//"))
     return (
-      <Link {...rest} href={href as Route} className={className}>
+      <Link {...rest} href={href} className={className}>
         {children}
       </Link>
     );

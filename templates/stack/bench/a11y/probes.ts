@@ -79,6 +79,7 @@ const measureFocus = async (page: Page): Promise<WalkStop | null> => {
       label:
         (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName).trim().slice(0, 40) ||
         el.tagName,
+      skip: el.getAttribute("href") === "#main",
       outline,
       shadowChanged: focusShadow !== blurredShadow,
       coveredPoints: covered,

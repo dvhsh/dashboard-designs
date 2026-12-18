@@ -8,8 +8,9 @@
 
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
 import { pageHref } from "@/lib/data-views/page-href";
 
 const LINK = "rounded-2 inline-flex items-center border px-3 py-2 text-sm";
@@ -26,6 +27,7 @@ export const CursorPager = ({
   nextCursor: string | null;
   prevCursor: string | null;
 }) => {
+  const t = useTranslations("shell.pager");
   const pathname = usePathname();
   const params = useSearchParams();
   const first = !params.get("cursor") && !params.get("before");
@@ -33,20 +35,20 @@ export const CursorPager = ({
   const href = (patch: Record<string, string | null>) =>
     pageHref(pathname, params, { cursor: null, before: null, ...patch });
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center justify-end gap-1">
+    <nav aria-label={t("label")} className="flex flex-wrap items-center justify-end gap-1">
       {!first && (
         <Link href={href({})} scroll={false} className={LINK}>
-          Start
+          {t("start")}
         </Link>
       )}
       {prevCursor && (
         <Link href={href({ before: prevCursor })} scroll={false} className={LINK}>
-          Prev
+          {t("prev")}
         </Link>
       )}
       {nextCursor && (
         <Link href={href({ cursor: nextCursor })} scroll={false} className={LINK}>
-          Next
+          {t("next")}
         </Link>
       )}
     </nav>

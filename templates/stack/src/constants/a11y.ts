@@ -19,8 +19,11 @@ export const A11Y_STATEMENT = {
  * @param contact A11Y_CONTACT: an email or an http(s) URL, or unset. Anything else is shown as
  *   text, never as a link.
  */
-export const contactLine = (contact: string | undefined): { href: string | null; text: string } => {
-  const fallback = { href: null, text: "Use the app's usual support channel." };
+export const contactLine = (
+  contact: string | undefined,
+): { href: string | null; text: string | null } => {
+  // No contact set: the page says to use the usual support channel, in its own language.
+  const fallback = { href: null, text: null };
   if (!contact) return fallback;
   if (/^[^\s@:/]+@[^\s@:/]+$/.test(contact)) return { href: `mailto:${contact}`, text: contact };
   if (/^https?:\/\//.test(contact)) return { href: contact, text: contact };

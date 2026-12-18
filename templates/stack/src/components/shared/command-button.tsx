@@ -9,6 +9,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { SHORTCUTS } from "@/constants/shortcuts";
@@ -22,6 +23,7 @@ const KEYS = SHORTCUTS.find((s) => s.id === "open-palette")?.keys ?? [];
 /** A search-style button that opens the palette. */
 export const CommandButton = () => {
   // The platform is known only in the browser; the server renders the non-Apple keys.
+  const t = useTranslations("shell.palette");
   const [apple, setApple] = useState(false);
   useEffect(() => setApple(isApple(navigator)), []);
   return (
@@ -30,7 +32,7 @@ export const CommandButton = () => {
       onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
       className="rounded-2 text-muted-fg flex items-center gap-3 border px-3 py-1 text-sm"
     >
-      <span>Search or jump to…</span>
+      <span>{t("open")}</span>
       <kbd className="font-sans text-xs">{formatChord(KEYS, apple)}</kbd>
     </Press>
   );

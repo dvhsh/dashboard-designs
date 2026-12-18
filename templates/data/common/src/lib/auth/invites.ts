@@ -27,8 +27,8 @@ export type RegisterDeps = InviteDeps & { auth: Auth; openSignup?: boolean };
 export type SignupMode = "bootstrap" | "open" | "invite";
 
 const BOOTSTRAP = "bootstrap";
-const CLOSED = "Sign-up is by invite only.";
-const INVALID = "This invite link is not valid. Ask for a new one.";
+const CLOSED = "account.errors.inviteOnly";
+const INVALID = "account.errors.inviteInvalid";
 
 const toBase64Url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes))
@@ -190,7 +190,7 @@ const createAccount = async (
   role: string,
   verified = false,
 ): Promise<string> => {
-  if (passwords(auth) && !password) throw new AppError("VALIDATION", "Enter a password.");
+  if (passwords(auth) && !password) throw new AppError("VALIDATION", "account.errors.needPassword");
   try {
     const made = await auth.api.createUser({
       body: {
@@ -204,7 +204,7 @@ const createAccount = async (
     return made.user.id;
   } catch (error) {
     if ((error as { body?: { code?: string } }).body?.code?.startsWith("USER_ALREADY_EXISTS"))
-      throw new AppError("CONFLICT", "An account with that email already exists.");
+      throw new AppError("CONFLICT", "account.errors.emailTaken");
     throw error;
   }
 };
@@ -251,7 +251,7 @@ export const registerAccount = async (
     const invite = await checkInvite(input.token, { db, now });
     if (!invite) throw new AppError("FORBIDDEN", INVALID);
     if (invite.email && invite.email !== input.email.trim().toLowerCase())
-      throw new AppError("FORBIDDEN", "This invite is for a different email.");
+      throw new AppError("FORBIDDEN", "account.errors.inviteOtherEmail");
     const claimId = await claim(db, invite.id, at);
     if (!claimId) throw new AppError("FORBIDDEN", INVALID);
     let userId: string;

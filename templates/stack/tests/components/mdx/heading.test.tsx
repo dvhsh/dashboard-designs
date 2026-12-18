@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("headingComponents", () => {
   test("id comes from nested text and the anchor points at it", () => {
-    const { h2: H2 } = headingComponents();
+    const { h2: H2 } = headingComponents((h) => `Link to ${h}`);
     render(
       <H2>
         Use <code>x</code>
@@ -27,7 +27,7 @@ describe("headingComponents", () => {
   });
 
   test("repeated headings on one page get unique ids", () => {
-    const { h2: H2, h3: H3 } = headingComponents();
+    const { h2: H2, h3: H3 } = headingComponents((h) => `Link to ${h}`);
     render(
       <>
         <H2>Setup</H2>

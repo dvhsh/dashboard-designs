@@ -11,6 +11,7 @@ import { ChartFigure } from "@/components/shared/charts/chart-figure";
 import type { ChartSpec } from "@/lib/charts/series";
 import { summarize } from "@/lib/charts/summary";
 import { toTable } from "@/lib/charts/table";
+import { english } from "../../../_helpers/i18n";
 import { render } from "../../../_helpers/render";
 
 const spec: ChartSpec = {
@@ -32,7 +33,7 @@ describe("ChartFigure", () => {
       </ChartFigure>,
     );
     const text = r.container.textContent ?? "";
-    expect(text).toContain(summarize(spec));
+    expect(text).toContain(summarize(spec, english("charts.summary")));
     expect(text).toContain("drawing");
     const head = [...r.container.querySelectorAll("details th")].map((th) => th.textContent);
     expect(head).toEqual(toTable(spec).head);

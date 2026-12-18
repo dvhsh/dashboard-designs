@@ -12,6 +12,7 @@ import { ResetPasswordEmail } from "@/emails/reset-password";
 import { listAudit } from "@/lib/db/collections/audit-log";
 import { memoryMailer } from "@/lib/mail/memory";
 import { sendMail } from "@/lib/mail/send";
+import { ENGLISH_MAIL } from "@/lib/mail/text";
 import type { Mailer } from "@/lib/mail/types";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -20,7 +21,7 @@ const mail = {
   template: "reset-password" as const,
   to: "ada@example.com",
   subject: "Reset your password",
-  react: createElement(ResetPasswordEmail, { url, minutes: 60 }),
+  react: createElement(ResetPasswordEmail, { url, minutes: 60, t: ENGLISH_MAIL.t, lang: "en" }),
 };
 
 describe("sendMail", () => {

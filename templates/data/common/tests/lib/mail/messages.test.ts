@@ -7,8 +7,15 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { addPasskeyLink, inviteMail, resetLink, sampleMails } from "@/lib/mail/messages";
+import {
+  addPasskeyLink,
+  inviteMail,
+  passwordChangedMail,
+  resetLink,
+  sampleMails,
+} from "@/lib/mail/messages";
 import { renderMail } from "@/lib/mail/send";
+import { ENGLISH_MAIL, mailLang } from "@/lib/mail/text";
 
 const app = "http://localhost:3000";
 
@@ -35,13 +42,26 @@ describe("mail messages", () => {
   });
 
   test("the invite names the inviter and a readable expiry", async () => {
-    const mail = inviteMail("a@x.dev", {
-      url: `${app}/invite?token=t`,
-      inviter: "Grace",
-      expiresAt: "2026-12-24T12:00:00.000Z",
-    });
+    const mail = inviteMail(
+      "a@x.dev",
+      {
+        url: `${app}/invite?token=t`,
+        inviter: "Grace",
+        expiresAt: "2026-12-24T12:00:00.000Z",
+      },
+      ENGLISH_MAIL,
+    );
     const { text } = await renderMail(mail.react);
     expect(text).toContain("Grace");
     expect(text).toContain("December 24, 2026");
+  });
+
+  test("a mail in another locale links to that locale's page and says which language it is", async () => {
+    expect(resetLink(app, "t", "de")).toBe(`${app}/de/reset-password?token=t`);
+    expect(resetLink(app, "t")).toBe(`${app}/reset-password?token=t`);
+    const mail = passwordChangedMail("a@x.dev", app, await mailLang("de"));
+    const { html } = await renderMail(mail.react);
+    expect(html).toContain('lang="de"');
+    expect(html).toContain(`${app}/de/forgot-password`);
   });
 });

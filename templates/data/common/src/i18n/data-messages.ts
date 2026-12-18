@@ -1,0 +1,15 @@
+/**
+ * @file data-messages.ts
+ * @author {{owner}} (@{{github}})
+ * @created {{created}}
+ * @description English namespaces the data tier adds: accounts and sign-in, settings, and email.
+ * @whererun [SHARED]
+ */
+
+import account from "../../messages/en/account.json";
+import auth from "../../messages/en/auth.json";
+import email from "../../messages/en/email.json";
+import settings from "../../messages/en/settings.json";
+
+/** The data tier's English messages, by namespace. */
+export const DATA_MESSAGES = { account, auth, email, settings };

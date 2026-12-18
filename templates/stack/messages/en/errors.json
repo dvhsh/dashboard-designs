@@ -1,0 +1,17 @@
+{
+  "UNAUTHORIZED": "Your session ended. Sign in again.",
+  "FORBIDDEN": "You do not have access to that.",
+  "NOT_FOUND": "We could not find that.",
+  "VALIDATION": "Check the highlighted fields and try again.",
+  "CONFLICT": "That changed while you were editing. Reload and try again.",
+  "UNSUPPORTED_MEDIA": "Send the request as JSON.",
+  "TOO_LARGE": "That request is too large.",
+  "RATE_LIMITED": "Too many requests. Wait a moment and try again.",
+  "UPSTREAM": "A service we depend on did not answer. Try again in a moment.",
+  "UNAVAILABLE": "This is unavailable right now. Try again in a moment.",
+  "NOT_CONFIGURED": "This feature is not set up on this server.",
+  "INTERNAL": "Something went wrong. Try again.",
+  "fileClash": "That file name clashes with another stored file.",
+  "fileName": "That file name is not allowed.",
+  "textTooLong": "That text is too long."
+}

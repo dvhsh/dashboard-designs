@@ -38,6 +38,7 @@ import type { Db } from "@/lib/db/types";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { memoryKv } from "@/lib/kv";
 import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
+import { english } from "../../_helpers/i18n";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -73,7 +74,7 @@ describe("signInForm", () => {
     expect(await signInForm(form({ email: "A@x.dev", password }), deps)).toEqual({ ok: true });
     const wrong = await signInForm(form({ email: "a@x.dev", password: "nope-nope" }), deps);
     const unknown = await signInForm(form({ email: "z@x.dev", password }), deps);
-    expect(wrong.error).toBe("Wrong email or password.");
+    expect(wrong.error).toBe("account.errors.wrong");
     expect(unknown.error).toBe(wrong.error);
     expect(unknown.values).toEqual({ email: "z@x.dev" });
   });
@@ -88,9 +89,9 @@ describe("signInForm", () => {
   test("the eleventh try in a minute from one IP is refused", async () => {
     const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
     for (let i = 0; i < 10; i++) await signInForm(form({ email: "z@x.dev", password }), limited);
-    expect((await signInForm(form({ email: "z@x.dev", password }), limited)).error).toMatch(
-      /Too many tries/,
-    );
+    expect(
+      english()((await signInForm(form({ email: "z@x.dev", password }), limited)).error),
+    ).toMatch(/Too many tries/);
   });
 });
 
@@ -99,7 +100,7 @@ describe("registerForm", () => {
     const fields = { name: "A", email: "a@x.dev", password };
     expect(await registerForm(form(fields), deps)).toEqual({ ok: true });
     const closed = await registerForm(form({ ...fields, email: "b@x.dev" }), deps);
-    expect(closed.error).toBe("Sign-up is by invite only.");
+    expect(closed.error).toBe("account.errors.inviteOnly");
   });
 
   test("an invite token registers and a short password is refused", async () => {
@@ -110,7 +111,7 @@ describe("registerForm", () => {
       form({ name: "B", email: "b@x.dev", password: "short", token }),
       deps,
     );
-    expect(short.fields?.password).toMatch(/at least 8/);
+    expect(english()(short.fields?.password ?? "")).toMatch(/at least 8/);
     expect(
       await registerForm(form({ name: "B", email: "b@x.dev", password, token }), deps),
     ).toEqual({ ok: true });
@@ -140,7 +141,7 @@ describe("registerForm sign-in", () => {
 
 describe("signed out", () => {
   test("rename and password change say the session ended instead of throwing", async () => {
-    const ended = "Your session ended. Sign in again.";
+    const ended = "errors.UNAUTHORIZED";
     expect((await renameForm(form({ name: "Ada" }), deps)).error).toBe(ended);
     expect(
       (
@@ -236,7 +237,7 @@ describe("forgotPasswordForm and resetPasswordForm", () => {
     expect(await forgotPasswordForm(form({ email: "nobody@x.dev" }), deps)).toEqual({ ok: true });
     expect(mailer.sent.map((m) => m.to)).toEqual(["a@x.dev"]);
     expect(mailer.sent[0]?.subject).toBe("Reset your password");
-    expect(RESET_SENT).toMatch(/If that email has an account/);
+    expect(english()(RESET_SENT)).toMatch(/If that email has an account/);
   });
 
   test("the mailed link sets a new password, signs out every session, and sends a notice", async () => {
@@ -251,12 +252,12 @@ describe("forgotPasswordForm and resetPasswordForm", () => {
     const signIn = await signInForm(form({ email: "a@x.dev", password: "brand new pass" }), deps);
     expect(signIn).toEqual({ ok: true });
     const again = await resetPasswordForm(form({ token, newPassword: "another pass" }), deps);
-    expect(again.error).toMatch(/expired or was used/);
+    expect(english()(again.error ?? "")).toMatch(/expired or was used/);
   });
 
   test("a bad token and a short password are refused", async () => {
     const bad = await resetPasswordForm(form({ token: "nope", newPassword: "long enough" }), deps);
-    expect(bad.error).toMatch(/expired or was used/);
+    expect(english()(bad.error ?? "")).toMatch(/expired or was used/);
     expect(await resetPasswordForm(form({ newPassword: "long enough" }), deps)).toEqual({
       error: bad.error,
     });
@@ -267,9 +268,9 @@ describe("forgotPasswordForm and resetPasswordForm", () => {
   test("forgot-password shares the auth form limit", async () => {
     const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
     for (let i = 0; i < 10; i++) await forgotPasswordForm(form({ email: "a@x.dev" }), limited);
-    expect((await forgotPasswordForm(form({ email: "a@x.dev" }), limited)).error).toMatch(
-      /Too many tries/,
-    );
+    expect(
+      english()((await forgotPasswordForm(form({ email: "a@x.dev" }), limited)).error),
+    ).toMatch(/Too many tries/);
   });
 });
 
@@ -319,7 +320,7 @@ describe("email verification", () => {
     expect(state).toEqual({ ok: true, verify: true });
     expect(mailer.sent.map((m) => [m.to, m.subject])).toEqual([["bo@x.dev", "Confirm your email"]]);
     const blocked = await signInForm(form({ email: "bo@x.dev", password: "long enough" }), deps);
-    expect(blocked.error).toMatch(/Confirm your email first/);
+    expect(english()(blocked.error ?? "")).toMatch(/Confirm your email first/);
     expect(mailer.sent).toHaveLength(2);
   });
 });
@@ -416,7 +417,7 @@ describe("review fixes", () => {
     });
     for (let i = 0; i < 5; i++) {
       const state = await signInForm(form({ email: "bo@x.dev", password: "long enough" }), d);
-      expect(state.error).toMatch(/Confirm your email first/);
+      expect(english()(state.error ?? "")).toMatch(/Confirm your email first/);
     }
     expect(mailer.sent.filter((m) => m.to === "bo@x.dev")).toHaveLength(3);
   });
@@ -559,7 +560,7 @@ describe("two-factor forms", () => {
     expect(
       await enableTotpForm(form({ password: "wrong password!" }), { ...deps, headers }),
     ).toEqual({
-      fields: { password: "That is not your password." },
+      fields: { password: "account.errors.notYourPassword" },
     });
   });
 
@@ -575,7 +576,7 @@ describe("two-factor forms", () => {
     const { uri, backupCodes } = await setUp();
     const headers = await challenge();
     expect(await verifyTotpForm(form({ code: "000000" }), { ...deps, headers })).toMatchObject({
-      fields: { code: "That code did not work." },
+      fields: { code: "account.errors.badCode" },
     });
     expect(await verifyTotpForm(form({ code: await codeFor(uri) }), { ...deps, headers })).toEqual({
       ok: true,
@@ -598,7 +599,7 @@ describe("two-factor forms", () => {
       ),
     );
     const d = { ...deps, headers: signedIn };
-    const wrong = { fields: { password: "That is not your password." } };
+    const wrong = { fields: { password: "account.errors.notYourPassword" } };
     expect(await regenerateBackupCodesForm(form({ password: "wrong password!" }), d)).toEqual(
       wrong,
     );

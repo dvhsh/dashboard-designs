@@ -1,6 +1,6 @@
 ---
 name: dashboard-data-views
-description: Use when adding or reviewing a list, table, filter, sort, search box or pager in a dashboard-designs app - anything that shows many records - or when a filter is lost on reload, a link opens the wrong page, a table flashes empty between pages, digits jitter, or an empty table gives no way out. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y and dashboard-mdx. Triggers on "table", "data table", "list page", "pagination", "pager", "next page", "cursor", "offset", "sort", "filter", "search params", "query string", "empty state", "no results", "tabular-nums".
+description: Use when adding or reviewing a list, table, filter, sort, search box or pager in a dashboard-designs app - anything that shows many records - or when a filter is lost on reload, a link opens the wrong page, a table flashes empty between pages, digits jitter, or an empty table gives no way out. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "table", "data table", "list page", "pagination", "pager", "next page", "cursor", "offset", "sort", "filter", "search params", "query string", "empty state", "no results", "tabular-nums".
 ---
 
 # Dashboard data views
@@ -19,7 +19,7 @@ A list holds up at 10 rows and at 100,000. The URL carries search, filters, sort
 | `src/components/shared/virtual-table-body.tsx` | windowed rows for pages over 100 rows |
 | `src/components/shared/offset-pager.tsx`, `cursor-pager.tsx` | the pagers |
 | `src/components/shared/empty-message.tsx`, `table-skeleton.tsx` | empty message; table-shaped skeleton |
-| `src/components/records/`, `src/app/(dashboard)/records/` | the sample list |
+| `src/components/records/`, `src/app/[locale]/(dashboard)/records/` | the sample list |
 
 ## 1. The URL is the state
 

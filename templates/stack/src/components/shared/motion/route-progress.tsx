@@ -9,7 +9,6 @@
 "use client";
 
 import { animate, motion, useMotionValue } from "motion/react";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DURATION,
@@ -17,6 +16,7 @@ import {
   ROUTE_PROGRESS_TIMEOUT_MS,
   ROUTE_PROGRESS_TRICKLE,
 } from "@/constants/motion";
+import { usePathname } from "@/i18n/navigation";
 
 /**
  * True when a click on `anchor` will navigate this app to another page in the same tab.

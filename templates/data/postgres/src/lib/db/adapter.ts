@@ -67,7 +67,7 @@ const write = async <R>(q: Queryable, inTx: boolean, run: () => Promise<R>): Pro
     return result;
   } catch (error) {
     if (inTx) await q.query("rollback to savepoint repo_write");
-    if (sqlState(error) === UNIQUE) throw new AppError("CONFLICT", "That already exists.");
+    if (sqlState(error) === UNIQUE) throw new AppError("CONFLICT", "account.errors.exists");
     throw error;
   }
 };
