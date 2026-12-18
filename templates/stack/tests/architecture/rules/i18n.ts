@@ -133,6 +133,8 @@ const NAMESPACE =
 /** String literals, and the static start of template literals that build a key. */
 const LITERAL = /(["'])([\w.-]+)\1/g;
 const KEY_PREFIX = /`([\w.-]*)\$\{/g;
+/** A key carrying its values as a query: `account.errors.passwordShort?min=${min}`. */
+const KEY_QUERY = /`([\w.-]+)\?/g;
 
 /**
  * Keys code uses: a full key in a string, a key inside a namespace the same file opens (or names
@@ -153,6 +155,7 @@ const usedKeys = (root: string): { exact: Set<string>; prefixes: string[] } => {
       ...[...source.matchAll(/i18n-namespace:\s*([\w.-]+)/g)].map((m) => `${m[1]}.`),
     ];
     for (const m of source.matchAll(LITERAL)) for (const ns of spaces) exact.add(`${ns}${m[2]}`);
+    for (const m of source.matchAll(KEY_QUERY)) exact.add(m[1] as string);
     for (const m of source.matchAll(KEY_PREFIX))
       for (const ns of spaces) prefixes.push(`${ns}${m[1]}`);
   }

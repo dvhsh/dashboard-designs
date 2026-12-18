@@ -7,5 +7,15 @@
     "aiUnavailable": "AI is not available right now.",
     "noAnswer": "The model gave no answer.",
     "metricsUnavailable": "Metrics are unavailable right now."
+  },
+  "metrics": {
+    "title": "Metrics",
+    "heading": "Metrics, last 24 hours",
+    "requests": "Requests per hour",
+    "requestsSeries": "Requests",
+    "errorRate": "Error rate (5xx)",
+    "errorRateSeries": "Error rate",
+    "p95": "p95 latency",
+    "p95Series": "p95"
   }
 }

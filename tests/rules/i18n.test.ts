@@ -118,6 +118,11 @@ describe("i18n-keys", () => {
       "src/a.tsx":
         'const t = useTranslations("records.table"); t("empty"); t(`kinds.${kind}`);',
       "messages/en/email.json": JSON.stringify({ invite: { heading: "Hi" } }),
+      "messages/en/account.json": JSON.stringify({
+        short: "Use at least {min}.",
+      }),
+      "src/lib/forms.ts":
+        "const min = 8; z.string().min(min, `account.short?min=${min}`);",
       "src/emails/invite.tsx":
         '/** @description Invite. i18n-namespace: email */\nexport const E = ({ t }) => t("invite.heading");',
     });
