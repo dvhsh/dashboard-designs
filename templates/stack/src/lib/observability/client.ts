@@ -6,13 +6,9 @@
  * @whererun [CLIENT]
  */
 
-import {
-  type ClientErrorReport,
-  type ClientVital,
-  MAX_ERROR_MESSAGE,
-  MAX_PATHNAME,
-  MAX_VITALS,
-} from "@/lib/observability/schemas";
+import { MAX_ERROR_MESSAGE, MAX_PATHNAME, MAX_VITALS } from "@/lib/observability/limits";
+// Types only: a value import from schemas.ts would put zod in the browser bundle.
+import type { ClientErrorReport, ClientVital } from "@/lib/observability/schemas";
 
 /**
  * Post a crash report. `keepalive` lets it finish while the page unloads. Never rejects.
