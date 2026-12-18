@@ -52,7 +52,8 @@ export const serveUpload = async (
   if (!file) throw new AppError("NOT_FOUND");
   return new Response(file.body, {
     headers: {
-      "content-type": upload.type || "application/octet-stream",
+      // Only the sniff-checked image types keep their own type; anything else downloads as bytes.
+      "content-type": INLINE.has(upload.type) ? upload.type : "application/octet-stream",
       "content-length": String(upload.size),
       "content-disposition": disposition(
         INLINE.has(upload.type) ? "inline" : "attachment",

@@ -90,3 +90,14 @@ export const checkWebhookUrl = (
     return "webhooks.errors.private";
   return null;
 };
+
+/**
+ * Null when every address a webhook host resolves to is public, else the "private" message key.
+ * Catches names with private A records (127.0.0.1.nip.io). A rebind between this check and the
+ * connection is still possible: an egress proxy closes that.
+ * @param addresses What the host resolved to; empty means not resolved (Workers) and passes.
+ */
+export const checkResolved = (addresses: string[]): string | null =>
+  addresses.some((a) => privateV4(a) || (a.includes(":") && privateV6(a)))
+    ? "webhooks.errors.private"
+    : null;

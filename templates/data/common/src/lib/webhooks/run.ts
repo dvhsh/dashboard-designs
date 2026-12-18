@@ -16,7 +16,8 @@ import type { Db } from "@/lib/db/types";
 import { env } from "@/lib/env";
 import { reportError } from "@/lib/observability/report-error";
 import { attempt, DELIVERY_TIMEOUT_MS } from "@/lib/webhooks/deliver";
-import { checkWebhookUrl } from "@/lib/webhooks/url";
+import { resolveHost } from "@/lib/webhooks/resolve";
+import { checkResolved, checkWebhookUrl } from "@/lib/webhooks/url";
 
 /** How long a claim holds before another run may take the delivery. */
 const LEASE_MS = DELIVERY_TIMEOUT_MS + 30_000;
@@ -51,6 +52,7 @@ export const runDue = async ({
   limit = 50,
   production = env.NODE_ENV === "production",
   budgetMs = 25_000,
+  resolve = resolveHost,
 }: {
   db: Db;
   fetcher?: typeof fetch;
@@ -59,6 +61,8 @@ export const runDue = async ({
   production?: boolean;
   /** Stop starting deliveries after this long; the next run takes the rest. */
   budgetMs?: number;
+  /** Resolves a host to its addresses; injectable for tests. */
+  resolve?: (host: string) => Promise<string[]>;
 }): Promise<{ sent: number }> => {
   let sent = 0;
   const started = Date.now();
@@ -73,7 +77,12 @@ export const runDue = async ({
       const endpoint = await scopedRepo(db, webhookEndpoints, due.orgId).findById(
         delivery.endpointId,
       );
-      const refused = endpoint ? checkWebhookUrl(endpoint.url, { production }) : "endpoint off";
+      const refused = endpoint
+        ? (checkWebhookUrl(endpoint.url, { production }) ??
+          (production
+            ? checkResolved(await resolve(new URL(endpoint.url).hostname.replace(/^\[|\]$/g, "")))
+            : null))
+        : "endpoint off";
       if (!endpoint || !endpoint.enabled || refused) {
         await deliveries.update(delivery.id, {
           status: "failed",
