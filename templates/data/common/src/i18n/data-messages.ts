@@ -10,6 +10,7 @@ import account from "../../messages/en/account.json";
 import auth from "../../messages/en/auth.json";
 import email from "../../messages/en/email.json";
 import settings from "../../messages/en/settings.json";
+import uploads from "../../messages/en/uploads.json";
 
 /** The data tier's English messages, by namespace. */
-export const DATA_MESSAGES = { account, auth, email, settings };
+export const DATA_MESSAGES = { account, auth, email, settings, uploads };

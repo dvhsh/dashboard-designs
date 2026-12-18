@@ -26,6 +26,8 @@ export type FileInputProps = ShellProps & {
   multiple?: boolean;
   maxBytes?: number;
   onChange?: (files: File[]) => void;
+  /** Off when something else sends the files (an upload field): the form then carries none. */
+  submitFiles?: boolean;
 };
 
 const same = (a: File, b: File) =>
@@ -45,6 +47,7 @@ export const FileInput = ({
   multiple = false,
   maxBytes,
   onChange,
+  submitFiles = true,
 }: FileInputProps) => {
   const text = useText();
   const format = useFormatter();
@@ -117,7 +120,7 @@ export const FileInput = ({
         ref={named}
         id={`${id}-named`}
         type="file"
-        name={name}
+        name={submitFiles ? name : undefined}
         accept={accept}
         multiple={multiple}
         hidden={hydrated}
