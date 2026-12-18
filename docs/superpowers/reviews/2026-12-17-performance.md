@@ -24,10 +24,11 @@ Before this pass, the speed bench did not finish at all: the workspace switcher'
 - **Cron runs could stack.** Each run stops starting work after 25 s (`budgetMs`), and the next run takes the rest (`run.db.test.ts` for both).
 - **The session was read several times per request.** `requestActor` (React `cache`) now serves the layout checks and the page, and the settings page reads in parallel.
 - **cmdk (the command palette) was in every route's first load.** It now loads after the page (`LazyCommandPalette`).
-- **React Aria and the date library were in the overview's first load** for a form below the fold. The report form now loads after the page (`LazyReportForm`).
 - **Bench fixes.** Session-reading routes (`/api/notifications/unread`, `/api/workspaces`) are blocked in the bench, like `/api/setup-steps`. A route with no nav link to click no longer crashes the speed bench.
 
 ## Rulings
+
+- **The overview report form stays in the first load (reverted in the final review).** Loading it lazily coincided with flaky `bench:a11y` popover results. The cause turned out to be the bench scanning mid-fade (fixed there), but the lazy form also shifted the layout after load, for a form the overview shows by design. Cost: about 60-90 KB gz of React Aria on `/overview`.
 
 - **Session cookie cache: not enabled.** It cut session reads but kept revoked sessions alive for its lifetime, and it failed the tests that sign out other sessions on a password change. Immediate revocation wins.
 - **The notification list page still reads the inbox (at most 200 rows) to page it.** It is visited rarely, unlike the bell.

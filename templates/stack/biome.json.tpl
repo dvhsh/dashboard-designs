@@ -14,6 +14,7 @@
       "!**/.wrangler",
       "!**/out",
       "!**/coverage",
+      "!**/*.md",
       "!**/next-env.d.ts",
       "!cloudflare-env.d.ts",
       "!public",

@@ -99,9 +99,14 @@ const popovers = async (page: Page) => {
   const triggers = page.locator("[data-a11y-open]");
   for (let i = 0; i < (await triggers.count()); i++) {
     await triggers.nth(i).click();
-    await page.locator('[role="dialog"], [role="listbox"]').first().waitFor();
+    const open = page.locator('[role="dialog"], [role="listbox"]');
+    await open.first().waitFor();
+    // Scan only once the pop-in has finished: mid-fade colours fail contrast at random.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     found.push(...(await axeFindings(page)));
     await page.keyboard.press("Escape");
+    // The next trigger must not find this popover still fading out.
+    await open.first().waitFor({ state: "detached" });
   }
   return tag("popovers", found);
 };

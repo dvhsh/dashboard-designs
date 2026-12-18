@@ -15,6 +15,8 @@ export const SKIP_SELECTORS = [
   "script",
   "style",
   "[lang=en]",
+  // React Aria date segments: their placeholders (yyyy) come from its own translations (ruling).
+  "[role=spinbutton]",
 ];
 
 /**
