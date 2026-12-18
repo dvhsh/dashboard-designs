@@ -15,6 +15,12 @@ RUN mkdir -p public
 # Coolify passes the commit as a build arg; next.config stamps the service worker with it.
 ARG SOURCE_COMMIT=""
 ENV SOURCE_COMMIT=$SOURCE_COMMIT
+# Build-time env: metadataBase, the served locales and the captcha site key are baked in.
+# Coolify passes them as build args (compose.yaml lists them). Never pass secrets here.
+ARG APP_URL=""
+ARG I18N_LOCALES=""
+ARG CAPTCHA_SITE_KEY=""
+ENV APP_URL=$APP_URL I18N_LOCALES=$I18N_LOCALES CAPTCHA_SITE_KEY=$CAPTCHA_SITE_KEY
 ENV NEXT_TELEMETRY_DISABLED=1
 # Real env arrives at run time; the build only needs the schema to pass.
 RUN SKIP_ENV_VALIDATION=true bun run build
