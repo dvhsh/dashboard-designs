@@ -1,6 +1,6 @@
 ---
 name: dashboard-feedback
-description: Use when adding or reviewing how a dashboard-designs app answers an action - a toast, an Undo, a confirm before deleting, a button that shows it is working, or a screen-reader announcement - or when a delete has no way back, an error toast vanishes, a button can be pressed twice, a screen reader hears nothing (or two things at once), or someone reaches for window.confirm. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y and dashboard-mdx. Triggers on "toast", "snackbar", "notification", "undo", "confirm", "are you sure", "delete", "destructive", "danger", "dialog", "modal", "aria-live", "announce", "screen reader", "pending", "loading button", "useTransition", "double submit".
+description: Use when adding or reviewing how a dashboard-designs app answers an action - a toast, an Undo, a confirm before deleting, a button that shows it is working, or a screen-reader announcement - or when a delete has no way back, an error toast vanishes, a button can be pressed twice, a screen reader hears nothing (or two things at once), or someone reaches for window.confirm. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-commands, dashboard-data-views, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "toast", "snackbar", "notification", "undo", "confirm", "are you sure", "delete", "destructive", "danger", "dialog", "modal", "aria-live", "announce", "screen reader", "pending", "loading button", "useTransition", "double submit".
 ---
 
 # Dashboard feedback
@@ -46,9 +46,10 @@ Go down the ladder only as far as the damage needs:
 ## 2. Toasts
 
 ```ts
-toast("Invoice sent", { kind: "success" });
-toast("Couldn't send invoice", { kind: "error" });
-toast("Draft saved", { action: { label: "View", run: () => router.push(href) } });
+// Text comes from messages (dashboard-i18n): const t = useTranslations("billing");
+toast(t("invoiceSent"), { kind: "success" });
+toast(t("invoiceFailed"), { kind: "error" });
+toast(t("draftSaved"), { action: { label: t("view"), run: () => router.push(href) } });
 ```
 
 - `info` and `success` close after `TOAST_DURATION_MS`. **Errors stay until dismissed**: a message that vanishes before it is read is lost.

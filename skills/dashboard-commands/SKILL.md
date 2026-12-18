@@ -1,6 +1,6 @@
 ---
 name: dashboard-commands
-description: Use when adding or reviewing keyboard shortcuts, the command palette, page actions or record search in a dashboard-designs app - anything a user should reach from the keyboard - or when a shortcut fires while typing, two shortcuts collide, or a page has actions the palette cannot find. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y and dashboard-mdx. Triggers on "command palette", "cmd k", "⌘K", "ctrl k", "cmdk", "keyboard shortcut", "keybind", "hotkey", "shortcut sheet", "jump to", "quick search", "keydown".
+description: Use when adding or reviewing keyboard shortcuts, the command palette, page actions or record search in a dashboard-designs app - anything a user should reach from the keyboard - or when a shortcut fires while typing, two shortcuts collide, or a page has actions the palette cannot find. Stage 3 alongside dashboard-design, dashboard-motion, dashboard-performance, dashboard-polish, dashboard-pages, dashboard-email, dashboard-auth-methods, dashboard-principles, dashboard-a11y, dashboard-mdx and dashboard-i18n. Triggers on "command palette", "cmd k", "⌘K", "ctrl k", "cmdk", "keyboard shortcut", "keybind", "hotkey", "shortcut sheet", "jump to", "quick search", "keydown".
 ---
 
 # Dashboard commands
@@ -28,7 +28,8 @@ Add the entry to `SHORTCUTS`, then bind it with `useShortcut(id, handler)`. An i
 
 ```ts
 // src/constants/shortcuts.ts
-{ id: "new-invoice", keys: ["Mod", "Shift", "I"], label: "New invoice", group: "Billing", scope: "global" },
+// label and group are message keys (dashboard-i18n); the sheet translates them.
+{ id: "new-invoice", keys: ["Mod", "Shift", "I"], label: "billing.shortcuts.newInvoice", group: "billing.shortcuts.group", scope: "global" },
 ```
 
 ```tsx
@@ -70,10 +71,11 @@ A page's actions appear only while it is open. If two mounted components registe
 ```tsx
 "use client";
 export const RefreshAction = () => {
+  const t = useTranslations("overview.activity");
   const client = useQueryClient();
   useCommandAction({
     id: "refresh-activity",
-    label: "Refresh activity",
+    label: t("refresh"),
     shortcut: "refresh-activity",
     run: () => void client.invalidateQueries({ queryKey: queryKeys.activity() }),
   });
@@ -90,7 +92,7 @@ Add one provider per record type to `searchProviders`. A provider must pass `sig
 ```ts
 {
   kind: "users",
-  title: "Users",
+  title: "nav.users", // a message key; the palette translates it
   search: async (q, signal) =>
     (await findUsers(q, { limit: 5, signal })).map((u) => ({ id: u.id, label: u.name, href: `/users/${u.id}`, hint: u.email })),
 }
