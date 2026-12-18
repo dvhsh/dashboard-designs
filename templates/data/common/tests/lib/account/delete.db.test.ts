@@ -243,4 +243,25 @@ describe("deleteAccountForm", () => {
     ).not.toBeNull();
     expect((await db.repo(projects).findMany()).items).toEqual([]);
   });
+
+  test("deleting a workspace itself takes its data with it", async () => {
+    const ana = await signUp(auth, "ana@x.dev");
+    const org = await auth.api.createOrganization({
+      body: { name: "Gone", slug: "gone" },
+      headers: ana.headers,
+    });
+    await auth.api.setActiveOrganization({
+      body: { organizationId: org?.id },
+      headers: ana.headers,
+    });
+    const actor = { kind: "user" as const, id: ana.userId, role: "user", orgId: org?.id };
+    await createProject(actor, "Doomed", { auth, db });
+    await auth.api.deleteOrganization({
+      body: { organizationId: org?.id as string },
+      headers: ana.headers,
+    });
+    expect(
+      (await db.repo(projects).findMany({ where: { orgId: org?.id } } as never)).items,
+    ).toEqual([]);
+  });
 });

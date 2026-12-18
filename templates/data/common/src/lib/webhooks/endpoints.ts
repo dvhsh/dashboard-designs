@@ -181,6 +181,9 @@ export const redeliver = async (
   });
 };
 
+/** Test sends one endpoint may queue a minute. */
+export const TEST_SENDS_PER_MINUTE = 5;
+
 /**
  * Queues a `webhook.test` event for one endpoint.
  * @param actor The caller.
@@ -191,5 +194,16 @@ export const sendTest = async (actor: Actor, id: string, { auth, db, now }: Endp
   const orgId = await manager(actor, auth);
   const endpoint = await scopedRepo(db, webhookEndpoints, orgId).findById(id);
   if (!endpoint) throw new AppError("NOT_FOUND");
+  // A cap, so the test button cannot turn the server into a flood source for any URL.
+  const at = (now ?? (() => new Date()))();
+  const since = new Date(at.getTime() - 60_000).toISOString();
+  const recent = await scopedRepo(db, webhookDeliveries, orgId).findMany({
+    where: { endpointId: id, event: "webhook.test" },
+    sortBy: "createdAt",
+    order: "desc",
+    limit: TEST_SENDS_PER_MINUTE,
+  });
+  if (recent.items.filter((d) => d.createdAt >= since).length >= TEST_SENDS_PER_MINUTE)
+    throw new AppError("RATE_LIMITED");
   await emit(orgId, "webhook.test", { endpointId: id }, { db, now, only: id });
 };

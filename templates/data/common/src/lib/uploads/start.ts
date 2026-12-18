@@ -14,6 +14,7 @@ import {
   UPLOAD_UNUSED_MS,
   type UploadKind,
 } from "@/constants/uploads";
+import { every } from "@/lib/account/purge";
 import type { Actor } from "@/lib/auth/actor";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
@@ -65,7 +66,8 @@ export const startUpload = async (
   const at = now().getTime();
   // Housekeeping when the owner starts the next upload, so no sweeper has to run: abandoned
   // uploads, and finished ones no form used within a day, go with their bytes.
-  const mine = (await repo.findMany({ where: { userId: actor.id }, limit: 200 })).items;
+  // Every row the person holds, page by page: the quota must see all of them.
+  const mine = await every(db, uploads, { userId: actor.id });
   const stale = (u: (typeof mine)[number]) =>
     u.status === "pending"
       ? at - Date.parse(u.createdAt) >= UPLOAD_PENDING_MS

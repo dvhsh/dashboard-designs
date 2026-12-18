@@ -11,6 +11,7 @@ import { purgeAccountData } from "@/lib/account/purge";
 import { invites } from "@/lib/db/collections/invites";
 import { legalAcceptances } from "@/lib/db/collections/legal";
 import { notificationPrefs, notifications } from "@/lib/db/collections/notifications";
+import { passkeyEnrolments } from "@/lib/db/collections/passkey-enrolments";
 import { uploads } from "@/lib/db/collections/uploads";
 import type { Db } from "@/lib/db/types";
 import { acceptTerms } from "@/lib/legal/acceptance";
@@ -64,4 +65,19 @@ test("the person's uploads (and bytes), notifications, settings and open invites
   expect(await left(notificationPrefs, "id")).toEqual(["ben"]);
   expect(await left(invites, "createdBy")).toEqual(["ben"]);
   expect([...storage.files.keys()].every((k) => k.startsWith("u/ben/"))).toBe(true);
+});
+
+test("open passkey enrolments go with the person", async () => {
+  await db
+    .repo(passkeyEnrolments)
+    .insert({
+      userId: "ana",
+      tokenHash: "h1",
+      expiresAt: "2099-01-01T00:00:00Z",
+      usedAt: null,
+    } as never);
+  await purgeAccountData("ana", { db, storage: memoryStorage() });
+  expect((await db.repo(passkeyEnrolments).findMany({ where: { userId: "ana" } })).items).toEqual(
+    [],
+  );
 });
