@@ -43,6 +43,10 @@ These are required. The skills check for them and tell you what is missing.
 - Context7 MCP, for current library docs
 - shadcn MCP, for components (used from the design stage on)
 
+## Activity
+
+![Alt](https://repobeats.axiom.co/api/embed/ce69ed3fd83c5130c9daee5ce9d12e366b664651.svg "Repobeats analytics image")
+
 ## License
 
 MIT
