@@ -9,6 +9,7 @@
 import { NOTIFICATIONS_KEPT, type NotificationKind } from "@/constants/notifications";
 import { type Notification, notifications } from "@/lib/db/collections/notifications";
 import type { Db } from "@/lib/db/types";
+import { AppError } from "@/lib/errors";
 import { allOf, prefsOf } from "@/lib/notifications/inbox";
 import { reportError } from "@/lib/observability/report-error";
 
@@ -38,15 +39,22 @@ export const notify = async (
   input: NotifyInput,
   { db, now = () => new Date(), email, keep = NOTIFICATIONS_KEPT }: NotifyDeps,
 ): Promise<Notification> => {
+  // Only a path inside the app: never another site, a protocol-relative URL or a script.
+  if (input.href !== null && !/^\/(?!\/)/.test(input.href))
+    throw new AppError("VALIDATION", "errors.notificationHref");
   const repo = db.repo(notifications);
   const created = await repo.insert({ ...input, createdAt: now().toISOString(), readAt: null });
   const mine = await allOf(input.userId, db);
   await Promise.all(mine.slice(keep).map((n) => repo.remove(n.id)));
-  if (email && (await prefsOf(input.userId, db))[input.kind]) {
-    // Mail is a copy: the inbox already has it, so a failure is reported, never thrown.
-    await email(created).catch((error: unknown) =>
-      reportError("warn", error, { area: "notifications", step: "email" }),
-    );
+  if (email) {
+    // Mail is a copy: the inbox already has it, so any failure (settings, sender) is reported, never thrown.
+    await Promise.resolve()
+      .then(async () => {
+        if ((await prefsOf(input.userId, db))[input.kind]) await email(created);
+      })
+      .catch((error: unknown) =>
+        reportError("warn", error, { area: "notifications", step: "email" }),
+      );
   }
   return created;
 };

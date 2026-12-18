@@ -51,9 +51,12 @@ export const NotificationList = ({ items: initial }: { items: InboxItem[] }) => 
     void post({ all: true }).then(refreshBell);
   };
   const test = async () => {
-    await sendTestNotificationAction();
-    announce(t("testSent"));
-    // The new one is on the server; reload the page's list.
+    const { ok } = await sendTestNotificationAction();
+    if (!ok) {
+      announce(t("testLimited"));
+      return;
+    }
+    // The new one is on the server: reload the page's list (the reload reads it out).
     window.location.reload();
   };
 

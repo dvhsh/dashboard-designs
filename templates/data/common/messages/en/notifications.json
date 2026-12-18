@@ -6,7 +6,6 @@
   "markAllRead": "Mark all read",
   "unread": "Unread",
   "test": "Send a test notification",
-  "testSent": "Test notification sent",
   "text": {
     "inviteAccepted": "{email} accepted your invite.",
     "test": "This is a test notification."
@@ -19,5 +18,6 @@
     "save": "Save",
     "saving": "Saving…",
     "saved": "Saved"
-  }
+  },
+  "testLimited": "That is enough test notifications for now. Try again in an hour."
 }

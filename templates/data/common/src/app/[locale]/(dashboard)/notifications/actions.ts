@@ -21,7 +21,7 @@ import { notificationMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
 import { setPrefs } from "@/lib/notifications/inbox";
-import { notify } from "@/lib/notifications/notify";
+import { sendTestNotification } from "@/lib/notifications/test-notification";
 
 const caller = async () => {
   const auth = await getAuth();
@@ -30,7 +30,7 @@ const caller = async () => {
   return actor?.kind === "user" ? { actor, auth, requestHeaders } : null;
 };
 
-/** Notifies the caller with a test message, mailed when their system notifications are on. */
+/** Notifies the caller with a test message (a few an hour), mailed to a confirmed address when system mail is on. */
 export const sendTestNotificationAction = async (): Promise<{ ok: boolean }> => {
   const who = await caller();
   if (!who) return { ok: false };
@@ -38,32 +38,25 @@ export const sendTestNotificationAction = async (): Promise<{ ok: boolean }> => 
   const session = await who.auth.api.getSession({ headers: who.requestHeaders });
   const text = await getText();
   const lang = await mailLang(await currentLocale());
-  await notify(
-    {
-      userId: who.actor.id,
-      kind: "system",
-      text: "notifications.text.test",
-      href: "/notifications",
-    },
-    {
-      db,
-      email: async (n) =>
-        session?.user.email
-          ? sendMail(
-              notificationMail(
-                session.user.email,
-                {
-                  text: text(n.text),
-                  url: new URL(n.href ?? "/notifications", env.APP_URL).toString(),
-                },
-                lang,
-              ),
-              { mailer: getMailer(), db },
-            )
-          : false,
-    },
-  );
-  return { ok: true };
+  const ok = await sendTestNotification(who.actor, {
+    db,
+    verified: Boolean(session?.user.emailVerified),
+    email: async (n) =>
+      session?.user.email
+        ? sendMail(
+            notificationMail(
+              session.user.email,
+              {
+                text: text(n.text),
+                url: new URL(n.href ?? "/notifications", env.APP_URL).toString(),
+              },
+              lang,
+            ),
+            { mailer: getMailer(), db },
+          )
+        : false,
+  });
+  return { ok };
 };
 
 /** Saves which kinds are also emailed. */

@@ -66,4 +66,12 @@ describe("inbox", () => {
     expect(await getPrefs(ana, { db })).toEqual({ invite: true, system: false });
     expect(await getPrefs(ben, { db })).toEqual({ invite: true, system: true });
   });
+
+  test("a cursor that no longer exists ends the list instead of starting over", async () => {
+    await send("ana", "a", 0);
+    expect(await listNotifications(ana, { db }, { after: "gone" })).toEqual({
+      items: [],
+      next: null,
+    });
+  });
 });
