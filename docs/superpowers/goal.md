@@ -39,6 +39,15 @@ Goal: finish dashboard-designs as a complete kit for building good dashboards, w
 
     Fix every finding with a test that fails first.
 12. **Final review.** Review the whole plugin end to end. Scaffold one fresh app per target, run every gate and bench, read every skill for drift from the code, and fix what is found. The README and CHANGELOG must match what ships.
+13. **UI pattern gaps.** Close the gaps from the 2026-12-17 UI checklist audit:
+    - Rules in the design skill, each enforced where a check can catch it: sentence case for UI copy; more space above a heading than below it; text aligned on a shared baseline; long text left-aligned; body text at regular weight; tight headline line height; Delete kept away from Save.
+    - Muted, less saturated status and accent colors in dark mode, checked by the existing contrast checks.
+    - Shared-element transitions through the View Transitions API (list row to detail page), off under reduced motion.
+    - Menu aim: a safe-triangle delay so a submenu stays open while the pointer moves toward it.
+    - A `Disclosure` component for progressive disclosure (advanced settings, long details), keyboard and screen-reader correct.
+    - Change highlighting: a short highlight on values and rows that change under the person, so they notice the change (respects reduced motion).
+    - Phone navigation: a bottom tab bar for the top destinations, and a layered drawer for nested navigation.
+    - Showy marketing menus (morphing, diagonal or page-drop navigation) are out of scope.
 
 ## How every build phase runs (house flow)
 
@@ -65,4 +74,4 @@ Goal: finish dashboard-designs as a complete kit for building good dashboards, w
 
 ## Done when
 
-All phases (including 9b) are merged and pushed, and the final review's gate is green on all four apps plus the plugin. The last message is a report with one line per phase: the merge commit, the test counts, and the rulings that are worth a look.
+All phases (including 9b and 13) are merged and pushed, and the final review's gate is green on all four apps plus the plugin. The last message is a report with one line per phase: the merge commit, the test counts, and the rulings that are worth a look.
