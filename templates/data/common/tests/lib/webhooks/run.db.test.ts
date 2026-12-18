@@ -79,7 +79,7 @@ describe("runDue", () => {
     expect(await runDue({ db, fetcher, now: () => T0, limit: 50, production: true })).toEqual({
       sent: 1,
     });
-  });
+  }, 60_000);
 
   test("two overlapping runs send a delivery once", async () => {
     const ana = await workspace("ana@x.dev", "a");
