@@ -3,28 +3,34 @@
  * @author {{owner}} (@{{github}})
  * @created {{created}}
  * @description The password reset email.
+ *   i18n-namespace: email
  * @whererun [SERVER]
  */
-
 import { Heading, Text } from "@react-email/components";
 import { EmailAction } from "@/emails/action";
 import { EmailLayout, mailText } from "@/emails/layout";
-
-/** Subject line. */
-export const RESET_SUBJECT = "Reset your password";
+import type { EmailText } from "@/lib/mail/text";
 
 /**
- * @param props The reset link and how many minutes it works.
+ * @param props The link, its lifetime, and the recipient's translator and locale.
  */
-export const ResetPasswordEmail = ({ url, minutes }: { url: string; minutes: number }) => (
-  <EmailLayout preview="Choose a new password">
+export const ResetPasswordEmail = ({
+  url,
+  minutes,
+  t,
+  lang,
+}: {
+  url: string;
+  minutes: number;
+  t: EmailText;
+  lang: string;
+}) => (
+  <EmailLayout preview={t("resetPassword.preview")} lang={lang} t={t}>
     <Heading as="h1" style={mailText.heading}>
-      Reset your password
+      {t("resetPassword.heading")}
     </Heading>
-    <Text style={mailText.body}>Someone asked to reset the password for this email.</Text>
-    <EmailAction href={url} label="Choose a new password" />
-    <Text style={mailText.muted}>
-      The link works once, for {minutes} minutes. If you did not ask, your password stays as it is.
-    </Text>
+    <Text style={mailText.body}>{t("resetPassword.body")}</Text>
+    <EmailAction href={url} label={t("resetPassword.action")} t={t} />
+    <Text style={mailText.muted}>{t("resetPassword.note", { minutes })}</Text>
   </EmailLayout>
 );

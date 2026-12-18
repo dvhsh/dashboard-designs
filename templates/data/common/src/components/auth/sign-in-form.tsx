@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { signInAction } from "@/app/[locale]/(auth)/actions";
 import { Field } from "@/components/shared/field";
@@ -17,13 +18,14 @@ import { SIGN_IN } from "@/constants/auth";
 
 /** The sign-in form. `next` is where to go after; the server checks it is same-site. */
 export const SignInForm = ({ next }: { next: string }) => {
+  const t = useTranslations("auth");
   const [state, submit] = useActionState(signInAction, {});
   return (
     <form action={submit} className="flex flex-col gap-4" noValidate>
       <Input type="hidden" name="next" value={next} />
       <Field
         name="email"
-        label="Email"
+        label={t("form.email")}
         type="email"
         autoComplete={SIGN_IN.passkey ? "username webauthn" : "email"}
         required
@@ -32,14 +34,14 @@ export const SignInForm = ({ next }: { next: string }) => {
       />
       <Field
         name="password"
-        label="Password"
+        label={t("form.password")}
         type="password"
         autoComplete="current-password"
         required
         error={state.fields?.password}
       />
       <FormError message={state.error} />
-      <SubmitButton pendingLabel="Signing in">Sign in</SubmitButton>
+      <SubmitButton pendingLabel={t("form.signingIn")}>{t("signIn")}</SubmitButton>
     </form>
   );
 };

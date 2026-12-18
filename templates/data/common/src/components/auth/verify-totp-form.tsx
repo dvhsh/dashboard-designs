@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { verifyTotpAction } from "@/app/[locale]/(auth)/actions";
 import { Field } from "@/components/shared/field";
@@ -19,25 +20,26 @@ import { TRUST_DEVICE_DAYS } from "@/constants/auth";
 
 /** The code form. `next` is where to go after; the server checks it is same-site. */
 export const VerifyTotpForm = ({ next }: { next: string }) => {
+  const t = useTranslations("auth");
   const [state, submit] = useActionState(verifyTotpAction, {});
   return (
     <form action={submit} className="flex flex-col gap-4" noValidate>
       <Input type="hidden" name="next" value={next} />
       <Field
         name="code"
-        label="Code"
+        label={t("form.code")}
         autoComplete="one-time-code"
         autoCapitalize="none"
         spellCheck={false}
         required
-        error={state.fields?.code ?? "6 digits from your app, or a backup code."}
+        error={state.fields?.code ?? t("form.codeHint")}
       />
       <Label className="flex items-center gap-2 text-sm">
         <Checkbox name="trust" />
-        Trust this device for {TRUST_DEVICE_DAYS} days
+        {t("form.trustDevice", { days: TRUST_DEVICE_DAYS })}
       </Label>
       <FormError message={state.error} />
-      <SubmitButton pendingLabel="Checking">Continue</SubmitButton>
+      <SubmitButton pendingLabel={t("form.checking")}>{t("form.continue")}</SubmitButton>
     </form>
   );
 };

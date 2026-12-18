@@ -6,21 +6,25 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { AuthCard } from "@/components/auth/auth-card";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { titled } from "@/i18n/metadata";
 import { Link } from "@/i18n/navigation";
 
-export const metadata: Metadata = { title: "Forgot password" };
+export const generateMetadata = titled("auth.titles.forgot");
 
 /** The forgot-password page. */
-const ForgotPasswordPage = () => (
-  <AuthCard title="Forgot password">
-    <ForgotPasswordForm />
-    <p className="text-muted-fg text-sm">
-      Remembered it? <Link href="/sign-in">Sign in</Link>
-    </p>
-  </AuthCard>
-);
+const ForgotPasswordPage = () => {
+  const t = useTranslations("auth");
+  return (
+    <AuthCard title={t("titles.forgot")}>
+      <ForgotPasswordForm />
+      <p className="text-muted-fg text-sm">
+        {t.rich("remembered", { link: (c) => <Link href="/sign-in">{c}</Link> })}
+      </p>
+    </AuthCard>
+  );
+};
 
 export default ForgotPasswordPage;

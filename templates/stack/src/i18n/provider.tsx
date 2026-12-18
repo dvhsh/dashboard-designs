@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import type { Namespace } from "./messages";
 
 /** Namespaces the app shell's client components use on every page; always sent. */
-const SHELL: Namespace[] = ["common", "nav", "shell", "feedback", "charts", "help"];
+const SHELL: Namespace[] = ["common", "nav", "shell", "feedback", "charts", "help", "errors"];
 
 /**
  * Wrap client components that call useTranslations for these namespaces.

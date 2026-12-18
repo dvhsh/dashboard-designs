@@ -14,6 +14,7 @@ import { Press } from "@/components/shared/motion/press";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useText } from "@/i18n/use-text";
 import { toast } from "@/lib/feedback/toast-store";
 
 /**
@@ -43,6 +44,7 @@ export const DangerDialog = ({
   successMessage?: string;
 }) => {
   const t = useTranslations("common");
+  const text = useText();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -75,7 +77,7 @@ export const DangerDialog = ({
         close();
         if (successMessage) toast(successMessage, { kind: "success" });
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong");
+        setError(e instanceof Error ? text(e.message) : text("errors.INTERNAL"));
       } finally {
         busy.current = false;
       }

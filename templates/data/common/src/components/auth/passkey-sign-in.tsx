@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { FormError } from "@/components/shared/form-error";
 import { PendingButton } from "@/components/shared/pending-button";
@@ -19,6 +20,7 @@ import { autofillReady, signInWithPasskey } from "@/lib/auth/client";
  * @param props Where to go after.
  */
 export const PasskeySignIn = ({ next }: { next: string }) => {
+  const t = useTranslations("auth");
   const router = useRouter();
   const [error, setError] = useState<string>();
 
@@ -45,10 +47,10 @@ export const PasskeySignIn = ({ next }: { next: string }) => {
     <div className="flex flex-col gap-2">
       <PendingButton
         action={start}
-        pendingLabel="Waiting for passkey"
+        pendingLabel={t("passkey.waiting")}
         className="concentric border px-4 py-2 text-sm font-medium"
       >
-        Sign in with a passkey
+        {t("passkey.signIn")}
       </PendingButton>
       <FormError message={error} />
     </div>

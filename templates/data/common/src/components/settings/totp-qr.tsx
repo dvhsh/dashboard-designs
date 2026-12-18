@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { encode } from "uqr";
 
 /**
@@ -14,6 +15,7 @@ import { encode } from "uqr";
  * @param props The URI to encode.
  */
 export const TotpQr = ({ uri }: { uri: string }) => {
+  const t = useTranslations("settings");
   const { data, size } = encode(uri, { border: 2 });
   const path = data
     .flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")))
@@ -23,7 +25,7 @@ export const TotpQr = ({ uri }: { uri: string }) => {
       viewBox={`0 0 ${size} ${size}`}
       className="aspect-square w-full max-w-xs bg-white text-black"
       role="img"
-      aria-label="QR code for your authenticator app"
+      aria-label={t("twoFactor.qr")}
       shapeRendering="crispEdges"
     >
       <path d={path} fill="currentColor" />

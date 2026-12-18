@@ -6,22 +6,24 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { SetupTotpBody } from "@/components/auth/setup-totp-body";
 import { TwoFactorSetup } from "@/components/settings/two-factor-setup";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
 import { SIGN_IN } from "@/constants/auth";
+import { titled } from "@/i18n/metadata";
 
-export const metadata: Metadata = { title: "Set up two-factor" };
+export const generateMetadata = titled("auth.titles.setup");
 
 /** The setup page. */
 const SetupTotpPage = () => {
+  const t = useTranslations("auth");
   if (!SIGN_IN.totp) notFound();
   return (
-    <AuthCard title="Set up two-factor">
+    <AuthCard title={t("titles.setup")}>
       <Suspense fallback={<CardSkeleton />}>
         <SetupTotpBody>
           <TwoFactorSetup next="/overview" />

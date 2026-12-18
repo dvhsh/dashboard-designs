@@ -27,6 +27,7 @@ import {
 } from "@/constants/auth";
 import { RESET_TTL_SECONDS, VERIFY_TTL_SECONDS } from "@/constants/mail";
 import { PWA_APP } from "@/constants/pwa";
+import { currentLocale } from "@/i18n/current-locale";
 import { consumeEnrolment, resolveEnrolment } from "@/lib/auth/passkeys";
 import { ac, ROLES } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
@@ -48,6 +49,7 @@ import {
   verifyMail,
 } from "@/lib/mail/messages";
 import { type Mail, sendMail } from "@/lib/mail/send";
+import { mailLang } from "@/lib/mail/text";
 import type { Mailer } from "@/lib/mail/types";
 
 /** The header an API key travels in. */
@@ -105,8 +107,7 @@ const heldMayCall = (path: string): boolean =>
 const ENABLING = new WeakMap<object, boolean>();
 
 /** A refused enrol token, as better-auth reports errors (403, not a 500). */
-const forbidden = () =>
-  new APIError("FORBIDDEN", { message: "This link is not valid. Ask for a new one." });
+const forbidden = () => new APIError("FORBIDDEN", { message: "account.errors.linkInvalid" });
 
 const METHODS = new WeakMap<object, SignInMethods>();
 
@@ -253,7 +254,7 @@ export const createAuth = ({
     // A link never makes an account: registerAccount does (bootstrap, invite, open sign-up).
     disableSignUp: true,
     sendMagicLink: async ({ email, url }) => {
-      const send = mail(magicLinkMail(email, url));
+      const send = mail(magicLinkMail(email, url, await mailLang(await currentLocale())));
       if (background) background(send);
       else await send;
     },
@@ -298,7 +299,7 @@ export const createAuth = ({
           const role = (session?.user as { role?: string | null } | undefined)?.role ?? "user";
           if (session && totpRequired(signIn.totp, role))
             throw new APIError("FORBIDDEN", {
-              message: "Two-factor is required for this account.",
+              message: "account.errors.twoFactorRequired",
             });
         }
         // requireSession is off for enrol tokens, which also drops the plugin's fresh-session
@@ -307,7 +308,7 @@ export const createAuth = ({
           const session = await getSessionFromCtx(ctx);
           const freshAge = ctx.context.sessionConfig.freshAge * 1000;
           if (session && Date.now() - new Date(session.session.createdAt).getTime() > freshAge)
-            throw new APIError("FORBIDDEN", { message: "Sign in again to add a passkey." });
+            throw new APIError("FORBIDDEN", { message: "account.errors.signInAgain" });
         }
       }),
       after: createAuthMiddleware(async (ctx) => {
@@ -338,7 +339,7 @@ export const createAuth = ({
             if (!requireVerification) return;
             const user = await (await self().$context).internalAdapter.findUserById(session.userId);
             if (!user?.emailVerified)
-              throw new APIError("FORBIDDEN", { message: "Confirm your email first." });
+              throw new APIError("FORBIDDEN", { message: "account.errors.confirmEmail" });
           },
         },
       },
@@ -354,17 +355,22 @@ export const createAuth = ({
       requireEmailVerification: requireVerification,
       resetPasswordTokenExpiresIn: RESET_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, token }) =>
-        mail(resetPasswordMail(user.email, resetLink(baseURL, token))),
+      sendResetPassword: async ({ user, token }) => {
+        const lang = await mailLang(await currentLocale());
+        await mail(resetPasswordMail(user.email, resetLink(baseURL, token, lang.locale), lang));
+      },
       // better-auth awaits this hook, so the notice goes to the background like the reset email.
       onPasswordReset: async ({ user }) => {
-        const notice = mail(passwordChangedMail(user.email, baseURL));
+        const notice = mail(
+          passwordChangedMail(user.email, baseURL, await mailLang(await currentLocale())),
+        );
         if (background) background(notice);
         else await notice;
       },
     },
     emailVerification: {
-      sendVerificationEmail: ({ user, url }) => mail(verifyMail(user.email, url)),
+      sendVerificationEmail: async ({ user, url }) =>
+        mail(verifyMail(user.email, url, await mailLang(await currentLocale()))),
       // signInForm sends a fresh link to a blocked sign-in, capped per address (MAIL_TO_LIMIT).
       sendOnSignIn: false,
       autoSignInAfterVerification: true,

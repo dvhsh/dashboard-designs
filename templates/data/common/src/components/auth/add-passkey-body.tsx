@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { getTranslations } from "next-intl/server";
 import { PasskeyEnrol } from "@/components/auth/passkey-enrol";
 import type { Search } from "@/components/auth/sign-in-body";
 import { Link } from "@/i18n/navigation";
@@ -16,12 +17,9 @@ import { Link } from "@/i18n/navigation";
  * @param props The page's search params.
  */
 export const AddPasskeyBody = async ({ searchParams }: { searchParams: Promise<Search> }) => {
+  const t = await getTranslations("auth");
   const { token } = await searchParams;
   if (typeof token === "string" && token)
     return <PasskeyEnrol token={token} signIn next="/overview" />;
-  return (
-    <p>
-      This link is not complete. <Link href="/lost-passkey">Ask for a new one</Link>.
-    </p>
-  );
+  return <p>{t.rich("linkIncomplete", { link: (c) => <Link href="/lost-passkey">{c}</Link> })}</p>;
 };

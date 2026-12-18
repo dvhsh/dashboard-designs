@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   removePasskeyAction,
@@ -24,9 +25,10 @@ import type { PasskeyRow } from "@/lib/auth/passkeys";
 import { toast } from "@/lib/feedback/toast-store";
 import { useRunAction } from "./use-run-action";
 
-const KIND: Record<string, string> = {
-  multiDevice: "Synced passkey",
-  singleDevice: "This device only",
+/** Message keys (in `settings.passkey`) for better-auth's device types. */
+const KIND: Record<string, "synced" | "thisDevice"> = {
+  multiDevice: "synced",
+  singleDevice: "thisDevice",
 };
 
 /**
@@ -40,6 +42,9 @@ export const PasskeysPanel = ({
   passkeys: PasskeyRow[];
   removable: boolean;
 }) => {
+  const t = useTranslations("settings");
+  const tr = useTranslations();
+  const format = useFormatter();
   const run = useRunAction();
   const router = useRouter();
   const [error, setError] = useState<string>();
@@ -48,14 +53,14 @@ export const PasskeysPanel = ({
     const { error: failed } = await addPasskey();
     setError(failed);
     if (!failed) {
-      toast("Passkey added");
+      toast(t("passkey.addedToast"));
       router.refresh();
     }
   };
 
   return (
     <div className="flex flex-col gap-4">
-      {passkeys.length === 0 ? <p className="text-muted-fg text-sm">No passkeys yet.</p> : null}
+      {passkeys.length === 0 ? <p className="text-muted-fg text-sm">{t("passkey.none")}</p> : null}
       <ul className="flex flex-col gap-3">
         {passkeys.map((p) => (
           <li key={p.id} className="flex flex-wrap items-end justify-between gap-3">
@@ -64,51 +69,57 @@ export const PasskeysPanel = ({
               action={async (form) => {
                 await run(
                   renamePasskeyAction({ id: p.id, name: String(form.get("name") ?? "") }),
-                  "Passkey renamed",
+                  "settings.passkey.renamed",
                 );
               }}
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <Label htmlFor={`passkey-${p.id}`} className="text-muted-fg text-sm">
-                  {KIND[p.deviceType] ?? "Passkey"}, added{" "}
-                  <time dateTime={p.createdAt}>{p.createdAt.slice(0, 10)}</time>
+                  {t.rich("passkey.added", {
+                    kind: t(`passkey.${KIND[p.deviceType] ?? "generic"}`),
+                    time: () => (
+                      <time dateTime={p.createdAt}>
+                        {format.dateTime(new Date(p.createdAt), { dateStyle: "medium" })}
+                      </time>
+                    ),
+                  })}
                 </Label>
                 <Input
                   id={`passkey-${p.id}`}
                   name="name"
                   defaultValue={p.name ?? ""}
-                  placeholder="Name this passkey"
+                  placeholder={t("passkey.namePlaceholder")}
                   maxLength={64}
                 />
               </div>
               <Press type="submit" className="concentric border px-3 py-1 text-sm">
-                Rename
+                {t("passkey.rename")}
               </Press>
             </form>
             <PendingButton
               disabled={!removable}
               aria-describedby={removable ? undefined : "passkey-last"}
-              pendingLabel="Removing"
-              action={() => run(removePasskeyAction({ id: p.id }), "Passkey removed")}
+              pendingLabel={t("passkey.removing")}
+              action={() => run(removePasskeyAction({ id: p.id }), "settings.passkey.removed")}
               className="concentric border px-3 py-1 text-sm disabled:opacity-50"
             >
-              Remove
+              {t("passkey.remove")}
             </PendingButton>
           </li>
         ))}
       </ul>
       {removable ? null : (
         <p id="passkey-last" className="text-muted-fg text-sm">
-          {LAST_METHOD}
+          {tr(LAST_METHOD)}
         </p>
       )}
       <div className="flex flex-col gap-2">
         <PendingButton
           action={add}
-          pendingLabel="Waiting for passkey"
+          pendingLabel={t("passkey.waiting")}
           className="bg-accent text-accent-fg concentric self-start px-4 py-2 text-sm font-medium"
         >
-          Add a passkey
+          {t("passkey.add")}
         </PendingButton>
         <FormError message={error} />
       </div>

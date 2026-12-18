@@ -19,6 +19,7 @@ import {
 } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { DURATION } from "@/constants/motion";
+import { useText } from "@/i18n/use-text";
 import { toast } from "@/lib/feedback/toast-store";
 
 /**
@@ -38,6 +39,7 @@ export const PendingButton = ({
   pendingLabel?: ReactNode;
 }) => {
   const t = useTranslations("feedback");
+  const text = useText();
   const [pending, startTransition] = useTransition();
   const [spinner, setSpinner] = useState(false);
   const busy = useRef(false);
@@ -55,7 +57,7 @@ export const PendingButton = ({
       try {
         await action();
       } catch (e) {
-        toast(e instanceof Error ? e.message : t("failed"), { kind: "error" });
+        toast(e instanceof Error ? text(e.message) : t("failed"), { kind: "error" });
       } finally {
         busy.current = false;
       }

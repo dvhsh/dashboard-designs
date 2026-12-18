@@ -28,7 +28,7 @@ export const INVITE_TOKEN_BYTES = 32;
 export const PASSWORD_MIN = 8;
 
 /** What forgot-password always says, so it never tells which emails have an account. */
-export const RESET_SENT = "If that email has an account, we sent a link to reset the password.";
+export const RESET_SENT = "account.notices.resetSent";
 
 /**
  * Who must use TOTP. `false`: nobody can. `"optional"`: anyone may turn it on in Security.
@@ -69,19 +69,19 @@ export const RECOVER_TTL_MS = 60 * 60 * 1000;
 export const ENROL_TOKEN_BYTES = 32;
 
 /** Why the last way into an account cannot be removed. */
-export const LAST_METHOD = "Add another passkey before removing this one.";
+export const LAST_METHOD = "account.notices.lastMethod";
 
 /** What lost-passkey always says, so it never tells which emails have an account. */
-export const RECOVER_SENT = "If that email has an account, we sent a link to add a passkey.";
+export const RECOVER_SENT = "account.notices.recoverSent";
 
 /** How long an emailed sign-in link works. */
 export const MAGIC_LINK_TTL_MS = 10 * 60 * 1000;
 
 /** What the sign-in link form always says, so it never tells which emails have an account. */
-export const MAGIC_LINK_SENT = "If that email has an account, we sent a sign-in link.";
+export const MAGIC_LINK_SENT = "account.notices.magicLinkSent";
 
 /** Why an account under a required TOTP policy cannot go further yet. */
-export const TOTP_REQUIRED = "Set up two-factor authentication to continue.";
+export const TOTP_REQUIRED = "account.notices.totpRequired";
 
 /** How long "Trust this device" skips the TOTP challenge. */
 export const TRUST_DEVICE_DAYS = 30;

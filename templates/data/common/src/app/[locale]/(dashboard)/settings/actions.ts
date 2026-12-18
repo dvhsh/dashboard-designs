@@ -8,6 +8,8 @@
 "use server";
 
 import { z } from "zod";
+import { currentLocale } from "@/i18n/current-locale";
+import { localePath } from "@/i18n/routing";
 import { action } from "@/lib/action";
 import { getAuth } from "@/lib/auth/auth";
 import {
@@ -30,6 +32,7 @@ import { env } from "@/lib/env";
 import { getMailer } from "@/lib/mail";
 import { inviteMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
+import { mailLang } from "@/lib/mail/text";
 
 /** Rename the signed-in user. */
 export const renameAction = async (_: FormState, form: FormData): Promise<FormState> =>
@@ -64,7 +67,7 @@ const revokeSessionActionRun = action({ input: id, permission: null }, async ({ 
 );
 
 const newKey = z.object({
-  name: z.string().trim().min(1, "Name the key.").max(64),
+  name: z.string().trim().min(1, "account.errors.nameKey").max(64),
   permissions: z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])),
 });
 
@@ -82,16 +85,20 @@ const revokeKeyActionRun = action(
 
 const newInvite = z.object({
   role: z.string().min(1),
-  email: z.union([z.literal(""), z.string().trim().email("Enter an email address.")]).optional(),
+  email: z.union([z.literal(""), z.string().trim().email("account.errors.enterEmail")]).optional(),
   /** Email the link when the invite names an address. */
   send: z.boolean().default(false),
 });
 
-/** What the panel shows about the email, or null when none was asked for. */
-const sentNote = (to: string | null, send: boolean, ok: boolean): string | null => {
+/** What the panel shows about the email (a message key, with `to`), or null when none was asked for. */
+const sentNote = (
+  to: string | null,
+  send: boolean,
+  ok: boolean,
+): { key: "account.notices.sentTo" | "account.notices.mailFailed"; to: string } | null => {
   if (!send || !to) return null;
   // A timeout does not stop the provider, so a "failed" email may still arrive.
-  return ok ? `Sent to ${to}.` : "The email may not have been sent. Copy the link instead.";
+  return { key: ok ? "account.notices.sentTo" : "account.notices.mailFailed", to };
 };
 
 const createInviteActionRun = action(
@@ -100,17 +107,26 @@ const createInviteActionRun = action(
     const db = await getDb();
     const to = email || null;
     const invite = await createInvite(actor, { role, email: to }, { db });
-    const link = new URL(`/invite?token=${invite.token}`, env.APP_URL).toString();
+    // The invite opens in the inviter's language: the link, and the email.
+    const lang = await mailLang(await currentLocale());
+    const link = new URL(
+      localePath(lang.locale, `/invite?token=${invite.token}`),
+      env.APP_URL,
+    ).toString();
     let ok = false;
     if (send && to && actor.kind === "user") {
       const auth = await getAuth();
       const inviter = await (await auth.$context).internalAdapter.findUserById(actor.id);
       ok = await sendMail(
-        inviteMail(to, {
-          url: link,
-          inviter: inviter?.name || "An admin",
-          expiresAt: invite.expiresAt,
-        }),
+        inviteMail(
+          to,
+          {
+            url: link,
+            inviter: inviter?.name || lang.t("invite.anAdmin"),
+            expiresAt: invite.expiresAt,
+          },
+          lang,
+        ),
         { mailer: getMailer(), db },
       );
     }
@@ -140,7 +156,7 @@ export const revokeInviteAction = async (raw: unknown) => revokeInviteActionRun(
 
 const renamed = z.object({
   id: z.string().min(1),
-  name: z.string().trim().min(1, "Name the passkey.").max(64),
+  name: z.string().trim().min(1, "account.errors.namePasskey").max(64),
 });
 
 const renamePasskeyActionRun = action(

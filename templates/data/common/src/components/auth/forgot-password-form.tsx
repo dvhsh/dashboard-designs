@@ -8,6 +8,7 @@
  */
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { forgotPasswordAction } from "@/app/[locale]/(auth)/actions";
 import { Field } from "@/components/shared/field";
@@ -17,13 +18,15 @@ import { RESET_SENT } from "@/constants/auth";
 
 /** The forgot-password form, replaced by the same message for every email once sent. */
 export const ForgotPasswordForm = () => {
+  const t = useTranslations("auth");
+  const tr = useTranslations();
   const [state, submit] = useActionState(forgotPasswordAction, {});
-  if (state.ok) return <p>{RESET_SENT}</p>;
+  if (state.ok) return <p>{tr(RESET_SENT)}</p>;
   return (
     <form action={submit} className="flex flex-col gap-4" noValidate>
       <Field
         name="email"
-        label="Email"
+        label={t("form.email")}
         type="email"
         autoComplete="email"
         required
@@ -31,7 +34,7 @@ export const ForgotPasswordForm = () => {
         error={state.fields?.email}
       />
       <FormError message={state.error} />
-      <SubmitButton pendingLabel="Sending link">Send reset link</SubmitButton>
+      <SubmitButton pendingLabel={t("form.sending")}>{t("form.sendResetLink")}</SubmitButton>
     </form>
   );
 };

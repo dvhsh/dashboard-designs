@@ -7,6 +7,7 @@
  */
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import {
   createInviteAction,
@@ -18,6 +19,7 @@ import { PendingButton } from "@/components/shared/pending-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { useText } from "@/i18n/use-text";
 import { SecretOnce } from "./secret-once";
 import { useRunAction } from "./use-run-action";
 
@@ -29,9 +31,12 @@ export type InvitePanelProps = { invites: InviteRow[]; roles: string[] };
 
 /** The invites section of the settings page. */
 export const InvitePanel = ({ invites, roles }: InvitePanelProps) => {
+  const t = useTranslations("settings");
+  const text = useText();
+  const format = useFormatter();
   const run = useRunAction();
   const [link, setLink] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ key: string; to: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -44,7 +49,7 @@ export const InvitePanel = ({ invites, roles }: InvitePanelProps) => {
         email: String(data.get("email") ?? ""),
         send: data.get("send") === "on",
       }),
-      "Invite created",
+      "settings.invite.created",
     );
     setBusy(false);
     if (made) {
@@ -55,16 +60,16 @@ export const InvitePanel = ({ invites, roles }: InvitePanelProps) => {
   };
   return (
     <div className="flex flex-col gap-4">
-      {link ? <SecretOnce label="Invite link (works once, for 7 days)" value={link} /> : null}
-      {sent ? <p className="text-sm">{sent}</p> : null}
+      {link ? <SecretOnce label={t("invite.link")} value={link} /> : null}
+      {sent ? <p className="text-sm">{text(sent.key, { to: sent.to })}</p> : null}
       <form onSubmit={create} className="flex flex-col gap-3">
-        <Field name="email" label="Email (optional: only this address may use it)" type="email" />
+        <Field name="email" label={t("invite.email")} type="email" />
         <Label className="text-foreground flex items-center gap-2">
           <Checkbox name="send" defaultChecked />
-          Email the link to that address
+          {t("invite.send")}
         </Label>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="invite-role">Role</Label>
+          <Label htmlFor="invite-role">{t("invite.role")}</Label>
           <Select id="invite-role" name="role">
             {roles.map((r) => (
               <option key={r} value={r}>
@@ -79,27 +84,34 @@ export const InvitePanel = ({ invites, roles }: InvitePanelProps) => {
           aria-busy={busy}
           className="bg-accent text-accent-fg concentric self-start px-4 py-2 text-sm font-medium disabled:opacity-50"
         >
-          Create invite
+          {t("invite.create")}
         </Press>
       </form>
       {invites.length === 0 ? (
-        <p className="text-muted-fg text-sm">No pending invites.</p>
+        <p className="text-muted-fg text-sm">{t("invite.none")}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {invites.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm">{i.email ?? "Anyone with the link"}</p>
+                <p className="truncate text-sm">{i.email ?? t("invite.anyone")}</p>
                 <p className="text-muted-fg text-sm">
-                  {i.role}, expires <time dateTime={i.expiresAt}>{i.expiresAt.slice(0, 10)}</time>
+                  {t.rich("invite.expires", {
+                    role: i.role,
+                    time: () => (
+                      <time dateTime={i.expiresAt}>
+                        {format.dateTime(new Date(i.expiresAt), { dateStyle: "medium" })}
+                      </time>
+                    ),
+                  })}
                 </p>
               </div>
               <PendingButton
                 className="concentric text-danger border px-3 py-1 text-sm"
-                pendingLabel="Revoking"
-                action={() => run(revokeInviteAction({ id: i.id }), "Invite revoked")}
+                pendingLabel={t("revoking")}
+                action={() => run(revokeInviteAction({ id: i.id }), "settings.invite.revoked")}
               >
-                Revoke
+                {t("revoke")}
               </PendingButton>
             </li>
           ))}

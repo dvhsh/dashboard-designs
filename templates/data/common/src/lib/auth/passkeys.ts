@@ -41,7 +41,7 @@ type StoredPasskey = {
   createdAt: Date | string;
 };
 
-const INVALID = "This link is not valid. Ask for a new one.";
+const INVALID = "account.errors.linkInvalid";
 
 const toBase64Url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes))
@@ -120,7 +120,7 @@ const claimLock = async (db: Db, key: string): Promise<string> => {
     return (await db.repo(inviteClaims).insert({ key, at: new Date().toISOString() })).id;
   } catch (error) {
     if (error instanceof AppError && error.code === "CONFLICT")
-      throw new AppError("CONFLICT", "Another change is in progress. Try again.");
+      throw new AppError("CONFLICT", "account.errors.busy");
     throw error;
   }
 };

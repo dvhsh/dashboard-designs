@@ -6,25 +6,29 @@
  * @whererun [SERVER]
  */
 
-import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterBody } from "@/components/auth/register-body";
 import { CardSkeleton } from "@/components/shared/card-skeleton";
+import { titled } from "@/i18n/metadata";
 import { Link } from "@/i18n/navigation";
 
-export const metadata: Metadata = { title: "Create an account" };
+export const generateMetadata = titled("auth.titles.register");
 
 /** The register page. Invite holders arrive at /invite?token= instead. */
-const RegisterPage = () => (
-  <AuthCard title="Create an account">
-    <Suspense fallback={<CardSkeleton />}>
-      <RegisterBody />
-    </Suspense>
-    <p className="text-muted-fg text-sm">
-      Have an account? <Link href="/sign-in">Sign in</Link>
-    </p>
-  </AuthCard>
-);
+const RegisterPage = () => {
+  const t = useTranslations("auth");
+  return (
+    <AuthCard title={t("titles.register")}>
+      <Suspense fallback={<CardSkeleton />}>
+        <RegisterBody />
+      </Suspense>
+      <p className="text-muted-fg text-sm">
+        {t.rich("haveAccount", { link: (c) => <Link href="/sign-in">{c}</Link> })}
+      </p>
+    </AuthCard>
+  );
+};
 
 export default RegisterPage;
