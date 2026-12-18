@@ -117,17 +117,14 @@ describe("runJobs", () => {
   });
 
   test("a handler that hangs past the time limit counts as a failure", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout"] });
     const job = await enqueue("x.run", {}, { db, now: at(0) });
-    const done = runJobs({
+    await runJobs({
       db,
       handlers: { "x.run": () => new Promise(() => {}) } as never,
       now: at(0),
       limit: 10,
+      timeoutMs: 50,
     });
-    await vi.advanceTimersByTimeAsync(JOB_TIMEOUT_MS + 1);
-    await done;
-    vi.useRealTimers();
     expect(await get(job.id)).toMatchObject({
       status: "pending",
       attempts: 1,
