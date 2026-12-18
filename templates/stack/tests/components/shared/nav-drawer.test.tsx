@@ -17,8 +17,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 vi.mock("@/constants/nav", () => ({
   NAV: [
-    { href: "/overview", label: "Overview" },
-    { href: "/records", label: "Records" },
+    { href: "/overview", label: "nav.overview" },
+    { href: "/records", label: "nav.records" },
   ],
 }));
 

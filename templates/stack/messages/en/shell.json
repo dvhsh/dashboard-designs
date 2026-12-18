@@ -77,5 +77,7 @@
     "offline": "Offline",
     "paused": "Paused"
   },
-  "moved": "Moved {item} to position {position} of {total}"
+  "moved": "Moved {item} to position {position} of {total}",
+  "language": "Language",
+  "switchTo": "Switch language to {name}"
 }

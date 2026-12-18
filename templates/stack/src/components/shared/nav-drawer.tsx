@@ -13,6 +13,7 @@ import { useState } from "react";
 import { Press } from "@/components/shared/motion/press";
 import { Sheet } from "@/components/shared/motion/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
+import { LanguageMenu } from "./language-menu";
 import { NavList } from "./nav-list";
 
 /** Menu button and drawer. */
@@ -40,7 +41,8 @@ export const NavDrawer = () => {
         <nav aria-label={t("shell.mainNav")}>
           <NavList onNavigate={() => setOpen(false)} />
         </nav>
-        <footer className="mt-6 text-sm">
+        <footer className="mt-6 flex flex-col gap-3 text-sm">
+          <LanguageMenu />
           <Link href="/accessibility" className="text-muted-fg" onClick={() => setOpen(false)}>
             {t("nav.accessibility")}
           </Link>

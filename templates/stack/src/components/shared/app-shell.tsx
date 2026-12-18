@@ -9,6 +9,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
+import { LanguageMenu } from "./language-menu";
 import { NavDrawer } from "./nav-drawer";
 import { NavList } from "./nav-list";
 
@@ -33,7 +34,8 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         <nav aria-label={t("shell.mainNav")}>
           <NavList />
         </nav>
-        <footer className="mt-6 text-sm">
+        <footer className="mt-6 flex flex-col gap-3 text-sm">
+          <LanguageMenu />
           <Link href="/accessibility" className="text-muted-fg">
             {t("nav.accessibility")}
           </Link>
