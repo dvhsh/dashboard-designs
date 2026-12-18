@@ -114,3 +114,25 @@ The header is static and built at build time. When captcha keys are present at b
 - Exact file split inside `src/lib/captcha/` if the one-component-per-file and header rules push for it.
 - How `<Captcha />` learns the form failed (form state prop vs. a key bump), as long as each failed submit gets a fresh token.
 - Placement of the widget in each form (above the submit button is the default).
+
+## Review
+
+One Opus review of the whole branch, then one fix pass. Each fix has a test that failed first.
+
+Fixed:
+
+- better-auth's own `/sign-in/email`, `/request-password-reset` and `/forget-password` skipped the captcha over HTTP. With captcha on they answer 404 (`auth.db.test.ts` "captcha on").
+- Keys set at runtime but not at build locked everyone out without a word. The build stamps `CAPTCHA_BUILT_SITE_KEY`; a different runtime key throws "rebuild with the captcha keys set" (`config.test.ts`).
+- Non-English locales went to Turnstile as-is and could break the widget. English asks for `en`; every other locale gets `auto` (`turnstile.test.ts`).
+- A blocked script left every submit failing with no reason. The form now shows `auth.captcha.blocked` (`captcha.test.tsx`).
+
+Rulings on the rest:
+
+- Tokens are not bound to a form `action` or `hostname`. A token works once, and the site key is already bound to its hostnames in the Cloudflare dashboard.
+- The effect cleanup empties the widget's box and does not call `turnstile.remove`. The stale widget's callback only sets state on an unmounted component.
+- In invisible mode, a submit that beats the token gets the captcha message, then a fresh token. Disabling the shared `SubmitButton` would touch every form for a split-second case.
+- An unknown `CAPTCHA_PROVIDER` gives an empty CSP at build and throws at render. The render error names the bad value.
+- Passkey sign-in has no captcha. A passkey already proves a person with a device; the skill says so.
+- The extra test gaps (reset clears the field, a late `ready()`, lost-passkey and magic-link timing) cover paths whose code is shared with tested ones.
+
+No deferred minors.
