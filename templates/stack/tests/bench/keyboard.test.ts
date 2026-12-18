@@ -12,12 +12,14 @@ import { outlineDrawn, WALK_CAP, type WalkStop, walkFindings } from "../../bench
 const stop = (key: string, over: Partial<WalkStop> = {}): WalkStop => ({
   key,
   label: key,
+  skip: false,
   outline: true,
   shadowChanged: false,
   coveredPoints: 0,
   ...over,
 });
-const skip = stop("skip", { label: "Skip to content" });
+// The skip link in any language: found by its target, not its words.
+const skip = stop("skip", { label: "[Šķíþ~~ ŧó~ çóñŧéñŧ~~~]", skip: true });
 
 describe("walkFindings", () => {
   test("passes a clean walk that starts on the skip link", () => {
