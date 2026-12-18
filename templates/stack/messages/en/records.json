@@ -24,5 +24,6 @@
   "createdFilter": "Created between",
   "createdFromOnly": "From {date}",
   "createdUntilOnly": "Until {date}",
-  "clearDates": "Clear dates"
+  "clearDates": "Clear dates",
+  "exportCsv": "Export CSV"
 }

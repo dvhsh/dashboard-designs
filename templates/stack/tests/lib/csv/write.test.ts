@@ -38,11 +38,22 @@ describe("guardCell", () => {
 
 describe("csvStream", () => {
   test("starts with a BOM and streams every row", async () => {
-    const rows = async function* () {
-      yield { a: 1, b: 2 };
-      yield { a: 3, b: 4 };
+    const items = [
+      { a: 1, b: 2 },
+      { a: 3, b: 4 },
+    ];
+    const rows: AsyncIterable<(typeof items)[number]> = {
+      [Symbol.asyncIterator]: () => {
+        let i = 0;
+        return {
+          next: async () =>
+            i < items.length
+              ? { done: false as const, value: items[i++] as (typeof items)[number] }
+              : { done: true as const, value: undefined },
+        };
+      },
     };
-    const bytes = new Uint8Array(await new Response(csvStream(COLS, rows())).arrayBuffer());
+    const bytes = new Uint8Array(await new Response(csvStream(COLS, rows)).arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     expect(new TextDecoder().decode(bytes.slice(3))).toBe("A,B\r\n1,2\r\n3,4\r\n");
   });

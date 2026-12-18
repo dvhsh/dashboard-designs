@@ -9,6 +9,7 @@
 import { describe, expect, test } from "vitest";
 import { encodeCursor, type ListQuery, parseListQuery } from "@/lib/data-views/paging";
 import {
+  addRecords,
   deleteRecord,
   listRecords,
   listRecordsByCursor,
@@ -136,5 +137,17 @@ describe("listRecords created range", () => {
     const page = listRecordsByCursor(q({ createdTo: "2026-01-01", size: "50" }), live());
     expect(page.rows).toHaveLength(24);
     expect(page.nextCursor).toBeNull();
+  });
+});
+
+describe("addRecords", () => {
+  test("adds rows with fresh ids, and they list", () => {
+    resetRecords();
+    const added = addRecords([
+      { title: "Imported A", kind: "Invoice", amount: 5, createdAt: "2026-02-01T00:00:00.000Z" },
+    ]);
+    expect(added).toHaveLength(1);
+    expect(added[0]?.id).toBeTruthy();
+    expect(listRecords(q({ q: "imported" }), live()).total).toBe(1);
   });
 });
