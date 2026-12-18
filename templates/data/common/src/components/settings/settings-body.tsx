@@ -8,6 +8,7 @@
 
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { AvatarForm } from "@/components/settings/avatar-form";
 import { InvitePanel } from "@/components/settings/invite-panel";
 import { NameForm } from "@/components/settings/name-form";
 import { Card } from "@/components/shared/card";
@@ -32,6 +33,7 @@ export const SettingsBody = async () => {
       <Card>
         <h2 className="font-semibold">{t("profile")}</h2>
         <NameForm name={session?.user.name ?? ""} />
+        <AvatarForm image={session?.user.image ?? null} />
         <p className="text-muted-fg text-sm">{t("email", { email: session?.user.email ?? "" })}</p>
       </Card>
       <Card>

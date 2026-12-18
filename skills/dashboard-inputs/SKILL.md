@@ -47,7 +47,7 @@ Each input also takes `aria-describedby`, which is joined with ours. Inputs are 
 
 `FileInput` refuses files outside `accept` or over `maxBytes`, keeps the rest, and announces each refusal. It lists each file once. Before hydration it is a plain visible file input, so it still works without JS.
 
-Next's server actions accept 1 MB by default (`serverActions.bodySizeLimit`). Keep `maxBytes` under that limit, or raise both together. For anything large, send the file straight to storage instead of through an action (`dashboard-uploads`).
+Next's server actions accept 1 MB by default (`serverActions.bodySizeLimit`). Keep `maxBytes` under that limit, or raise both together. For anything bigger, or to show progress, use `UploadField` from `dashboard-uploads`: it uploads on pick and the form carries only ids.
 
 ## Rules and rulings
 

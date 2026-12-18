@@ -7,6 +7,7 @@
  */
 "use server";
 
+import { headers } from "next/headers";
 import { z } from "zod";
 import { currentLocale } from "@/i18n/current-locale";
 import { localePath } from "@/i18n/routing";
@@ -27,18 +28,36 @@ import { createServiceKey, revokeServiceKey } from "@/lib/auth/keys";
 import { removePasskey, renamePasskey } from "@/lib/auth/passkeys";
 import { ALL_PERMISSIONS, type Permission } from "@/lib/auth/permissions";
 import { formDeps } from "@/lib/auth/request-deps";
+import { actorFrom } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getMailer } from "@/lib/mail";
 import { inviteMail } from "@/lib/mail/messages";
 import { sendMail } from "@/lib/mail/send";
 import { mailLang } from "@/lib/mail/text";
+import { storage } from "@/lib/storage";
+import { setAvatar } from "@/lib/uploads/avatar";
 
 /** Rename the signed-in user. */
 export const renameAction = async (_: FormState, form: FormData): Promise<FormState> =>
   renameForm(form, await formDeps());
 
 /** Change the password; other sessions are signed out. */
+/** Sets the profile picture from a finished avatar upload. */
+export const setAvatarAction = async (_: FormState, form: FormData): Promise<FormState> => {
+  const auth = await getAuth();
+  const requestHeaders = await headers();
+  const actor = await actorFrom(requestHeaders, auth);
+  if (actor?.kind !== "user") return { error: "errors.UNAUTHORIZED" };
+  return setAvatar(form, actor, {
+    db: await getDb(),
+    storage,
+    setImage: async (image) => {
+      await auth.api.updateUser({ body: { image }, headers: requestHeaders });
+    },
+  });
+};
+
 export const changePasswordAction = async (_: FormState, form: FormData): Promise<FormState> =>
   changePasswordForm(form, await formDeps());
 

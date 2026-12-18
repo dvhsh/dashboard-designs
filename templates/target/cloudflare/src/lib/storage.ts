@@ -34,9 +34,16 @@ export type BucketLike = {
  */
 export const r2Storage = (bucket: () => BucketLike, pageSize = 1000): Storage => ({
   put: async (key, body, opts = {}) => {
+    // R2 refuses a stream of unknown length: FixedLengthStream gives it one (Workers only).
+    const Fixed = (globalThis as { FixedLengthStream?: new (n: number) => TransformStream })
+      .FixedLengthStream;
+    const sized =
+      body instanceof ReadableStream && opts.size !== undefined && Fixed
+        ? body.pipeThrough(new Fixed(opts.size))
+        : body;
     await bucket().put(
       assertKey(key),
-      body,
+      sized,
       opts.contentType ? { httpMetadata: { contentType: opts.contentType } } : undefined,
     );
   },
