@@ -10,6 +10,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { registerAction } from "@/app/[locale]/(auth)/actions";
+import { Captcha } from "@/components/auth/captcha";
 import { PasskeyEnrol } from "@/components/auth/passkey-enrol";
 import { Field } from "@/components/shared/field";
 import { FormError } from "@/components/shared/form-error";
@@ -61,6 +62,7 @@ export const RegisterForm = ({ token, email }: { token?: string; email?: string 
           error={state.fields?.password ?? t("form.passwordHint", { min: PASSWORD_MIN })}
         />
       ) : null}
+      <Captcha attempt={state} />
       <FormError message={state.error} />
       <SubmitButton pendingLabel={t("form.creatingAccount")}>
         {t("form.createAccount")}

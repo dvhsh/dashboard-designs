@@ -33,12 +33,18 @@ const providerOf = (name: string): CaptchaProvider => {
 export const captchaConfig = (source: Source = env): CaptchaConfig | null => {
   if (!source.CAPTCHA_SITE_KEY || !source.CAPTCHA_SECRET_KEY) return null;
   providerOf(source.CAPTCHA_PROVIDER);
-  return { provider: source.CAPTCHA_PROVIDER, siteKey: source.CAPTCHA_SITE_KEY, mode: source.CAPTCHA_MODE };
+  return {
+    provider: source.CAPTCHA_PROVIDER,
+    siteKey: source.CAPTCHA_SITE_KEY,
+    mode: source.CAPTCHA_MODE,
+  };
 };
 
 /** The client's IP as the edge saw it. */
 const clientIp = (headers: Headers): string | undefined =>
-  headers.get("cf-connecting-ip") ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined;
+  headers.get("cf-connecting-ip") ??
+  headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+  undefined;
 
 /**
  * Checks a form's `captcha` field with the service. Undefined when captcha is off.
