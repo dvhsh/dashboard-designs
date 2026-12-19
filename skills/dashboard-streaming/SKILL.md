@@ -91,6 +91,8 @@ const { status } = useEventStream<Line[]>({
 - Only a real event resets the reconnect delay. A stream that opens and drops at once (a proxy timeout, a route that throws after `ready`) keeps backing off.
 - The cursor never goes down: the hook keeps the highest seq it has seen, so removing the newest item from the cache does not make the next poll or reconnect fetch it again.
 - Without `poll`, a dropped stream shows Offline until it reconnects.
+- A job that finishes (a build, an export): pass `ended: (data) => …`. Once it returns true, after an event or a poll, the hook closes the stream and the poll for good and reports Ended. `enabled: false` follows nothing and also reports Ended.
+- Behind a proxy you cannot stop from buffering, set `poll.whileLive: true`: the poll runs the whole time, not only while the stream is down, and `mergeBySeq` drops the overlap.
 - Give the streamed `useQuery` `staleTime: Number.POSITIVE_INFINITY`: the stream catches up from its cursor, so a focus refetch only re-downloads the list. Writes change the key in place (dashboard-performance); an explicit refetch, when one is unavoidable, replaces the merged list, since the server is the truth. An optimistic removal stays removed, because the stream only sends items past the cursor.
 - Show `<StreamStatus status={status} />` near the heading. It is plain text, not a live region: a reconnect that heals itself is not worth interrupting a screen reader. Announce what matters (a build failing) with `announce()` from dashboard-feedback.
 

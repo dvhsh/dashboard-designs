@@ -75,7 +75,8 @@
     "live": "Live",
     "polling": "Reconnecting",
     "offline": "Offline",
-    "paused": "Paused"
+    "paused": "Paused",
+    "ended": "Ended"
   },
   "moved": "Moved {item} to position {position} of {total}",
   "language": "Language",

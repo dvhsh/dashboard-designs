@@ -242,3 +242,91 @@ describe("useEventStream after review", () => {
     r.unmount();
   });
 });
+
+type Job = { items: Item[]; finished: boolean };
+const jobKey = ["job"];
+const Job = ({ enabled = true, whileLive = false }: { enabled?: boolean; whileLive?: boolean }) => {
+  const { status } = useEventStream<Job>({
+    url: "/j/stream",
+    queryKey: jobKey,
+    cursor: (d) => lastSeq(d?.items ?? []),
+    enabled,
+    ended: (d) => d?.finished ?? false,
+    events: {
+      item: (prev, p) => ({ items: merge(prev?.items, [p as Item]), finished: false }),
+      done: (prev) => ({ items: prev?.items ?? [], finished: true }),
+    },
+    poll: {
+      url: "/j",
+      whileLive,
+      apply: (prev, body) => {
+        const b = body as { items: Item[]; finished: boolean };
+        return { items: merge(prev?.items, b.items), finished: b.finished };
+      },
+    },
+  });
+  return createElement("p", null, status);
+};
+const mountJob = (props: { enabled?: boolean; whileLive?: boolean } = {}) =>
+  render(createElement(QueryClientProvider, { client }, createElement(Job, props)));
+
+describe("useEventStream endings", () => {
+  beforeEach(() => {
+    client.setQueryData<Job>(jobKey, { items: [{ seq: 1 }], finished: false });
+  });
+
+  test("an ending event closes for good: no reconnect, no poll, not on visibility", async () => {
+    const fetch = vi.fn(async () => Response.json({ items: [], finished: false }));
+    vi.stubGlobal("fetch", fetch);
+    const r = mountJob();
+    latest().emit("done", "{}");
+    expect(latest().closed).toBe(true);
+    expect(r.container.textContent).toBe("ended");
+    latest().emit("error");
+    hidden = true;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    hidden = false;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(FakeEventSource.all).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+    r.unmount();
+  });
+
+  test("whileLive polls with the stream open and stops when a poll says it ended", async () => {
+    const fetch = vi.fn(async () => Response.json({ items: [{ seq: 2 }], finished: true }));
+    vi.stubGlobal("fetch", fetch);
+    const r = mountJob({ whileLive: true });
+    latest().emit("open");
+    expect(r.container.textContent).toBe("live");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STREAM_POLL_MS);
+    });
+    expect(fetch).toHaveBeenCalledWith("/j?after=1", expect.anything());
+    expect(client.getQueryData<Job>(jobKey)?.items.map((i) => i.seq)).toEqual([1, 2]);
+    expect(latest().closed).toBe(true);
+    expect(r.container.textContent).toBe("ended");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STREAM_POLL_MS * 3);
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    r.unmount();
+  });
+
+  test("disabled, or already ended, opens nothing", () => {
+    const off = mountJob({ enabled: false });
+    expect(FakeEventSource.all).toHaveLength(0);
+    expect(off.container.textContent).toBe("ended");
+    off.unmount();
+    client.setQueryData<Job>(jobKey, { items: [], finished: true });
+    const fin = mountJob();
+    expect(FakeEventSource.all).toHaveLength(0);
+    fin.unmount();
+  });
+});

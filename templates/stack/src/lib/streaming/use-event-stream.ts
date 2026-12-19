@@ -4,7 +4,8 @@
  * @created {{created}}
  * @description Follows a server-sent event stream into the query cache: each event updates one
  *   query key, a dropped stream reconnects past the latest item with growing delays and polls in
- *   the meantime, and a hidden tab closes the stream until it is visible again.
+ *   the meantime, a hidden tab closes the stream until it is visible again, and a finished
+ *   stream (`ended`) closes for good.
  * @whererun [CLIENT]
  */
 
@@ -17,9 +18,9 @@ import { backoffDelay } from "./backoff";
 
 /**
  * connecting: opening; live: stream open; polling: stream down, polling meanwhile; offline: stream
- * down with no poll fallback; paused: tab hidden.
+ * down with no poll fallback; paused: tab hidden; ended: finished or disabled, nothing more comes.
  */
-export type StreamStatus = "connecting" | "live" | "polling" | "offline" | "paused";
+export type StreamStatus = "connecting" | "live" | "polling" | "offline" | "paused" | "ended";
 
 /** What to follow and how each message changes the cached data `T`. */
 export type EventStreamOptions<T> = {
@@ -34,8 +35,15 @@ export type EventStreamOptions<T> = {
    * real event resets the reconnect delay; an open that drops at once does not.
    */
   events: Record<string, (prev: T | undefined, payload: unknown) => T>;
-  /** While the stream is down: a JSON route asked `after=<cursor>`, and how its body merges. */
-  poll?: { url: string; apply: (prev: T | undefined, body: unknown) => T };
+  /**
+   * While the stream is down: a JSON route asked `after=<cursor>`, and how its body merges.
+   * `whileLive` polls the whole time instead, for a proxy that holds frames until the stream ends.
+   */
+  poll?: { url: string; apply: (prev: T | undefined, body: unknown) => T; whileLive?: boolean };
+  /** True once nothing more will arrive (a finished job): closes the stream and poll for good. */
+  ended?: (data: T | undefined) => boolean;
+  /** False follows nothing and reports `ended`. Default true. */
+  enabled?: boolean;
 };
 
 const withAfter = (url: string, after: number) =>
@@ -50,7 +58,7 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const latest = useRef(opts);
   latest.current = opts;
-  const { url, queryKey } = opts;
+  const { url, queryKey, enabled = true } = opts;
   const keyText = JSON.stringify(queryKey);
   const names = Object.keys(opts.events).sort().join("\n");
 
@@ -63,6 +71,7 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
     let requests = new AbortController();
     let attempt = 0;
     let stopped = false;
+    let done = false;
     // The highest cursor seen: removing the newest item from the cache (an archive) must not make
     // the next reconnect or poll ask for it again.
     let high = 0;
@@ -70,9 +79,11 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
       high = Math.max(high, latest.current.cursor(client.getQueryData<T>(key)));
       return high;
     };
+    const isEnded = () => latest.current.ended?.(client.getQueryData<T>(key)) ?? false;
     const write = (next: (prev: T | undefined) => T) => {
       client.setQueryData<T>(key, next);
       after();
+      if (isEnded()) finish();
     };
 
     const stopPolling = () => {
@@ -81,22 +92,25 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
       requests.abort();
       requests = new AbortController();
     };
-    const startPolling = () => {
+    const ensurePoll = () => {
       const fallback = latest.current.poll;
-      if (!fallback) return setStatus("offline");
-      setStatus("polling");
-      if (poll) return;
+      if (!fallback || poll) return;
       poll = setInterval(async () => {
         try {
           const res = await fetch(withAfter(fallback.url, after()), { signal: requests.signal });
           if (!res.ok) return;
           const body: unknown = await res.json();
-          if (stopped || requests.signal.aborted) return;
+          if (stopped || done || requests.signal.aborted) return;
           write((prev) => fallback.apply(prev, body));
         } catch {
           // a failed poll waits for the next tick
         }
       }, STREAM_POLL_MS);
+    };
+    const startPolling = () => {
+      if (!latest.current.poll) return setStatus("offline");
+      setStatus("polling");
+      ensurePoll();
     };
     const close = () => {
       source?.close();
@@ -104,12 +118,21 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
       clearTimeout(retry);
       stopPolling();
     };
+    const finish = () => {
+      done = true;
+      close();
+      setStatus("ended");
+    };
+    const begin = () => {
+      if (latest.current.poll?.whileLive) ensurePoll();
+      connect();
+    };
     const connect = () => {
-      if (stopped) return;
+      if (stopped || done) return;
       const es = new EventSource(withAfter(url, after()));
       source = es;
       es.addEventListener("open", () => {
-        stopPolling();
+        if (!latest.current.poll?.whileLive) stopPolling();
         setStatus("live");
       });
       for (const name of Object.keys(latest.current.events)) {
@@ -127,6 +150,7 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
         });
       }
       es.addEventListener("error", () => {
+        if (done) return;
         es.close();
         if (source === es) source = null;
         startPolling();
@@ -135,22 +159,27 @@ export const useEventStream = <T>(opts: EventStreamOptions<T>): { status: Stream
       });
     };
     const onVisibility = () => {
+      if (done) return;
       close();
       if (document.hidden) return setStatus("paused");
       attempt = 0;
       setStatus("connecting");
-      connect();
+      begin();
     };
 
+    if (!enabled || isEnded()) {
+      setStatus("ended");
+      return;
+    }
     if (document.hidden) setStatus("paused");
-    else connect();
+    else begin();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       stopped = true;
       close();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [client, url, keyText, names]);
+  }, [client, url, keyText, names, enabled]);
 
   return { status };
 };
