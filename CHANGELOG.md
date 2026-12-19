@@ -4,6 +4,12 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- `use-server-exports` no longer flags a wrapped action (`defineAction(...)`) whose `async` handler, or handler typed to return a `Promise`, sits on a later line.
+- `accessible-auth` skips masked fields outside the auth paths that are marked for password managers to ignore (`data-1p-ignore`, `data-lpignore`, `data-bwignore`): those hold stored secrets such as API keys, not sign-in credentials.
+- `url-writes` allows the `useUrlParams` helper wherever the app keeps it, not only at `src/components/shared/use-url-params.ts`.
+
 ## [1.0.0] - 2026-12-18
 
 First public release.

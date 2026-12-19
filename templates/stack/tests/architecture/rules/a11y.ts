@@ -43,6 +43,7 @@ const POSITIVE_TAB = /tab[iI]ndex=(?:\{\s*([1-9]\d*)\s*\}|"([1-9]\d*)")/;
 const DRAG = /\bonDrag\w*=|\bonPan\w*=|\bdrag=|\bReorder\.|\buseDragControls\b|\bdragControls=/;
 const AUTH_PATH = /(?:\(auth\)\/|components\/auth\/)/;
 const SECRET_FIELD = /["']password["']|one-time-code/;
+const STORED_SECRET = /\bdata-(?:1p-ignore|lpignore|bwignore)\b/;
 const BLOCKS = /\bonPaste=|autoComplete=\{?\s*["']off["']/;
 const SKIP_WALK = /data-a11y-skip-walk/;
 
@@ -139,13 +140,17 @@ export const checkDragAlternative = (root: string): Violation[] =>
 
 /**
  * Sign-in fields that block paste or autofill (WCAG 3.3.8): password managers must work.
+ * Outside the auth paths, a masked field marked for password managers to skip
+ * (`data-1p-ignore`, `data-lpignore`, `data-bwignore`) holds a stored secret such as an API
+ * key, not a sign-in credential, so turning autofill off there is right.
  * @param root Project root.
  */
 export const checkAccessibleAuth = (root: string): Violation[] =>
   tsx(root)
     .filter((file) => {
       const text = source(root, file);
-      return (AUTH_PATH.test(file) || SECRET_FIELD.test(text)) && BLOCKS.test(text);
+      const signIn = AUTH_PATH.test(file) || (SECRET_FIELD.test(text) && !STORED_SECRET.test(text));
+      return signIn && BLOCKS.test(text);
     })
     .map((file) =>
       violation("accessible-auth", file, "sign-in fields must allow paste and autocomplete"),

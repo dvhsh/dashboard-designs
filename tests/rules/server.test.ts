@@ -48,6 +48,22 @@ describe("checkUseServerExports", () => {
     expect(actions("const c = 1;\nexport { c };")).toHaveLength(1);
   });
 
+  test("wrapped actions with async on a later line pass", () => {
+    expect(
+      actions(
+        'export const save = defineAction(\n  { permission: "x", revalidate: () => ["/a"] },\n  async (input) => input,\n);',
+      ),
+    ).toEqual([]);
+    expect(
+      actions(
+        "export const run = defineAction(\n  { p: 1 },\n  (ctx, id: string): Promise<Result> =>\n    send(id),\n);",
+      ),
+    ).toEqual([]);
+    expect(
+      actions("export const LIMITS = wrap(\n  { a: 1 },\n);"),
+    ).toHaveLength(1);
+  });
+
   test("files without the directive are ignored", () => {
     expect(
       checkUseServerExports(project({ "src/lib/x.ts": "export const A = 1;" })),
