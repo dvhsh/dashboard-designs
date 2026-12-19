@@ -4,6 +4,10 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- `useEventStream` takes `ended` (close for good once the data says the job finished), `enabled`, and `poll.whileLive` (poll the whole time, for a proxy that buffers frames). `StreamStatus` gains `ended`.
+
 ### Fixed
 
 - `use-server-exports` no longer flags a wrapped action (`defineAction(...)`) whose `async` handler, or handler typed to return a `Promise`, sits on a later line.
