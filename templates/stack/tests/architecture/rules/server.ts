@@ -11,6 +11,27 @@ import { read, sourceFiles, stripComments, type Violation } from "./files";
 const ALLOWED_EXPORT =
   /^export\s+(?:default\s+)?(?:async\s+function\b|const\s+\w+\s*(?::(?:[^=;]|=>)+?)?=(?!>)\s*(?:async\b|\w+\([^)]*\basync\b))/;
 const LOCAL_EXPORT = /^export\s*\{([^}]*)\}\s*;?\s*$/;
+/** `export const x = wrapper(` whose call carries an async function, or one typed to return a Promise, in its arguments. */
+const WRAPPED_ASYNC =
+  /^export\s+const\s+\w+\s*(?::[^=]+)?=\s*\w+\(.*(?:\basync\b|\)\s*:\s*Promise<)/;
+
+/**
+ * The export starting at line `i`, joined onto one line until its brackets close, so a wrapper
+ * call that puts `async` on a later line (`defineAction(\n  { ... },\n  async () => ...`) is seen whole.
+ */
+const statement = (lines: string[], i: number): string => {
+  let depth = 0;
+  const parts: string[] = [];
+  for (const line of lines.slice(i, i + 200)) {
+    parts.push(line.trim());
+    for (const ch of line) {
+      if (ch === "(" || ch === "{" || ch === "[") depth++;
+      else if (ch === ")" || ch === "}" || ch === "]") depth--;
+    }
+    if (depth <= 0) break;
+  }
+  return parts.join(" ");
+};
 
 /** Names declared async in a file: `async function a` or `const a = async`. */
 const asyncNames = (code: string): Set<string> =>
@@ -30,10 +51,11 @@ export const checkUseServerExports = (root: string): Violation[] => {
   return sourceFiles(root).flatMap((file) => {
     const code = stripComments(read(root, file));
     if (!/^\s*["']use server["']/.test(code)) return [];
-    return code
-      .split("\n")
-      .filter((line) => {
+    const lines = code.split("\n");
+    return lines
+      .filter((line, i) => {
         if (!/^export\b/.test(line) || ALLOWED_EXPORT.test(line)) return false;
+        if (WRAPPED_ASYNC.test(statement(lines, i))) return false;
         const local = LOCAL_EXPORT.exec(line)?.[1];
         if (!local) return true;
         const names = asyncNames(code);

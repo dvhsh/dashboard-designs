@@ -125,9 +125,16 @@ describe("accessible-auth", () => {
       "src/components/settings/pw.tsx": tsx(
         '<input type={show ? "text" : "password"} autoComplete={"off"} />',
       ),
+      "src/components/integrations/api-key.tsx": tsx(
+        '<input type="password" autoComplete="off" data-1p-ignore />',
+      ),
+      "src/app/(auth)/sign-in/key.tsx": tsx(
+        '<input type="password" autoComplete="off" data-1p-ignore />',
+      ),
     });
     expect(files(checkAccessibleAuth(root))).toEqual([
       "src/app/(auth)/register/page.tsx",
+      "src/app/(auth)/sign-in/key.tsx",
       "src/app/(auth)/sign-in/page.tsx",
       "src/components/settings/pw.tsx",
     ]);

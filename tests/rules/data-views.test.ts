@@ -27,6 +27,8 @@ describe("data-view rules", () => {
         "export const V = () => <tr aria-hidden><td /></tr>;",
       "src/components/shared/use-url-params.ts":
         "const n = new URLSearchParams(p); router.push(`${pathname}?${qs}`);",
+      "src/hooks/shared/use-url-params.ts":
+        "const n = new URLSearchParams(p); router.replace(`?${n}`);",
       "src/lib/data-views/page-href.ts":
         "const next = new URLSearchParams(params.toString());",
       "src/components/records/cols.tsx": `const COLUMNS = [

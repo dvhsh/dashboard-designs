@@ -55,7 +55,7 @@ export const checkRawTables = (root: string): Violation[] =>
 const HAND_BUILT = /\brouter\.(?:push|replace)\(\s*(?:`[^`]*\?|["'][^"']*\?)/;
 const NAVIGATES = /\brouter\.(?:push|replace)\(/;
 const URL_ALLOWED = (file: string) =>
-  file === "src/components/shared/use-url-params.ts" || file.startsWith("src/lib/data-views/");
+  file.endsWith("/use-url-params.ts") || file.startsWith("src/lib/data-views/");
 
 /**
  * Query strings reach the router only through useUrlParams (or pageHref), so unrelated keys survive
