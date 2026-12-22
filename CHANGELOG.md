@@ -12,6 +12,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - `bun run e2e <pair>` builds a new app with the commands in the `dashboard-stack` skill and runs its audit, lint, typecheck, `test:ci` and build. CI runs it for all four database and target pairs on every pull request and weekly.
 - Notes: once turned on, skills record workarounds and corrections in `~/.dashboard-designs/`, on your machine only. A note that names the app, or holds a home path, URL or email, is refused.
 - `dashboard-learn` skill: turns notes into an issue or a tested pull request, for the maintainer or from anyone's fork. `notes.ts scan` first looks for private names in everything a push would publish, and nothing is posted without your yes.
+- A push hook (`.githooks/pre-push`) stops a push that contains a private name, and a test fails when planning docs or home folder paths are committed.
 - `render.ts --over <template-dir>` lets a layer replace files an earlier layer rendered, as long as they have not been edited.
 
 ### Fixed

@@ -52,8 +52,13 @@ export const nameMatcher = (name: string): RegExp => {
     : new RegExp(body, "i");
 };
 
+/** A path into someone's home folder: it gives away how they name and keep their projects. */
+export const HOME_FOLDER =
+  /~\/(?:Documents|Desktop|Downloads|Projects|Developer|Code|dev|src|work)\/[\w.-]+/gi;
+
 /** Personal or private strings that need no list: home paths and real email addresses. */
 const GENERIC = [
+  HOME_FOLDER,
   /(?:\/Users|\/home)\/(?!you\b|me\b|user\b|node\b|bun\b|runner\b)[\w.-]+/g,
   /[\w.+-]+@(?!(?:[\w-]+\.)*example\.(?:com|org|net)\b)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi,
 ];
@@ -297,22 +302,28 @@ const added = (diff: string): string =>
  * @param repo This plugin's checkout.
  * @param base Branch or commit that is public already.
  * @param extra More text, by label.
+ * @param head The commit being pushed. Without it: HEAD, and work not committed yet.
  * @returns What it found, and names it did not look for because `base` contains them.
  */
 export const scan = (
   repo: string,
   base: string,
   extra: Record<string, string> = {},
+  head?: string,
 ): { leaks: Leak[]; skipped: string[] } => {
   const publicText = git(repo, "grep", "-hI", "", base, "--", ".");
   const { secret, skipped } = secretNames(publicText);
 
   const texts: [string, string][] = [
     ["branch name", git(repo, "branch", "--show-current")],
-    ["uncommitted changes", added(git(repo, "diff", "--text", "HEAD"))],
+    ...(head
+      ? []
+      : ([
+          ["uncommitted changes", added(git(repo, "diff", "--text", "HEAD"))],
+        ] as [string, string][])),
     ...Object.entries(extra),
   ];
-  for (const sha of git(repo, "rev-list", `${base}..HEAD`)
+  for (const sha of git(repo, "rev-list", `${base}..${head ?? "HEAD"}`)
     .split("\n")
     .filter(Boolean)) {
     const short = sha.slice(0, 7);
@@ -326,7 +337,10 @@ export const scan = (
       added(git(repo, "show", "-m", "--text", "--format=", sha)),
     ]);
   }
-  for (const file of git(repo, "ls-files", "-oz", "--exclude-standard")
+  for (const file of (head
+    ? ""
+    : git(repo, "ls-files", "-oz", "--exclude-standard")
+  )
     .split("\0")
     .filter(Boolean))
     texts.push([
@@ -354,7 +368,7 @@ const USAGE = `Usage: bun notes.ts <command>
   done <id>...                mark notes as dealt with
   private <name>...           names the scan must keep out, such as clients
   check --text <file>         private names in a text you are about to post, such as an issue
-  scan [--base main] [--text <file>]   private names in what a push would publish`;
+  scan [--base main] [--head <commit>] [--text <file>]   private names in what a push would publish`;
 
 const main = (): number => {
   const { values, positionals } = parseArgs({
@@ -367,6 +381,7 @@ const main = (): number => {
       fix: { type: "string" },
       base: { type: "string", default: "main" },
       text: { type: "string" },
+      head: { type: "string" },
     },
   });
   const [command, ...rest] = positionals;
@@ -426,6 +441,7 @@ const main = (): number => {
       values.text
         ? { [values.text]: fs.readFileSync(values.text, "utf8") }
         : {},
+      values.head,
     );
     if (skipped.length > 0)
       console.log(

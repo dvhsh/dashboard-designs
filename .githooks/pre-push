@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stops a push that would publish a private project name. Turn on with: git config core.hooksPath .githooks
+none=0000000000000000000000000000000000000000
+while read -r _ local_sha _ _; do
+  [ "$local_sha" = "$none" ] && continue
+  bun scripts/notes.ts scan --base origin/main --head "$local_sha" || exit 1
+done
