@@ -11,8 +11,7 @@ import { MAX_PROMPT_BYTES, TEXT_MODEL } from "@/constants/ai";
 import { type AiLike, runText, summarizeRoute, workerAi } from "@/lib/ai";
 import type { Actor } from "@/lib/auth/actor";
 import type { RouteDeps } from "@/lib/http/define-route";
-import { createRateLimiter } from "@/lib/http/rate-limit";
-import { memoryKv } from "@/lib/kv";
+import { frozenLimiter } from "../_helpers/limiter";
 
 const APP = "http://localhost:3000";
 
@@ -22,7 +21,7 @@ const fakeAi = (response = "short") => {
 };
 
 const deps = (actor: Actor | null): RouteDeps => {
-  const limiter = createRateLimiter({ kv: memoryKv() });
+  const limiter = frozenLimiter();
   return {
     appUrl: APP,
     actor: async () => actor,
