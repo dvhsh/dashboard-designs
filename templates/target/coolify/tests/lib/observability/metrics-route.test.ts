@@ -9,14 +9,13 @@
 import { describe, expect, test } from "vitest";
 import type { Actor } from "@/lib/auth/actor";
 import type { RouteDeps } from "@/lib/http/define-route";
-import { createRateLimiter } from "@/lib/http/rate-limit";
-import { memoryKv } from "@/lib/kv";
 import { metricsRoute } from "@/lib/observability/metrics-route";
+import { frozenLimiter } from "../../_helpers/limiter";
 
 const APP = "http://localhost:3000";
 
 const deps = (actor: Actor | null = null) => {
-  const limiter = createRateLimiter({ kv: memoryKv() });
+  const limiter = frozenLimiter();
   const d: RouteDeps = {
     appUrl: APP,
     actor: async () => actor,
