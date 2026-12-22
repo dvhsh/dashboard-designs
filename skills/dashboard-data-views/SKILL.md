@@ -80,7 +80,7 @@ await invoices.findCursorPage({ ...options, after: query.cursor, before: query.b
 - Declare a sort index for each field a big list sorts by: `defineCollection("invoices", [{ fields: ["amount"], sort: true }])`. Without one, every page sorts all the matching rows.
 - Numbers sort as numbers. Null and missing come first when ascending. Keep a field to one type: the databases order mixed types differently.
 - Search is "contains", ignoring case (on D1, only for ASCII letters). It reads every row the other filters leave, so narrow big tables with `where` or `range` first.
-- `findPage` counts on every call. When the total is slow or nobody needs it, use `findCursorPage`.
+- `findPage` counts on every call, which reads every matching row (D1 bills for each one). When the total is slow or nobody needs it, use `findCursorPage`.
 - `findMany` is for work through all rows by id, not for list pages.
 - Something these cannot express (a join, a sum, full-text search) is a new `Repo` method: add it to `src/lib/db/types.ts` and `adapter.ts`, with cases in `tests/_helpers/db-contract.ts`. Only the adapter may import a driver (`db-driver-isolation`).
 
