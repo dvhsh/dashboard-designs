@@ -36,3 +36,7 @@ People belong to workspaces, with a role in each (`owner`, `admin` or `member`).
 
 - Personal data (uploads, notifications) stays per person, not per workspace.
 - Workspace actions answer one generic "refused" message when the plugin says no. The role check is the plugin's.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

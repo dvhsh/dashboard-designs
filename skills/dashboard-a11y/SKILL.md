@@ -101,3 +101,7 @@ bun run bench:mobile
 ```
 
 No overlays. An "accessibility widget" fixes nothing and breaks assistive technology.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

@@ -134,3 +134,7 @@ bun run test tests/architecture tests/components
 ```
 
 Then try it with reduced motion on, with keyboard only, and on a touch device.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

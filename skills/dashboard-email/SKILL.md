@@ -87,3 +87,7 @@ Then, with a real key on a test domain:
 3. Use the link, then use it again: the second time says it has expired or was used.
 4. Make an invite with **Email the link** ticked, and register from the email.
 5. On Workers, repeat step 2 after `wrangler deploy` to a preview.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

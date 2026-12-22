@@ -57,3 +57,7 @@ Shiki runs as a rehype plugin in `next.config.ts`. Turbopack takes plugins only 
 ## Not here
 
 MDX from the database or from users would need a runtime compiler, and Workers cannot `eval`. Keep that content as plain text or Markdown rendered without components. Help search, versioned docs and a public docs site are out of scope.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

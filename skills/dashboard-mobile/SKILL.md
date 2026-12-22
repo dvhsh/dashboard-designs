@@ -101,3 +101,7 @@ bun run bench:mobile --build && bun run bench:a11y
 ```
 
 Then open it on a real phone: the Menu opens and closes, nothing scrolls sideways, every control is easy to tap, and the layout holds when the browser bar hides.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

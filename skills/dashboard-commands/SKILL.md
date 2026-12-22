@@ -109,3 +109,7 @@ bun run test tests/architecture
 ```
 
 Then press ⌘K and `?` on the page, type in a field and check that plain-key shortcuts stay quiet, open a dialog and check that shortcuts wait for it, and open the palette from `CommandButton` on a phone-sized window.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

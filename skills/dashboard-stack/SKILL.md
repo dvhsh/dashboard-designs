@@ -184,3 +184,7 @@ For an existing app. Change nothing without approval.
 - Versions installed.
 - Gate result (`bun run check` output tail).
 - Template drift, if any.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

@@ -78,3 +78,7 @@ Data is not interface text. Record cells, activity items, chart ticks and chart 
 | `i18n-links` | `next/link`, or `redirect`, `permanentRedirect`, `useRouter` or `usePathname` from `next/navigation`, outside `src/i18n/` | Import from `@/i18n/navigation`. |
 
 `i18n-keys` counts a key as used when its full key appears in a string, when its path appears in a file that opens its namespace (`useTranslations("records")`, `getTranslations({ namespace })` or an `i18n-namespace:` header), or when a template literal starts with it (`` `kinds.${kind}` ``).
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

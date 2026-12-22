@@ -36,3 +36,7 @@ await notify(
 
 - The bell polls rather than streams. Server-sent events are per instance, so reaching one person across instances would need pub/sub, or a Durable Object on Workers.
 - The email settings live on `/notifications`, next to the inbox they control.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.
