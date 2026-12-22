@@ -1,6 +1,6 @@
 ---
 name: dashboard-motion
-description: Use when adding or reviewing animation, transitions or interaction feedback in a dashboard-designs app - button press, tabs, counters, expanding cards, sorting, drag and drop, swipe, undo, theme switching, progress, skeleton-to-content, input errors, hold to confirm, toolbars, empty states, spotlight, magnetic buttons, particles, overscroll, origin-aware menus and popovers, dropdown morph, search expand, button to progress, text swaps, checkmark draw, toggle squash, odometer, number pop, shimmer text, text reveal, input clear, avatar fan-out, toast stack, theme wipe, drag lift, and the expressive tier (liquid heart like button, gooey plus, text decode, confetti, 3D and velocity tilt, card stack, carousel depth, organic shimmer) - or when motion feels slow, bouncy, janky or distracting. Stage 3 of the dashboard-designs flow. Triggers on "transitions", "micro-interactions list", "expressive", "playful", "confetti", "like button", "odometer", "text decode", "tilt", "popover", "dropdown", "animate", "animation", "transition", "motion", "framer", "spring", "easing", "duration", "reduced motion", "micro-interaction", "feels janky".
+description: Use when adding or reviewing animation, transitions or interaction feedback in a dashboard-designs app - buttons, tabs, menus, cards, counters, text changes, sorting, drag and drop, swipe, undo, theme switching, progress, skeleton-to-content, input feedback, toasts, and playful effects (spotlight, particles, confetti, tilt, carousels) - or when motion feels slow, bouncy, janky or distracting. Stage 3 of the dashboard-designs flow. Triggers on "transitions", "micro-interactions list", "expressive", "playful", "confetti", "like button", "odometer", "text decode", "tilt", "popover", "dropdown", "animate", "animation", "transition", "motion", "framer", "spring", "easing", "duration", "reduced motion", "micro-interaction", "feels janky".
 ---
 
 # Dashboard motion rules
@@ -69,8 +69,6 @@ All live in `src/components/shared/motion/`.
 | Shared element | `SharedElement` with `sharedName(kind, id)` | a list item that opens its own page: wrap the item's title and the page's `<h1>` with the same name, and the browser morphs one into the other (View Transitions; no config on Next 16.3+). One name per item, unique on the page |
 | Hover menu | `HoverMenu` | hover submenus. Menu aim (`src/lib/ui/menu-aim.ts`) keeps the open submenu while the pointer crosses other items on its way there, on either side. Click and ArrowRight open it too. Click menus don't need it |
 | Expanding cards | `ExpandingCard` | detail on demand; content around reflows |
-| Magnetic buttons | `Magnetic` | decorative, see limits |
-| Mouse spotlight | `Spotlight` | decorative, see limits |
 | Icon morphing | `MorphIcon` | one control, two states (copy/copied) |
 | Expanding buttons | `ExpandingButton` | icon toolbars; label is always the name |
 | Slide direction | `SlideDirection` | steps, tabs, paging |
@@ -81,19 +79,12 @@ All live in `src/components/shared/motion/`.
 | Progress indicators | `RouteProgress`, `ProgressBar` | navigation; uploads and jobs |
 | Skeleton transition | `FadeIn` (streamed), `Reveal` (client data) | every skeleton swap; no shift |
 | Input feedback | `FieldFeedback` | shake on a new error, tick on save |
-| Elastic overscroll | `Overscroll` | decorative, see limits |
 | Swipe actions | `SwipeRow` | touch lists; Tab onto an action opens the row, Tab away shuts it |
 | Hold to confirm | `HoldToConfirm` | irreversible actions only |
 | Floating toolbar | `FloatingToolbar` | bulk actions for a selection |
-| Particle feedback | `useParticles` | decorative, see limits |
 | Multi-selection stacking | `SelectionStack` | showing what a bulk action touches |
 | Empty-state transition | `EmptyState` | list to empty and back |
 | Staggered entrance | `Stagger` | first paint of card grids and sections |
-
-New strict patterns:
-
-| Pattern | Use | When / never |
-|---|---|---|
 | Origin-aware menu | `PopoverMotion` | every menu, dropdown and popover; `side` is where it opens |
 | Dropdown morph | `MenuMorph` | submenus and confirm steps inside one surface |
 | Search expand | `SearchExpand` | search in a crowded toolbar; Escape returns focus |
@@ -124,7 +115,7 @@ New strict patterns:
 | Card stack hover | `CardStack` | a fan of reports or templates |
 | Carousel depth | `CarouselDepth` | showcase slides (plans, onboarding); arrow keys |
 | Organic shimmer | `OrganicShimmer` | a hero or empty state that should feel alive |
-| Magnetic, spotlight, overscroll, particles | `Magnetic`, `Spotlight`, `Overscroll`, `useParticles` | one per view, as before |
+| Magnetic, spotlight, overscroll, particles | `Magnetic`, `Spotlight`, `Overscroll`, `useParticles` | decorative; at most one per view, never in tables or forms |
 
 Every expressive pattern shows its end state under reduced motion, stays interruptible, and keeps keyboard and screen readers whole.
 

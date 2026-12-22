@@ -17,6 +17,7 @@ const READY_TIMEOUT_MS = 60_000;
  * connect to none of them. Real values in the shell or .env files are overridden.
  */
 const BENCH_ENV = {
+  APP_URL: "http://localhost:3000",
   DATABASE_URL: "postgres://u:p@localhost:5432/x",
   REDIS_URL: "redis://localhost:6379",
   BETTER_AUTH_SECRET: "x".repeat(32),

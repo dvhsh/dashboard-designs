@@ -33,4 +33,9 @@ describe("respond", () => {
     expect(res.headers.get("x-a")).toBe("1");
     expect((await res.json()).error.code).toBe("FORBIDDEN");
   });
+
+  test("noStore keeps no-transform, so proxies leave an event stream alone", () => {
+    const stream = new Response("", { headers: { "cache-control": "no-cache, no-transform" } });
+    expect(noStore(stream).headers.get("cache-control")).toBe("no-store, no-transform");
+  });
 });

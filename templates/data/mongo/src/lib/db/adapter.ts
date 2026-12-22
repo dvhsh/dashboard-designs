@@ -15,17 +15,27 @@ import {
   MongoError,
   MongoServerError,
 } from "mongodb";
+import {
+  type CleanList,
+  clampPage,
+  cleanList,
+  type Seek,
+  seekOf,
+  toCursorPage,
+} from "@/lib/db/list";
 import { withRetry } from "@/lib/db/retry";
 import {
   assertId,
   assertName,
   type Collection,
+  type CursorPageOptions,
   cleanFields,
   cleanWhere,
   type Db,
   type Doc,
   type FindManyOptions,
   type MigrateAuthDeps,
+  type OffsetPageOptions,
   pageSize,
   type Repo,
   type Where,
@@ -65,6 +75,42 @@ const toFilter = (where: Record<string, unknown> = {}): Filter<Stored> =>
       { $eq: value },
     ]),
   ) as Filter<Stored>;
+
+/** The stored name of a field: the id lives in `_id`. */
+const stored = (field: string): string => (field === "id" ? "_id" : field);
+
+/** A list's filter, ranges and search. The text is escaped, so it is never read as a pattern. */
+const listFilter = ({ where, bounds, search }: CleanList): Record<string, unknown>[] => {
+  const clauses: Record<string, unknown>[] = [
+    toFilter(where),
+    ...bounds.map((b) => ({ [stored(b.field)]: { [`$${b.op}`]: b.value } })),
+  ];
+  if (search) {
+    const $regex = search.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    clauses.push({ $or: search.fields.map((f) => ({ [stored(f)]: { $regex, $options: "i" } })) });
+  }
+  return clauses;
+};
+
+/** The rows past a cursor. `$gt` and `$lt` never match null, so nulls (first in order) are added by hand. */
+const pastFilter = (
+  from: NonNullable<Seek["from"]>,
+  sortBy: string,
+  desc: boolean,
+): Record<string, unknown> => {
+  const op = desc ? "$lt" : "$gt";
+  const id = { _id: { [op]: from.id } };
+  if (sortBy === "id") return id;
+  const ties = { [sortBy]: { $eq: from.v }, ...id };
+  if (from.v === null) return desc ? ties : { $or: [ties, { [sortBy]: { $ne: null } }] };
+  const past = [{ [sortBy]: { [op]: from.v } }, ties];
+  return { $or: desc ? [...past, { [sortBy]: { $eq: null } }] : past };
+};
+
+const sortOf = (sortBy: string, desc: boolean): Record<string, 1 | -1> => {
+  const dir = desc ? -1 : 1;
+  return sortBy === "id" ? { _id: dir } : { [sortBy]: dir, _id: dir };
+};
 
 /** Duplicate keys surface as CONFLICT; everything else is rethrown as-is. */
 const conflicts = async <R>(run: () => Promise<R>): Promise<R> => {
@@ -119,6 +165,36 @@ const repoFor = <T extends Doc>(
         .toArray();
       const items = rows.slice(0, size).map((row) => toDoc<T>(row) as T);
       return { items, next: rows.length > size ? (items.at(-1)?.id ?? null) : null };
+    },
+    findPage: async ({ page, ...options }: OffsetPageOptions<T> = {}) => {
+      const list = cleanList(options);
+      const filter = { $and: listFilter(list) } as Filter<Stored>;
+      const total = await col.countDocuments(filter, opts);
+      const at = clampPage(page, total, list.size);
+      const found = await col
+        .find(filter, opts)
+        .sort(sortOf(list.sortBy, list.desc))
+        .skip((at - 1) * list.size)
+        .limit(list.size)
+        .toArray();
+      return { rows: found.map((row) => toDoc<T>(row) as T), total, page: at, size: list.size };
+    },
+    findCursorPage: async ({ after, before, ...options }: CursorPageOptions<T> = {}) => {
+      const list = cleanList(options);
+      const seek = seekOf({ after, before });
+      const desc = list.desc !== seek.back;
+      const clauses = listFilter(list);
+      if (seek.from) clauses.push(pastFilter(seek.from, list.sortBy, desc));
+      const found = await col
+        .find({ $and: clauses } as Filter<Stored>, opts)
+        .sort(sortOf(list.sortBy, desc))
+        .limit(list.size + 1)
+        .toArray();
+      return toCursorPage(
+        found.map((row) => toDoc<T>(row) as T),
+        list,
+        seek,
+      );
     },
     insert: (input) =>
       conflicts(async () => {
@@ -211,12 +287,14 @@ const ensureIndexes = async (
   const db = client.db(dbName);
   await Promise.all(
     collections.flatMap((collection) =>
-      (collection.indexes ?? []).map((index) =>
-        db
+      (collection.indexes ?? []).map((index) => {
+        // A sort index ends in the id, the tie-breaker lists order by.
+        const keys = index.sort ? [...index.fields, "_id"] : index.fields;
+        return db
           .collection(collection.name)
-          .createIndex(Object.fromEntries(index.fields.map((f) => [f, 1])), {
+          .createIndex(Object.fromEntries(keys.map((f) => [f, 1])), {
             unique: index.unique ?? false,
-            name: `${collection.name}_${index.fields.join("_")}`,
+            name: `${collection.name}_${keys.join("_")}`,
             // Unique ignores documents where a field is missing or null, as on Postgres.
             ...(index.unique
               ? {
@@ -226,8 +304,8 @@ const ensureIndexes = async (
                 }
               : {}),
           })
-          .catch(onError),
-      ),
+          .catch(onError);
+      }),
     ),
   );
 };

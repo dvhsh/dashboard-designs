@@ -11,16 +11,16 @@
 "use client";
 
 import { useCallback } from "react";
-import { signOutAction } from "@/app/[locale]/(dashboard)/settings/actions";
 
 /** Full-page navigation; injectable for tests. */
 const assign = (to: string) => window.location.assign(to);
 
 /**
  * Returns the sign-out handler.
+ * @param end Ends the session on the server and answers the sign-in path (`signOutAction`).
  * @param go Navigates to the sign-in page (defaults to a full page load).
  */
-export const useSignOut = (go: (to: string) => void = assign) =>
+export const useSignOut = (end: () => Promise<string>, go: (to: string) => void = assign) =>
   useCallback(async () => {
-    go(await signOutAction());
-  }, [go]);
+    go(await end());
+  }, [end, go]);

@@ -11,17 +11,20 @@ import { createHash } from "node:crypto";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { Pool } from "pg";
+import { type CleanList, clampPage, cleanList, seekOf, toCursorPage } from "@/lib/db/list";
 import { withRetry } from "@/lib/db/retry";
 import {
   assertId,
   assertName,
   type Collection,
+  type CursorPageOptions,
   cleanFields,
   cleanWhere,
   type Db,
   type Doc,
   type FindManyOptions,
   type MigrateAuthDeps,
+  type OffsetPageOptions,
   pageSize,
   type Repo,
   type Scalar,
@@ -105,6 +108,37 @@ const whereSql = (where: Record<string, Scalar>, params: unknown[]): string => {
   return clauses.length > 0 ? clauses.join(" and ") : "true";
 };
 
+/**
+ * What a field sorts by: its JSON value, so numbers sort as numbers. Null and missing come first,
+ * as on the other databases. ensureSchema indexes this same expression.
+ */
+const sortKey = (field: string): string =>
+  field === "id" ? "id" : `coalesce(doc->'${assertName(field)}', 'null'::jsonb)`;
+
+/** One comparison with a value of its own JSON type; strings compare by their bytes. */
+const compareSql = (field: string, op: string, value: Scalar, params: unknown[]): string =>
+  typeof value === "string"
+    ? `(jsonb_typeof(doc->'${field}') = 'string' and (doc->>'${field}') collate "C" ${op} $${params.push(value)})`
+    : `(jsonb_typeof(doc->'${field}') = jsonb_typeof($${params.push(JSON.stringify(value))}::jsonb) and doc->'${field}' ${op} $${params.length}::jsonb)`;
+
+const OPS = { gte: ">=", lt: "<" } as const;
+
+/** SQL for a list's filter, ranges and search. LIKE wildcards in the text are escaped. */
+const listSql = ({ where, bounds, search }: CleanList, params: unknown[]): string => {
+  const clauses = [
+    whereSql(where, params),
+    ...bounds.map((b) => compareSql(b.field, OPS[b.op], b.value, params)),
+  ];
+  if (search) {
+    const text = `$${params.push(`%${search.text.replace(/[\\%_]/g, "\\$&")}%`)}`;
+    const hits = search.fields.map(
+      (f) => `(jsonb_typeof(doc->'${f}') = 'string' and doc->>'${f}' ilike ${text})`,
+    );
+    clauses.push(`(${hits.join(" or ")})`);
+  }
+  return clauses.join(" and ");
+};
+
 type Row = { doc: Doc };
 
 const repoFor = <T extends Doc>(
@@ -139,9 +173,9 @@ const repoFor = <T extends Doc>(
       const filter = whereSql(cleanWhere(where), params);
       if (sortBy !== undefined || atMost !== undefined) {
         const bounds = Object.entries(cleanWhere(atMost ?? {}))
-          .map(([k, v]) => ` and doc->>'${k}' <= $${params.push(String(v))}`)
+          .map(([k, v]) => ` and ${compareSql(k, "<=", v, params)}`)
           .join("");
-        const key = sortBy === undefined ? "id" : `doc->>'${assertName(sortBy)}'`;
+        const key = sortKey(sortBy ?? "id");
         const { rows } = await q.query<Row>(
           `select doc from ${t} where ${filter}${bounds} order by ${key} ${dir}, id ${dir} limit $${params.push(size)}`,
           params,
@@ -158,6 +192,49 @@ const repoFor = <T extends Doc>(
       );
       const items = rows.slice(0, size).map((row) => row.doc as T);
       return { items, next: rows.length > size ? (items.at(-1)?.id ?? null) : null };
+    },
+    findPage: async ({ page, ...options }: OffsetPageOptions<T> = {}) => {
+      const list = cleanList(options);
+      const dir = list.desc ? "desc" : "asc";
+      const params: unknown[] = [];
+      const filter = listSql(list, params);
+      const counted = await q.query<{ n: number }>(
+        `select count(*)::int as n from ${t} where ${filter}`,
+        params,
+      );
+      const total = counted.rows[0]?.n ?? 0;
+      const at = clampPage(page, total, list.size);
+      const limit = `limit $${params.push(list.size)} offset $${params.push((at - 1) * list.size)}`;
+      const { rows } = await q.query<Row>(
+        `select doc from ${t} where ${filter} order by ${sortKey(list.sortBy)} ${dir}, id ${dir} ${limit}`,
+        params,
+      );
+      return { rows: rows.map((row) => row.doc as T), total, page: at, size: list.size };
+    },
+    findCursorPage: async ({ after, before, ...options }: CursorPageOptions<T> = {}) => {
+      const list = cleanList(options);
+      const seek = seekOf({ after, before });
+      const desc = list.desc !== seek.back;
+      const dir = desc ? "desc" : "asc";
+      const key = sortKey(list.sortBy);
+      const params: unknown[] = [];
+      let filter = listSql(list, params);
+      if (seek.from) {
+        const op = desc ? "<" : ">";
+        filter +=
+          list.sortBy === "id"
+            ? ` and id ${op} $${params.push(seek.from.id)}`
+            : ` and (${key}, id) ${op} ($${params.push(JSON.stringify(seek.from.v))}::jsonb, $${params.push(seek.from.id)})`;
+      }
+      const { rows } = await q.query<Row>(
+        `select doc from ${t} where ${filter} order by ${key} ${dir}, id ${dir} limit $${params.push(list.size + 1)}`,
+        params,
+      );
+      return toCursorPage(
+        rows.map((row) => row.doc as T),
+        list,
+        seek,
+      );
     },
     insert: (input) =>
       write(q, inTx, async () => {
@@ -257,17 +334,25 @@ export const ensureSchema = (
       );
       const statements = [
         `create index if not exists "${indexName(name, ["(doc)"])}" on ${t} using gin (doc jsonb_path_ops)`,
-        ...(collection.indexes ?? []).flatMap((index) => [
-          // Older versions built an untyped unique index under the plain name; it made 1 and "1" equal.
-          ...(index.unique ? [`drop index if exists "${indexName(name, index.fields)}"`] : []),
-          `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, index.fields, index.unique)}" on ${t} (${index.fields
-            .map((f) =>
-              index.unique
-                ? `(doc->>'${assertName(f)}'), jsonb_typeof(doc->'${assertName(f)}')`
-                : `(doc->>'${assertName(f)}')`,
-            )
-            .join(", ")})`,
-        ]),
+        ...(collection.indexes ?? [])
+          .filter((index) => index.sort)
+          .map(({ fields: [f = ""] }) => {
+            const named = indexName(name, [f, "id"]);
+            return `create index if not exists "${named}" on ${t} ((${sortKey(f)}), id)`;
+          }),
+        ...(collection.indexes ?? [])
+          .filter((index) => !index.sort)
+          .flatMap((index) => [
+            // Older versions built an untyped unique index under the plain name; it made 1 and "1" equal.
+            ...(index.unique ? [`drop index if exists "${indexName(name, index.fields)}"`] : []),
+            `create ${index.unique ? "unique " : ""}index if not exists "${indexName(name, index.fields, index.unique)}" on ${t} (${index.fields
+              .map((f) =>
+                index.unique
+                  ? `(doc->>'${assertName(f)}'), jsonb_typeof(doc->'${assertName(f)}')`
+                  : `(doc->>'${assertName(f)}')`,
+              )
+              .join(", ")})`,
+          ]),
       ];
       for (const statement of statements) {
         await q.query("savepoint schema_index");

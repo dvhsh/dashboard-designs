@@ -23,7 +23,7 @@ Every dashboard uses `src/`. These are the only entries allowed directly in `src
 | Folder | Holds | May import |
 |---|---|---|
 | `components/ui/` | Primitives (shadcn). No app knowledge. | `utils`, `constants`, packages |
-| `components/shared/` | Building blocks used by two or more areas. Generic names, plain props. | `ui`, `shared` |
+| `components/shared/` | Building blocks used by two or more areas. Generic names, plain props. | `ui`, `shared`, and anything outside `components/` except `app` |
 | `components/<area>/` | One folder per area of the app (`users/`, `billing/`). | `ui`, `shared`, own area |
 
 When a second area needs a component, move it to `shared/` and generalize it (`AvatarCard`, not `UserAvatarCard`).

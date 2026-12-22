@@ -18,7 +18,9 @@ import {
   listDeliveries,
   listEndpoints,
   redeliver,
+  rotateSecret,
   sendTest,
+  setEndpointEnabled,
   TEST_SENDS_PER_MINUTE,
 } from "@/lib/webhooks/endpoints";
 import { runDue } from "@/lib/webhooks/run";
@@ -94,4 +96,42 @@ test("test sends are capped per endpoint per minute", async () => {
   await expect(sendTest(ana.actor, endpoint.id, deps())).rejects.toMatchObject({
     code: "RATE_LIMITED",
   });
+});
+
+test("an endpoint of another workspace is not found, whatever is asked of it", async () => {
+  const ana = await workspace("ana@x.dev", "a");
+  const ben = await workspace("ben@x.dev", "b");
+  const { endpoint } = await createEndpoint(
+    ana.actor,
+    { url, events: ["project.created"] },
+    deps(),
+  );
+  const [d] = await emit(ana.orgId, "project.created", { id: "p1" }, { db, now: () => T0 });
+  const missing = { code: "NOT_FOUND" };
+  await expect(setEndpointEnabled(ben.actor, endpoint.id, false, deps())).rejects.toMatchObject(
+    missing,
+  );
+  await expect(rotateSecret(ben.actor, endpoint.id, deps())).rejects.toMatchObject(missing);
+  await expect(deleteEndpoint(ben.actor, endpoint.id, deps())).rejects.toMatchObject(missing);
+  await expect(sendTest(ben.actor, endpoint.id, deps())).rejects.toMatchObject(missing);
+  await expect(redeliver(ben.actor, d?.id as string, deps())).rejects.toMatchObject(missing);
+  expect(await listDeliveries(ben.actor, endpoint.id, deps())).toEqual([]);
+  expect(await listDeliveries(ana.actor, endpoint.id, deps())).toHaveLength(1);
+});
+
+test("an endpoint needs an event that exists", async () => {
+  const ana = await workspace("ana@x.dev", "a");
+  await expect(
+    createEndpoint(ana.actor, { url, events: ["made.up"] }, deps()),
+  ).rejects.toMatchObject({ code: "VALIDATION", message: "webhooks.errors.events" });
+});
+
+test("a new secret replaces the old one, and an endpoint turns off", async () => {
+  const ana = await workspace("ana@x.dev", "a");
+  const made = await createEndpoint(ana.actor, { url, events: ["project.created"] }, deps());
+  const next = await rotateSecret(ana.actor, made.endpoint.id, deps());
+  expect(next).toMatch(/^whsec_/);
+  expect(next).not.toBe(made.secret);
+  await setEndpointEnabled(ana.actor, made.endpoint.id, false, deps());
+  expect((await listEndpoints(ana.actor, deps()))[0]?.enabled).toBe(false);
 });

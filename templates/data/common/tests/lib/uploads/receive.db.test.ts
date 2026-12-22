@@ -133,4 +133,58 @@ describe("receiveUpload", () => {
     expect(row?.status).toBe("ready");
     expect(storage.files.get(row?.key ?? "")?.bytes).toEqual(PNG);
   });
+
+  test("a WebP is told by both of its marks", async () => {
+    const webp = new TextEncoder().encode("RIFF\0\0\0\0WEBPxx");
+    const wave = new TextEncoder().encode("RIFF\0\0\0\0WAVExx");
+    const good = await start("image/webp", webp.length);
+    expect(await failure(receiveUpload(good.id, put(webp), ana, deps()))).toBe("ok");
+    const bad = await start("image/webp", wave.length);
+    expect(await failure(receiveUpload(bad.id, put(wave), ana, deps()))).toMatch(/^415/);
+  });
+
+  test("the type is still told when the bytes come one at a time", async () => {
+    const { id } = await start("image/png", PNG.length);
+    const drip = new ReadableStream<Uint8Array>({
+      start: (c) => {
+        for (const b of PNG) c.enqueue(new Uint8Array([b]));
+        c.close();
+      },
+    });
+    const request = new Request("http://x", {
+      method: "PUT",
+      body: drip,
+      headers: { "content-length": String(PNG.length) },
+      duplex: "half",
+    } as RequestInit);
+    expect(await failure(receiveUpload(id, request, ana, deps()))).toBe("ok");
+  });
+
+  test("a length header that differs from the declaration, or no body, is refused", async () => {
+    const { id } = await start("image/png", PNG.length);
+    expect(await failure(receiveUpload(id, put(PNG, 3), ana, deps()))).toMatch(/uploadIncomplete/);
+    const empty = new Request("http://x", {
+      method: "PUT",
+      headers: { "content-length": String(PNG.length) },
+    });
+    expect(await failure(receiveUpload(id, empty, ana, deps()))).toMatch(/uploadIncomplete/);
+  });
+
+  test("a store that fails: its own refusal is kept, anything else reads as incomplete", async () => {
+    const { id } = await start("image/png", PNG.length);
+    const failing = (error: Error) => ({
+      ...deps(),
+      storage: { ...storage, put: () => Promise.reject(error) },
+    });
+    const clash = failing(new AppError("CONFLICT", "errors.fileClash"));
+    expect(await failure(receiveUpload(id, put(PNG), ana, clash))).toBe("409 errors.fileClash");
+    const disk = failing(new Error("disk full"));
+    expect(await failure(receiveUpload(id, put(PNG), ana, disk))).toMatch(/uploadIncomplete/);
+  });
+
+  test("only a signed-in person uploads: an API key finds nothing", async () => {
+    const { id } = await start("image/png", PNG.length);
+    const key: Actor = { kind: "apiKey", id: "k", userId: "ana", role: "user", permissions: {} };
+    expect(await failure(receiveUpload(id, put(PNG), key, deps()))).toMatch(/^404/);
+  });
 });

@@ -64,7 +64,7 @@ Groups, top to bottom: **Recent** (only before typing), **Pages** (from `NAV`), 
 
 ## 3. Pages
 
-Add every page to `NAV`. An href with no `page.tsx` fails `nav-routes` (route groups are ignored, `[param]` matches one segment). Add `keywords` for words users search that the label lacks (`Billing` → `["invoices", "payments"]`). Visiting a `NAV` page records it as recent. Matching ignores accents and case on both sides (`paletteFilter` in `src/lib/command/palette-filter.ts`, around cmdk's own scorer), so "resume" finds "Résumé". Typos are not forgiven beyond cmdk's gaps (`stg` finds `Settings`).
+Add every top-level page to `NAV`; a page reached from another page goes in `PARENT_LINKED` instead (`dashboard-governance`). An href with no `page.tsx` fails `nav-routes` (route groups are ignored, `[param]` matches one segment). Add `keywords` for words users search that the label lacks (`Billing` → `["invoices", "payments"]`). Visiting a `NAV` page records it as recent. Matching ignores accents and case on both sides (`paletteFilter` in `src/lib/command/palette-filter.ts`, around cmdk's own scorer), so "resume" finds "Résumé". Typos are not forgiven beyond cmdk's gaps (`stg` finds `Settings`).
 
 ## 4. Page actions
 

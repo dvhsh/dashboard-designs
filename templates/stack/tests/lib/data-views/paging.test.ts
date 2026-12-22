@@ -48,6 +48,7 @@ describe("cursors", () => {
   test("round trip", () => {
     expect(decodeCursor(encodeCursor({ v: 5, id: "a" }))).toEqual({ v: 5, id: "a" });
     expect(decodeCursor(encodeCursor({ v: "x y", id: "b" }))).toEqual({ v: "x y", id: "b" });
+    expect(decodeCursor(encodeCursor({ v: null, id: "c" }))).toEqual({ v: null, id: "c" });
   });
   test("bad or missing cursor is null", () => {
     expect(decodeCursor("%%%")).toBeNull();

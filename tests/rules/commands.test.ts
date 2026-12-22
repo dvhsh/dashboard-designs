@@ -84,6 +84,18 @@ describe("command rules", () => {
     ]);
   });
 
+  test("a page under [locale] serves the unprefixed href", () => {
+    const root = project({
+      "src/constants/nav.ts": `export const NAV = [{ href: "/overview", label: "O" }, { href: "/missing", label: "M" }];`,
+      "src/app/[locale]/page.tsx": "export default () => null;",
+      "src/app/[locale]/(dashboard)/overview/page.tsx":
+        "export default () => null;",
+    });
+    expect(checkNavRoutes(root).map((v) => v.message)).toEqual([
+      expect.stringContaining('"/missing"'),
+    ]);
+  });
+
   test("other listeners are allowed", () => {
     const root = project({
       ...base,

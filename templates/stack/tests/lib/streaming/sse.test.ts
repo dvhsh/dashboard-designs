@@ -43,6 +43,11 @@ describe("parseSse", () => {
     ]);
   });
 
+  test("a \\r\\n split between chunks is one line end, and a field may have no colon", () => {
+    expect(all(["data: a\r", "\n\r", "\n"])).toEqual([{ event: "message", data: "a" }]);
+    expect(all(["data\nretry: 5\n\n"])).toEqual([{ event: "message", data: "" }]);
+  });
+
   test("an unfinished frame waits in the carry", () => {
     const out = parseSse("data: half", "");
     expect(out.frames).toEqual([]);
