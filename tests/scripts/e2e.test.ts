@@ -9,7 +9,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { PAIRS, skillCommands, skillScripts } from "../../scripts/e2e";
+import {
+  PAIRS,
+  skillCommands,
+  skillOverrides,
+  skillScripts,
+} from "../../scripts/e2e";
 
 const skill = fs.readFileSync(
   path.join(__dirname, "../../skills/dashboard-stack/SKILL.md"),
@@ -60,6 +65,16 @@ describe("skillCommands", () => {
       commandsFor("d1-cloudflare", skill.replace("\n6b. ", "\n")),
     ).toThrow(/step 6b/);
   });
+});
+
+test("only cloudflare overrides terser; every pair overrides domutils", () => {
+  expect(Object.keys(skillOverrides(skill, PAIRS["mongo-coolify"]))).toEqual([
+    "domutils",
+  ]);
+  expect(Object.keys(skillOverrides(skill, PAIRS["d1-cloudflare"]))).toEqual([
+    "domutils",
+    "terser",
+  ]);
 });
 
 describe("skillScripts", () => {

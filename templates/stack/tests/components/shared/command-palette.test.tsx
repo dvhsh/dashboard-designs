@@ -191,12 +191,16 @@ describe("CommandPalette", () => {
     type("ab");
     await wait(100);
     type("abc");
-    await wait(300);
-    // The response lands in a later tick than the debounce.
-    await wait(150);
+    // Debounce, response, then the announcer's own delay: on a busy machine no fixed wait covers them.
+    await vi.waitFor(
+      async () => {
+        await wait(20);
+        expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
+      },
+      { timeout: 4000 },
+    );
     expect(fetches).toEqual(["abc"]);
     expect(items()).toEqual(expect.arrayContaining(["Invoice abc", "Deploy abc"]));
-    expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
   });
 
   test("search failure shows an alert, pages still listed", async () => {
