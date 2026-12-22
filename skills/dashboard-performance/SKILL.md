@@ -145,3 +145,7 @@ bun run test tests/architecture
 ```
 
 Then, in the browser with the network throttled to Fast 4G: reload (data appears with the HTML), navigate away and back (no skeleton), type fast in a search (one request per pause; the Network panel shows earlier ones cancelled), archive with the network offline (the row comes back with a message), and scroll a 500-row list (smooth, under 100 rows in the DOM).
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

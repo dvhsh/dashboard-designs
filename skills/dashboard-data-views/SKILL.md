@@ -137,3 +137,6 @@ Then open the list, sort, search, change page and size, reload, and paste the UR
 - Schema messages are keys (`errors.csv*`), never zod's English. Amounts are checked as text, and dates must be ISO.
 - For real data, put the import action behind auth (`action()` in the data tier), rate-limit it, and set `serverActions.bodySizeLimit` explicitly.
 
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

@@ -140,3 +140,7 @@ bun run test tests/architecture
 ```
 
 Then delete a row, hover the toast past five seconds, and press Undo. Delete again and let it go. Open a danger dialog with the keyboard: Cancel has focus, Escape closes it, focus returns. Press a pending button twice quickly. With VoiceOver or NVDA on, do each once: every result is spoken once.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

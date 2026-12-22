@@ -51,3 +51,7 @@ A private or internal dashboard skips this skill. A dashboard offered to the pub
 - The banner shows to everyone, with no region detection. That is simpler and compliant everywhere.
 - Consent is read in the browser, because reading cookies in the root layout would make every page dynamic.
 - A refund policy is text. Charging is your app's.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

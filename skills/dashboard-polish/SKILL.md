@@ -140,3 +140,7 @@ Then, by eye, at 393 px and 1440 px, in light and dark:
 - Select some text.
 - Paste the page's URL into a chat app to see the preview.
 - Scroll on a real phone to check that nothing jumps when the bar hides.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

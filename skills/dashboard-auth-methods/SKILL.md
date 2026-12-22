@@ -117,3 +117,7 @@ The WebAuthn ceremonies need a real browser; Vitest covers the server side. By h
 7. TOTP `"optional"`: on Security, set up two-factor with a real authenticator app, save the codes, sign out. Sign in with the password: `/verify-2fa` asks for a code. Sign in again with a backup code; use the same code once more: refused.
 8. Magic links on: ask for a link for your email and an unknown one: the same message, one email. Use the link: with TOTP on, it ends at `/verify-2fa`.
 9. TOTP `"required"`: an account without it lands on `/setup-2fa` from any dashboard page; Security has no **Turn off**.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

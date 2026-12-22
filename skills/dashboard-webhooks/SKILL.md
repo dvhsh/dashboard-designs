@@ -43,3 +43,7 @@ Add the event name to `WEBHOOK_EVENTS` (`src/lib/webhooks/events.ts`). `createPr
 - **Deleting an endpoint** deletes its deliveries, so nothing more is sent.
 - **Size.** Events over 256 KB are refused (`MAX_EVENT_BYTES`), because each endpoint stores its own copy.
 - **Cron auth.** Wrong secrets are throttled (10 a minute per client).
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

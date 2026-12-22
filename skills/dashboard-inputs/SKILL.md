@@ -56,3 +56,7 @@ Next's server actions accept 1 MB by default (`serverActions.bodySizeLimit`). Ke
 - Popovers grow from the trigger's edge (`.popover-pop` in `theme.css`) on `surface-3`.
 - React Aria's own strings (calendar navigation, segment names) come from its built-in translations through `I18nProvider`. `ariaLocale` maps `en-XA` to `en`. That is a ruling, the same as Turnstile's widget text.
 - `bench:a11y` opens every `[data-a11y-open]` trigger and runs axe on the open popover. Give a new popover trigger that attribute.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

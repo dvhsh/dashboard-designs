@@ -94,3 +94,7 @@ bun run bench:a11y && bun run bench:mobile
 ```
 
 Then load the page with the network throttled: the title, summary and **Show data** are there before the drawing, and the drawing does not move the content below it. Tab to the chart and use the arrow keys. Toggle each legend entry. Switch to dark mode, then turn on reduced motion. With VoiceOver or NVDA on, read the figure: the summary and the table give every number.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

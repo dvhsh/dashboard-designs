@@ -105,6 +105,10 @@ Generated apps read their settings from the environment. Two files describe ever
 
 `src/lib/env.ts` validates them at boot. `tests/env-examples.test.ts` fails when the examples, the compose files or `wrangler.jsonc` drift from what the templates read.
 
+## Notes
+
+The skills can record where the plugin fell short: a workaround the agent had to make, or a result you corrected. This is off until you run `bun scripts/notes.ts on` from a checkout of this repo. Notes stay in `~/.dashboard-designs/` on your machine and are never sent anywhere; delete the folder to turn them off. [`references/notes.md`](references/notes.md) says what goes in one.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the plugin gate, how to scaffold a test app from the templates, and the code rules. Agents working on this repo also read [AGENTS.md](AGENTS.md).

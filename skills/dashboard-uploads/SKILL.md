@@ -52,3 +52,7 @@ The sample is the profile picture on `/settings`: `AvatarForm`, then `setAvatarA
 - Uploads stream through the app rather than straight to the bucket, so neither target needs S3 credentials or CORS.
 - An expired upload answers 404, not 410.
 - Every route response is `no-store`, so private files are re-read on each view.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

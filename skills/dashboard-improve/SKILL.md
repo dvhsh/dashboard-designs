@@ -44,3 +44,7 @@ Never stack two skills in one change, and never rewrite a working screen only to
 ## 4. Done
 
 The audit comes back empty for the tiers the person cares about, and the allowlists are empty. Run the audit again after each skill, so the plan stays honest.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

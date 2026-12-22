@@ -104,3 +104,7 @@ The governance layer ships `.env.example`; the Cloudflare target adds `.dev.vars
 bun run test tests/architecture tests/lib/cache
 bun run typecheck
 ```
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.
