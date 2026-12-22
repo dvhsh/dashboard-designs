@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   addNote,
   addPrivate,
+  checkText,
   closeNotes,
   findLeaks,
   isOn,
@@ -149,7 +150,8 @@ describe("scan", () => {
 
   beforeEach(() => {
     turnOn();
-    addPrivate(["zorbly", "records"]);
+    addPrivate(["zorbly"]);
+    addPrivate(["records"], "names");
     repo = project({ "a.md": "The records page.\n" });
     git(repo, "init", "-qb", "main");
     commit("first");
@@ -160,6 +162,20 @@ describe("scan", () => {
     fs.writeFileSync(path.join(repo, "a.md"), "The records page, wider.\n");
     commit("fix: wider");
     expect(scan(repo, "main")).toEqual({ leaks: [], skipped: ["records"] });
+  });
+
+  test("a name the person listed is found even if it is public already", () => {
+    addPrivate(["records"]);
+    fs.writeFileSync(path.join(repo, "a.md"), "The records page, wider.\n");
+    expect(scan(repo, "main")).toEqual({
+      leaks: [{ where: "uncommitted changes", found: "records" }],
+      skipped: [],
+    });
+  });
+
+  test("a text to post is checked without a checkout", () => {
+    expect(checkText("Zorbly is slow").map((l) => l.found)).toEqual(["Zorbly"]);
+    expect(checkText("The records page is slow")).toEqual([]);
   });
 
   test("an address the public branch already has is not a leak, a new one is, once", () => {

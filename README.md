@@ -22,7 +22,7 @@ The plugin expects these alongside it. The skills check for them and say what is
 
 ## What you get
 
-- **29 skills.** One entry point (`dashboard-start`), then one skill per area: design, motion, data views, auth, i18n, accessibility and the rest (table below).
+- **30 skills.** One entry point (`dashboard-start`), then one skill per area: design, motion, data views, auth, i18n, accessibility and the rest (table below).
 - **78 architecture checks** in `tests/architecture/` of every generated app. They cover folder layout, file headers, design tokens, motion values, cache scope, tenant scope, i18n keys, accessibility patterns and more, and run with `bun run test`.
 - **A Playwright bench** with four gates: `bench:mobile` (phone layout and axe), `bench:a11y` (9 checks: axe, headings, keyboard walk, forced colors, reflow, text resize, text spacing, target size, popovers), `bench:speed` (compared against a saved baseline) and `bench:pseudo` (untranslated text in the `en-XA` test language).
 - **Tests that ship with the app**: 273 test files in the templates, including a repository contract every database adapter must pass.
@@ -69,6 +69,7 @@ Ask for a dashboard, or run the `dashboard-start` skill (or `bun scripts/audit.t
 | `dashboard-start` | Entry point: audits a folder and picks create, improve or port |
 | `dashboard-improve` | Brings an existing house-stack dashboard up to standard one skill at a time, ranked by the audit |
 | `dashboard-port` | Moves a dashboard from another stack: inventory, mapping, new app, parity checklist, switch |
+| `dashboard-learn` | Turns notes on where the plugin fell short into an issue or a tested pull request, after a check for private names |
 | `dashboard-governance` | LICENSE, AGENTS.md, CONTRIBUTORS.md, CHANGELOG, SECURITY, `.github` CI and templates; also every page reachable from the nav or a named parent link, `CacheScope` on every cached read, typed routes, no dashes in UI copy, and the Workers Cache Components verdict |
 | `dashboard-stack`      | Latest Bun, Next.js, React and Tailwind CSS in a `src/` layout, with Biome, Vitest and architecture tests |
 | `dashboard-design`     | Design rules: golden-ratio spacing and type, concentric radius, elevation, 60:30:10 colour, skeleton loaders |
@@ -105,9 +106,11 @@ Generated apps read their settings from the environment. Two files describe ever
 
 `src/lib/env.ts` validates them at boot. `tests/env-examples.test.ts` fails when the examples, the compose files or `wrangler.jsonc` drift from what the templates read.
 
-## Notes
+## Notes and giving fixes back
 
-The skills can record where the plugin fell short: a workaround the agent had to make, or a result you corrected. This is off until you run `bun scripts/notes.ts on` from a checkout of this repo. Notes stay in `~/.dashboard-designs/` on your machine and are never sent anywhere; delete the folder to turn them off. [`references/notes.md`](references/notes.md) says what goes in one.
+The skills can record where the plugin fell short: a workaround the agent had to make, or a result you corrected. It is off until you ask Claude Code to "turn on dashboard notes". Notes stay in `~/.dashboard-designs/` on your machine and are never sent anywhere; delete the folder to turn them off.
+
+When you want to give something back, say "contribute my fix to dashboard-designs". The `dashboard-learn` skill turns a note into an issue or a tested pull request from your fork, checks it for the names of your private projects, and shows you everything before it posts. The check knows names, not descriptions, so read it before you say yes. [`references/notes.md`](references/notes.md) says what goes in a note.
 
 ## Contributing
 
