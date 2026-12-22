@@ -17,6 +17,14 @@ bun run check
 
 Template code is real code, so test it inside a generated app, not only in this repo.
 
+```
+bun run e2e postgres-coolify --out <empty folder>
+```
+
+This builds a new app with the commands in `skills/dashboard-stack/SKILL.md`, then runs its audit, lint, typecheck, tests with coverage, and build. The other pairs are `mongo-coolify`, `d1-cloudflare` and `postgres-cloudflare`. The app is in `<empty folder>/app` and each step's output in `<empty folder>/logs`. CI runs all four on every pull request, and weekly, because skills install the latest packages. It does not run an agent, so it does not check whether a skill triggers or how well its prose reads.
+
+To work in an app by hand instead:
+
 1. In an empty folder, open Claude Code with the plugin installed and ask for a dashboard. Pick a data tier and target (`postgres` + `coolify` is the quickest). `dashboard-start` runs governance, the stack, data and target layers in order.
 2. To re-render one layer by hand, run the renderer the skills use:
 
@@ -25,7 +33,7 @@ Template code is real code, so test it inside a generated app, not only in this 
      --owner "<your name>" --github <handle>
    ```
 
-   It writes nothing if any file it would create already exists. Template paths map to app paths: `templates/stack/X` becomes `X`, `templates/data/common/X` and `templates/data/<tier>/X` become `X`, `templates/target/<target>/X` becomes `X`.
+   It writes nothing if any file it would create already exists. The data layers replace a few stack files: add `--over templates/stack` for those, which replaces a file only if nobody has edited it. Template paths map to app paths: `templates/stack/X` becomes `X`, `templates/data/common/X` and `templates/data/<tier>/X` become `X`, `templates/target/<target>/X` becomes `X`.
 3. In the app, run the app gate: `bun run typecheck && bun run lint && bun run test`, then `bun run build`. MongoDB tests download a `mongod` binary once; set `MONGOMS_DOWNLOAD_DIR` to keep it outside the app.
 4. For layout, accessibility and speed, run `bun run bench:mobile`, `bench:a11y`, `bench:speed` and `bench:pseudo`. Builds and benches need only dummy env values: `BETTER_AUTH_SECRET` (32 characters), `APP_URL`, `DATABASE_URL` and, on Coolify, `REDIS_URL`.
 
