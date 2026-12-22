@@ -64,11 +64,13 @@ const EMAIL_OK = /^(?:noreply@anthropic\.com|git@github\.com)$/i;
  * @param where Label for the text, such as a commit or file.
  * @param text What would become public.
  * @param names Private names to look for.
+ * @param publicText Text whose home paths and addresses are public already. Names are found regardless.
  */
 export const findLeaks = (
   where: string,
   text: string,
   names: string[],
+  publicText = "",
 ): Leak[] => {
   const named = names.flatMap((n) => {
     const hit = text.match(nameMatcher(n))?.[0];
@@ -77,7 +79,7 @@ export const findLeaks = (
   const generic = GENERIC.flatMap((re) =>
     [...text.matchAll(re)]
       .map((m) => m[0])
-      .filter((found) => !EMAIL_OK.test(found))
+      .filter((found) => !EMAIL_OK.test(found) && !publicText.includes(found))
       .map((found) => ({ where, found })),
   );
   return [...named, ...generic];
@@ -123,8 +125,11 @@ const home = () =>
 const notesFile = () => path.join(home(), "notes.jsonl");
 const privateFile = () => path.join(home(), "private.json");
 
-/** Private names, and the salt for app hashes. */
-type Private = { salt: string; names: string[] };
+/**
+ * The salt for app hashes, and private names: `names` were read off apps, `listed` were given by
+ * the person. A listed name is always looked for, even if it is public somewhere already.
+ */
+type Private = { salt: string; names: string[]; listed: string[] };
 
 const readPrivate = (): Private =>
   JSON.parse(fs.readFileSync(privateFile(), "utf8"));
@@ -143,7 +148,7 @@ const readNotes = (): Note[] =>
 export const turnOn = (): void => {
   fs.mkdirSync(home(), { recursive: true, mode: 0o700 });
   if (!fs.existsSync(privateFile()))
-    writePrivate({ salt: randomUUID(), names: [] });
+    writePrivate({ salt: randomUUID(), names: [], listed: [] });
   if (!fs.existsSync(notesFile()))
     fs.writeFileSync(notesFile(), "", { mode: 0o600 });
 };
@@ -151,11 +156,31 @@ export const turnOn = (): void => {
 /** Whether the person turned notes on. */
 export const isOn = (): boolean => fs.existsSync(privateFile());
 
-/** Remember names the scan must keep out of the repo. */
-export const addPrivate = (names: string[]): void => {
+/**
+ * Remember names to keep out of the repo.
+ * @param names Names, in any case.
+ * @param kind `listed` when the person gave them, `names` when read off an app.
+ */
+export const addPrivate = (
+  names: string[],
+  kind: "names" | "listed" = "listed",
+): void => {
   const current = readPrivate();
-  const all = [...current.names, ...names.map((n) => n.toLowerCase())];
-  writePrivate({ ...current, names: [...new Set(all)].sort() });
+  const all = [...current[kind], ...names.map((n) => n.toLowerCase())];
+  writePrivate({ ...current, [kind]: [...new Set(all)].sort() });
+};
+
+/** Private names to look for, given text that is public already. */
+const secretNames = (
+  publicText: string,
+): { secret: string[]; skipped: string[] } => {
+  const { names, listed } = readPrivate();
+  const unlisted = names.filter((n) => !listed.includes(n));
+  const skipped = unlisted.filter((n) => nameMatcher(n).test(publicText));
+  return {
+    secret: [...listed, ...unlisted.filter((n) => !skipped.includes(n))],
+    skipped,
+  };
 };
 
 /** All text the plugin ships, so a name that is already public is not treated as private. */
@@ -188,11 +213,10 @@ export const addNote = (
       `--file must be a file in this plugin (${PUBLIC_DIRS.join(", ")}), not one in the app: ${input.file}`,
     );
   // Remembered even when the note is refused: the scan needs the name either way.
-  addPrivate(namesOf(app));
-  const { salt, names } = readPrivate();
+  addPrivate(namesOf(app), "names");
+  const { salt } = readPrivate();
   const text = `${input.problem}\n${input.fix}`;
-  const shipped = shippedText();
-  const secret = names.filter((n) => !nameMatcher(n).test(shipped));
+  const { secret } = secretNames(shippedText());
   const leaks = [
     ...findLeaks("note", text, secret),
     ...[...text.matchAll(/https?:\/\/\S+/g)].map((m) => ({
@@ -252,6 +276,13 @@ export const closeNotes = (ids: string[]): void => {
   );
 };
 
+/**
+ * Private strings in one text that is about to be posted, such as an issue. Needs no checkout.
+ * @param text What would become public.
+ */
+export const checkText = (text: string): Leak[] =>
+  findLeaks("text", text, secretNames(shippedText()).secret);
+
 /** Lines a diff adds, and the names of files it touches. */
 const added = (diff: string): string =>
   diff
@@ -274,10 +305,7 @@ export const scan = (
   extra: Record<string, string> = {},
 ): { leaks: Leak[]; skipped: string[] } => {
   const publicText = git(repo, "grep", "-hI", "", base, "--", ".");
-  const isPublic = (n: string) => nameMatcher(n).test(publicText);
-  const { names } = readPrivate();
-  const skipped = names.filter(isPublic);
-  const secret = names.filter((n) => !isPublic(n));
+  const { secret, skipped } = secretNames(publicText);
 
   const texts: [string, string][] = [
     ["branch name", git(repo, "branch", "--show-current")],
@@ -309,8 +337,9 @@ export const scan = (
     leaks: [
       ...new Map(
         texts
-          .flatMap(([where, text]) => findLeaks(where, text, secret))
-          .filter((l) => !publicText.includes(l.found))
+          .flatMap(([where, text]) =>
+            findLeaks(where, text, secret, publicText),
+          )
           .map((l) => [`${l.where}\0${l.found}`, l]),
       ).values(),
     ],
@@ -324,6 +353,7 @@ const USAGE = `Usage: bun notes.ts <command>
   list                        open notes, most widespread first
   done <id>...                mark notes as dealt with
   private <name>...           names the scan must keep out, such as clients
+  check --text <file>         private names in a text you are about to post, such as an issue
   scan [--base main] [--text <file>]   private names in what a push would publish`;
 
 const main = (): number => {
@@ -382,6 +412,12 @@ const main = (): number => {
   if (command === "private" && rest.length > 0) {
     addPrivate(rest);
     return 0;
+  }
+  if (command === "check" && values.text) {
+    const leaks = checkText(fs.readFileSync(values.text, "utf8"));
+    for (const { found } of leaks) console.log(`LEAK ${found}`);
+    console.log(leaks.length > 0 ? "Do not post." : "No private names found.");
+    return leaks.length > 0 ? 1 : 0;
   }
   if (command === "scan") {
     const { leaks, skipped } = scan(
