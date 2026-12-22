@@ -217,20 +217,36 @@ export default Home;
   );
 };
 
-/** Steps 4, 6c and 8: licence, scripts and the terser override in package.json. */
+/**
+ * The security overrides the skill adds to package.json for one pair.
+ * @param skill Text of dashboard-stack's SKILL.md.
+ * @param pair Database and target.
+ * @returns Package name to minimum version.
+ */
+export const skillOverrides = (
+  skill: string,
+  { target }: Pair,
+): Record<string, string> =>
+  Object.assign(
+    {},
+    ...(target === "cloudflare" ? ["6", "6c"] : ["6"]).map((id) =>
+      JSON.parse(
+        need(
+          step(skill, id),
+          /`"overrides": (\{[^`]+\})`/,
+          `step ${id}'s overrides`,
+        ),
+      ),
+    ),
+  );
+
+/** Steps 4, 6, 6c and 8: licence, scripts and security overrides in package.json. */
 const writePackageJson = (app: string, skill: string, pair: Pair): void => {
   const file = path.join(app, "package.json");
   const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
   pkg.license = "UNLICENSED";
   pkg.scripts = { ...pkg.scripts, ...skillScripts(skill, pair) };
-  if (pair.target === "cloudflare")
-    pkg.overrides = JSON.parse(
-      need(
-        step(skill, "6c"),
-        /`"overrides": (\{[^`]+\})`/,
-        "step 6c's overrides",
-      ),
-    );
+  pkg.overrides = skillOverrides(skill, pair);
   fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
 };
 
