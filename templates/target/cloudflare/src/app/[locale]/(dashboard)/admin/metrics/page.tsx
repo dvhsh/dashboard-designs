@@ -35,7 +35,7 @@ const MetricsPage = async () => {
   if (!can(actor, "metrics:read")) notFound();
   const metrics = await loadMetrics();
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-5">
+    <main id="main" className="mx-auto flex max-w-3xl flex-col gap-5 p-5">
       <h1 className="text-xl font-semibold">{t("metrics.heading")}</h1>
       {metrics.ok ? (
         <>

@@ -11,6 +11,10 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Fixed
 
+- `/admin/metrics` on Cloudflare sits in the app shell, like every other dashboard page: it has the menu, the skip link reaches its content, and legal mode's terms check covers it.
+- Cloudflare apps showed the raw key `admin.nav.metrics` in the menu: the browser now gets the namespaces the target names its menu entries from.
+- The benches skip `/admin/metrics` on Cloudflare (it needs a signed-in admin), through `TARGET_BENCH_SKIP` in `target-nav.ts`.
+- `bench:a11y` reports a page that never settles as a finding and goes on, instead of stopping the run. `bench:mobile` says so when a page loads without its stylesheet.
 - `test:ci` passes in a new app: branch coverage was under the 90% floor. New tests cover auth form failures, webhook URL ranges, cross-workspace endpoint access, upload edge cases and the passkey client.
 - Component tests unmount what they rendered, so an animation finishing after the test environment is gone no longer fails a run at random.
 - The benches build in an app with no `.env`: their placeholder env now has `APP_URL`.

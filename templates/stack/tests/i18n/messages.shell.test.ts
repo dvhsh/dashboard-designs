@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { NAV } from "@/constants/nav";
 import { SHELL } from "@/i18n/messages";
 
 /**
@@ -39,6 +40,13 @@ const used = (): Set<string> => {
 };
 
 describe("shell namespaces", () => {
+  it("cover every menu label, the deploy target's too", () => {
+    const missing = NAV.map((item) => item.label.split(".")[0] ?? "").filter(
+      (ns) => !(SHELL as string[]).includes(ns),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it("cover every namespace a shared component reads", () => {
     const missing = [...used()].filter((ns) => {
       if ((SHELL as string[]).includes(ns)) return false;
