@@ -7,6 +7,7 @@
  */
 
 import { NAV } from "@/constants/nav";
+import { TARGET_BENCH_SKIP } from "@/constants/target-nav";
 import { HELP_PAGES } from "@/content/help/index";
 
 /**
@@ -16,6 +17,7 @@ import { HELP_PAGES } from "@/content/help/index";
 export const BENCH_SKIP: Record<string, string> = {
   "/settings": "needs a signed-in user and the database",
   "/projects": "needs a signed-in user and the database",
+  ...TARGET_BENCH_SKIP,
 };
 
 /** Routes outside NAV the bench visits too: the motion gallery (MOTION_GALLERY is on) and every help page. */
