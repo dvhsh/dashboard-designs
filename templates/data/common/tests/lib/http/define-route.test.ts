@@ -12,8 +12,7 @@ import { z } from "zod";
 import type { Actor } from "@/lib/auth/actor";
 import { AppError } from "@/lib/errors";
 import { defineRoute, type RouteDeps } from "@/lib/http/define-route";
-import { createRateLimiter } from "@/lib/http/rate-limit";
-import { memoryKv } from "@/lib/kv";
+import { frozenLimiter } from "../../_helpers/limiter";
 
 const APP = "http://localhost:3000";
 const admin: Actor = { kind: "user", id: "u1", role: "admin" };
@@ -26,7 +25,7 @@ const key: Actor = {
 };
 
 const deps = (actor: Actor | null): RouteDeps => {
-  const limiter = createRateLimiter({ kv: memoryKv() });
+  const limiter = frozenLimiter();
   return { appUrl: APP, actor: async () => actor, limiter: () => limiter };
 };
 

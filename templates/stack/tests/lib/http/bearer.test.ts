@@ -8,8 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 import { bearerToken, refuseWithoutBearer, sameSecret } from "@/lib/http/bearer";
-import { createRateLimiter } from "@/lib/http/rate-limit";
-import { memoryKv } from "@/lib/kv";
+import { frozenLimiter } from "../../_helpers/limiter";
 
 const SECRET = "s".repeat(32);
 const req = (auth?: string) =>
@@ -40,7 +39,7 @@ describe("bearer", () => {
 
   test("throttles repeated failures per IP", async () => {
     const failures = {
-      limiter: createRateLimiter({ kv: memoryKv() }),
+      limiter: frozenLimiter(),
       rule: { scope: "cron-fail", limit: 1, windowSeconds: 60 },
     };
     expect((await refuseWithoutBearer(req("Bearer x"), { secret: SECRET, failures }))?.status).toBe(

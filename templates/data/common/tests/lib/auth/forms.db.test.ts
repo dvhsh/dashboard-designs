@@ -36,11 +36,10 @@ import { createInvite } from "@/lib/auth/invites";
 import { createServiceKey } from "@/lib/auth/keys";
 import { resolveEnrolment } from "@/lib/auth/passkeys";
 import type { Db } from "@/lib/db/types";
-import { createRateLimiter } from "@/lib/http/rate-limit";
-import { memoryKv } from "@/lib/kv";
 import { needsAcceptance } from "@/lib/legal/acceptance";
 import { type MemoryMailer, memoryMailer } from "@/lib/mail/memory";
 import { english } from "../../_helpers/i18n";
+import { frozenLimiter } from "../../_helpers/limiter";
 import { signUp, testAuth } from "../../_helpers/test-auth";
 import { openTestDb } from "../../_helpers/test-db";
 
@@ -89,7 +88,7 @@ describe("signInForm", () => {
   });
 
   test("the eleventh try in a minute from one IP is refused", async () => {
-    const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
+    const limited = { ...deps, limiter: frozenLimiter() };
     for (let i = 0; i < 10; i++) await signInForm(form({ email: "z@x.dev", password }), limited);
     expect(
       english()((await signInForm(form({ email: "z@x.dev", password }), limited)).error),
@@ -289,7 +288,7 @@ describe("forgotPasswordForm and resetPasswordForm", () => {
   });
 
   test("forgot-password shares the auth form limit", async () => {
-    const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
+    const limited = { ...deps, limiter: frozenLimiter() };
     for (let i = 0; i < 10; i++) await forgotPasswordForm(form({ email: "a@x.dev" }), limited);
     expect(
       english()((await forgotPasswordForm(form({ email: "a@x.dev" }), limited)).error),
@@ -359,7 +358,7 @@ describe("review fixes", () => {
 
   test("forgot-password mails one address at most 3 times an hour, answering the same", async () => {
     await signUp(auth, "a@x.dev");
-    const limited = { ...deps, limiter: createRateLimiter({ kv: memoryKv() }) };
+    const limited = { ...deps, limiter: frozenLimiter() };
     for (let i = 0; i < 5; i++)
       expect(await forgotPasswordForm(form({ email: "a@x.dev" }), limited)).toEqual({ ok: true });
     expect(mailer.sent).toHaveLength(3);
@@ -433,7 +432,7 @@ describe("review fixes", () => {
 
   test("an unconfirmed account trying to sign in gets at most 3 links an hour", async () => {
     auth = testAuth({ mailer, requireVerification: true });
-    const d = { ...deps, auth, limiter: createRateLimiter({ kv: memoryKv() }) };
+    const d = { ...deps, auth, limiter: frozenLimiter() };
     await registerForm(form({ name: "Ada", email: "ada@x.dev", password: "long enough" }), d);
     await auth.api.createUser({
       body: { name: "Bo", email: "bo@x.dev", password: "long enough", role: "user" },
@@ -485,7 +484,7 @@ describe("lostPasskeyForm", () => {
   });
 
   test("mails one address at most 3 times an hour, and never answers early", async () => {
-    const d = { ...passkeyDeps(), limiter: createRateLimiter({ kv: memoryKv() }) };
+    const d = { ...passkeyDeps(), limiter: frozenLimiter() };
     await d.auth.api.createUser({ body: { name: "A", email: "a@x.dev", role: "user" } });
     for (let i = 0; i < 5; i++)
       expect(await lostPasskeyForm(form({ email: "a@x.dev" }), d)).toEqual({ ok: true });
@@ -528,7 +527,7 @@ describe("magicLinkForm", () => {
     const d = {
       ...deps,
       auth: testAuth({ mailer, mailDb: async () => db }),
-      limiter: createRateLimiter({ kv: memoryKv() }),
+      limiter: frozenLimiter(),
     };
     await signUp(d.auth, "a@x.dev");
     for (let i = 0; i < 5; i++)
@@ -635,7 +634,7 @@ describe("two-factor forms", () => {
   test("verifyTotpForm caps wrong codes per challenge, whatever the IP", async () => {
     await setUp();
     const cookie = (await challenge()).get("cookie") ?? "";
-    const limiter = createRateLimiter({ kv: memoryKv() });
+    const limiter = frozenLimiter();
     const tries = [];
     for (let i = 0; i < 7; i++)
       tries.push(
