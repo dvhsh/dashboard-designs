@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { RecordsImport } from "@/components/records/records-import";
 import { pick, stubFiles } from "../../_helpers/files";
-import { act, render, stubDialog } from "../../_helpers/render";
+import { act, render, settle, stubDialog } from "../../_helpers/render";
 
 beforeAll(() => {
   stubFiles();
@@ -20,8 +20,6 @@ beforeAll(() => {
 afterEach(() => {
   document.body.innerHTML = "";
 });
-
-const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));
 
 describe("RecordsImport", () => {
   test("a file with two good rows and one bad shows the counts and the bad line", async () => {
@@ -47,7 +45,7 @@ describe("RecordsImport", () => {
     );
     expect(go).toBeTruthy();
     act(() => go?.click());
-    await flush();
+    await settle();
     expect(run).toHaveBeenCalledWith([
       expect.objectContaining({ title: "A" }),
       expect.objectContaining({ title: "C" }),

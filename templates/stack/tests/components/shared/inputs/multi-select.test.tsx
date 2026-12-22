@@ -9,8 +9,8 @@
 import { afterEach, describe, expect, test } from "vitest";
 import type { InputItem } from "@/components/shared/inputs/input-item";
 import { MultiSelect } from "@/components/shared/inputs/multi-select";
-import { press, type, wait } from "../../../_helpers/keys";
-import { render } from "../../../_helpers/render";
+import { press, type } from "../../../_helpers/keys";
+import { render, settle } from "../../../_helpers/render";
 
 const ITEMS: InputItem[] = [
   { id: "a", label: "Alpha" },
@@ -27,10 +27,10 @@ const mount = (ui: React.ReactNode) => {
 
 const choose = async (input: HTMLInputElement, text: string) => {
   type(input, text);
-  await wait();
+  await settle();
   press(input, "ArrowDown");
   press(input, "Enter");
-  await wait();
+  await settle();
 };
 
 afterEach(() => {
@@ -51,7 +51,7 @@ describe("MultiSelect", () => {
     );
     type(input, "");
     press(input, "Backspace");
-    await wait();
+    await settle();
     expect(new FormData(form).getAll("tags")).toEqual(["a"]);
   });
 

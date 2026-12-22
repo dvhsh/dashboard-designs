@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { UNDO_TIMEOUT_MS } from "@/constants/motion";
 import { getToasts, resetToasts } from "@/lib/feedback/toast-store";
-import { act, render } from "../../_helpers/render";
+import { act, render, settle } from "../../_helpers/render";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -24,7 +24,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 const { RecordsTable } = await import("@/components/records/records-table");
 
-const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const row = (id: string) => ({
   id,
   title: `T ${id}`,
@@ -99,13 +98,13 @@ describe("RecordsTable", () => {
     stubFetch();
     const view = mount("page=4");
     type(box(view.container), ["i", "in", "inv"]);
-    await wait(300);
+    await settle(300);
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/records?q=inv", { scroll: false });
     expect(replace).not.toHaveBeenCalled();
     view.go("q=inv");
     type(box(view.container), ["invo"]);
-    await wait(300);
+    await settle(300);
     expect(replace).toHaveBeenCalledWith("/records?q=invo", { scroll: false });
     expect(push).toHaveBeenCalledTimes(1);
   });
@@ -113,16 +112,16 @@ describe("RecordsTable", () => {
   test("Clear filters empties the box and the search stays cleared", async () => {
     stubFetch();
     const view = mount("q=zzz");
-    await wait(10);
+    await settle(10);
     pending[0]?.resolve([]);
-    await wait(10);
+    await settle(10);
     const clear = [...view.container.querySelectorAll("button")].find(
       (b) => b.textContent === "Clear filters",
     );
     act(() => clear?.click());
     expect(push).toHaveBeenLastCalledWith("/records");
     view.go("");
-    await wait(300);
+    await settle(300);
     expect(box(view.container).value).toBe("");
     expect(replace).not.toHaveBeenCalled();
     expect(push).toHaveBeenCalledTimes(1);
@@ -131,9 +130,9 @@ describe("RecordsTable", () => {
   test("a date filter that matches nothing offers Clear filters, not the first-use message", async () => {
     stubFetch();
     const view = mount("createdFrom=2026-12-12&createdTo=2026-12-18");
-    await wait(10);
+    await settle(10);
     pending[0]?.resolve([]);
-    await wait(10);
+    await settle(10);
     expect(view.container.textContent).not.toContain("No records yet");
     const clear = [...view.container.querySelectorAll("button")].find(
       (b) => b.textContent === "Clear filters",
@@ -146,7 +145,7 @@ describe("RecordsTable", () => {
     stubFetch();
     const view = mount("q=alpha");
     view.go("q=beta");
-    await wait(300);
+    await settle(300);
     expect(box(view.container).value).toBe("beta");
     expect(push).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
@@ -155,31 +154,31 @@ describe("RecordsTable", () => {
   test("a page past the end is rewritten to the page the server clamped to", async () => {
     stubFetch();
     mount("page=999");
-    await wait(10);
+    await settle(10);
     pending[0]?.resolve(["z"], 80);
-    await wait(10);
+    await settle(10);
     expect(replace).toHaveBeenCalledWith("/records?page=80", { scroll: false });
   });
 
   test("a new page cancels the old request and keeps old rows while loading", async () => {
     stubFetch();
     const view = mount("");
-    await wait(10);
+    await settle(10);
     pending[0]?.resolve(["a", "b"]);
-    await wait(10);
+    await settle(10);
     expect(view.container.textContent).toContain("T a");
 
     view.go("page=2");
-    await wait(10);
+    await settle(10);
     view.go("page=3");
-    await wait(10);
+    await settle(10);
     const two = pending.find((p) => p.url.includes("page=2"));
     expect(two?.signal.aborted).toBe(true);
     expect(view.container.textContent).toContain("T a");
     expect(view.container.querySelector("table")?.getAttribute("aria-busy")).toBe("true");
 
     pending.find((p) => p.url.includes("page=3"))?.resolve(["c"]);
-    await wait(10);
+    await settle(10);
     expect(view.container.textContent).toContain("T c");
     expect(view.container.textContent).not.toContain("T a");
   });
@@ -187,9 +186,9 @@ describe("RecordsTable", () => {
   test("Delete hides the row, offers Undo, then deletes on the server", async () => {
     stubFetch();
     const view = mount("");
-    await wait(10);
+    await settle(10);
     pending[0]?.resolve(["a", "b"]);
-    await wait(10);
+    await settle(10);
     vi.useFakeTimers();
     const del = view.container.querySelector(
       "button[aria-label='Delete T a']",
@@ -200,7 +199,7 @@ describe("RecordsTable", () => {
     act(() => vi.advanceTimersByTime(UNDO_TIMEOUT_MS));
     vi.useRealTimers();
     // The delete runs through useMutation, which starts the request on a later tick.
-    await act(() => wait(10));
+    await settle(10);
     expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/records/a", { method: "DELETE" });
     act(() => resetToasts());
   });

@@ -30,10 +30,3 @@ export const press = (el: Element, key: string): void =>
     el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     el.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }));
   });
-
-/**
- * Lets pending promises and timers run inside act.
- * @param ms How long to wait.
- */
-export const wait = (ms = 0): Promise<void> =>
-  act(() => new Promise<void>((r) => setTimeout(r, ms))) as Promise<void>;

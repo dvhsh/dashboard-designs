@@ -250,28 +250,19 @@ const writePackageJson = (app: string, skill: string, pair: Pair): void => {
   fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
 };
 
-/**
- * What a new app's own CI runs, and the build its target deploys. Groups run one after another,
- * the lanes in a group side by side, the steps in a lane in order: typecheck and build share .next.
- */
-const gates = ({ target }: Pair): { label: string; run: string }[][][] => [
-  [
-    [{ label: "audit", run: "bun audit" }],
-    [{ label: "lint", run: "bun run lint" }],
-  ],
-  [
-    [{ label: "test:ci", run: "bun run test:ci" }],
-    [
-      { label: "typecheck", run: "bun run typecheck" },
-      {
-        label: "build",
-        run:
-          target === "coolify"
-            ? "bun run build"
-            : "bunx opennextjs-cloudflare build",
-      },
-    ],
-  ],
+/** What a new app's own CI runs, one at a time as it does, and the build its target deploys. */
+const gates = ({ target }: Pair): { label: string; run: string }[] => [
+  { label: "audit", run: "bun audit" },
+  { label: "lint", run: "bun run lint" },
+  { label: "typecheck", run: "bun run typecheck" },
+  { label: "test:ci", run: "bun run test:ci" },
+  {
+    label: "build",
+    run:
+      target === "coolify"
+        ? "bun run build"
+        : "bunx opennextjs-cloudflare build",
+  },
 ];
 
 /** Run one script in the app with its output in a log. Prints the log's end if it fails. */
@@ -344,15 +335,9 @@ const run = async (pair: Pair, out: string): Promise<boolean> => {
     ))
   )
     return false;
-  const lane = async (steps: { label: string; run: string }[]) => {
-    let ok = true;
-    for (const { label, run } of steps)
-      ok = (await sh(app, logs, label, run)) && ok;
-    return ok;
-  };
   let ok = true;
-  for (const group of gates(pair))
-    ok = (await Promise.all(group.map(lane))).every(Boolean) && ok;
+  for (const { label, run } of gates(pair))
+    ok = (await sh(app, logs, label, run)) && ok;
   return ok;
 };
 
