@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AnnouncerRegion } from "@/components/shared/announcer-region";
 import { ANNOUNCER_REGION_ID } from "@/lib/feedback/announce";
-import { act, render } from "../../_helpers/render";
+import { act, render, settle } from "../../_helpers/render";
 
 const push = vi.fn();
 let pathname = "/";
@@ -64,7 +64,6 @@ const stubFetch = (fail = false) =>
     }),
   );
 
-const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 const key = (k: string, init: KeyboardEventInit = {}, target: EventTarget = document) =>
   act(() => {
     target.dispatchEvent(
@@ -133,7 +132,7 @@ describe("CommandPalette", () => {
     key("k", { ctrlKey: true });
     expect(dialog()).not.toBeNull();
     key("Escape", {}, document.activeElement ?? document);
-    await wait(20);
+    await settle(20);
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
@@ -155,7 +154,7 @@ describe("CommandPalette", () => {
     mount();
     key("k", { ctrlKey: true });
     type("Récörds");
-    await wait(10);
+    await settle(10);
     expect(items()).toContain("Records");
   });
 
@@ -189,12 +188,12 @@ describe("CommandPalette", () => {
     mount();
     key("k", { ctrlKey: true });
     type("ab");
-    await wait(100);
+    await settle(100);
     type("abc");
     // Debounce, response, then the announcer's own delay: on a busy machine no fixed wait covers them.
     await vi.waitFor(
       async () => {
-        await wait(20);
+        await settle(20);
         expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
       },
       { timeout: 4000 },
@@ -208,8 +207,8 @@ describe("CommandPalette", () => {
     mount();
     key("k", { ctrlKey: true });
     type("rec");
-    await wait(300);
-    await wait(50);
+    await settle(300);
+    await settle(50);
     expect(document.querySelector('[role="alert"]:not(#announcer-alert)')?.textContent).toBe(
       "Search failed. Try again.",
     );
@@ -220,8 +219,8 @@ describe("CommandPalette", () => {
     mount();
     key("k", { ctrlKey: true });
     type("zzz");
-    await wait(300);
-    await wait(50);
+    await settle(300);
+    await settle(50);
     expect(items()).toEqual(expect.arrayContaining(["Invoice zzz"]));
     expect(document.querySelector("[cmdk-empty]")).toBeNull();
   });
@@ -230,16 +229,16 @@ describe("CommandPalette", () => {
     mount();
     key("k", { ctrlKey: true });
     type("ab");
-    await wait(300);
-    await wait(150);
+    await settle(300);
+    await settle(150);
     expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("2 results");
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => {})),
     );
     type("abcd");
-    await wait(300);
-    await wait(50);
+    await settle(300);
+    await settle(50);
     expect(document.getElementById(ANNOUNCER_REGION_ID)?.textContent).toBe("");
   });
 

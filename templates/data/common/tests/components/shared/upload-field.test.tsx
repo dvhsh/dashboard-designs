@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { UploadField } from "@/components/shared/upload-field";
 import type { UploadOutcome } from "@/lib/uploads/client";
 import { fakeFile, pick, stubFiles } from "../../_helpers/files";
-import { act, render } from "../../_helpers/render";
+import { act, render, settle } from "../../_helpers/render";
 
 beforeAll(stubFiles);
 
@@ -35,13 +35,11 @@ const mount = (
   return { ...r, picker, form };
 };
 
-const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));
-
 describe("UploadField", () => {
   test("a finished upload joins the form as its id, the file itself does not", async () => {
     const { picker, form } = mount(async () => ({ ok: true, id: "u1" }));
     act(() => pick(picker, [fakeFile("me.png", 10, "image/png")]));
-    await flush();
+    await settle();
     expect(new FormData(form).getAll("avatar")).toEqual(["u1"]);
   });
 
@@ -52,13 +50,13 @@ describe("UploadField", () => {
       .mockResolvedValueOnce({ ok: true, id: "u2" });
     const { picker, form, container } = mount(upload);
     act(() => pick(picker, [fakeFile("me.png", 10, "image/png")]));
-    await flush();
+    await settle();
     expect(container.textContent).toContain("do not match its type");
     const retry = [...container.querySelectorAll("button")].find(
       (b) => b.textContent === "Try again",
     );
     act(() => retry?.click());
-    await flush();
+    await settle();
     expect(new FormData(form).getAll("avatar")).toEqual(["u2"]);
   });
 
@@ -83,7 +81,7 @@ describe("UploadField", () => {
       .mockReturnValue(new Promise(() => {}));
     const { picker, container } = mount(upload);
     act(() => pick(picker, [fakeFile("me.png", 10, "image/png")]));
-    await flush();
+    await settle();
     const retry = [...container.querySelectorAll("button")].find(
       (b) => b.textContent === "Try again",
     );
@@ -91,7 +89,7 @@ describe("UploadField", () => {
       retry?.click();
       retry?.click();
     });
-    await flush();
+    await settle();
     expect(upload).toHaveBeenCalledTimes(2);
   });
 });

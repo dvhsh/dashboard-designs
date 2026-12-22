@@ -76,6 +76,20 @@ export const render = (ui: ReactNode) => {
 
 export { act };
 
+/** Enough for a response to be read, the cache to publish it, and the render and its effects to follow. */
+const SETTLE_TURNS = 10;
+
+/**
+ * Let `ms` of real time pass, then let what it set off finish. A sleep alone is a guess about how
+ * fast the machine is; each turn here waits for the event loop, so a slow one gets longer.
+ * @param ms Real milliseconds to wait first, such as a debounce.
+ */
+export const settle = async (ms = 0): Promise<void> => {
+  await act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+  for (let turn = 0; turn < SETTLE_TURNS; turn++)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+};
+
 /**
  * jsdom has no showModal or close: stub them to toggle `open`, so focus inside works.
  * @returns Spies on showModal and close.

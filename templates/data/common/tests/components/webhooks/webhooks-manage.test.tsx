@@ -7,7 +7,7 @@
  */
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { act, render } from "../../_helpers/render";
+import { act, render, settle } from "../../_helpers/render";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -60,7 +60,7 @@ describe("WebhooksManage", () => {
     const form = view.container.querySelector("form") as HTMLFormElement;
     (form.querySelector("input[name=url]") as HTMLInputElement).value = "https://example.com/hook";
     await act(async () => form.requestSubmit());
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await settle();
     expect(createEndpointAction).toHaveBeenCalled();
     expect(view.container.textContent).toContain("whsec_new");
     expect(refresh).toHaveBeenCalled();
@@ -74,7 +74,7 @@ describe("WebhooksManage", () => {
     const form = view.container.querySelector("form") as HTMLFormElement;
     (form.querySelector("input[name=url]") as HTMLInputElement).value = "https://example.com/hook";
     await act(async () => form.requestSubmit());
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await settle();
     await act(async () => button(view.container, "Copy")?.click());
     expect(writeText).toHaveBeenCalledWith("whsec_new");
     expect(toast).toHaveBeenCalledWith("Copied");
@@ -84,7 +84,7 @@ describe("WebhooksManage", () => {
     const view = render(<WebhooksManage endpoints={[endpoint]} />);
     mounted.push(view);
     await act(async () => button(view.container, "Turn off")?.click());
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await settle();
     expect(setEnabledAction).toHaveBeenCalledWith("e1", false);
     expect(refresh).toHaveBeenCalled();
   });
