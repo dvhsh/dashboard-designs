@@ -52,6 +52,8 @@ When you change a template file in the app, copy the change back into `templates
 
 ## Pull requests
 
+With the plugin installed, "contribute my fix to dashboard-designs" runs the `dashboard-learn` skill, which does the steps below with you. Not ready to write the fix? An issue with a way to reproduce the problem is just as welcome.
+
 1. Branch from `main`. Use [Conventional Commits](https://www.conventionalcommits.org/).
 2. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any template or skill change.
 3. Describe the problem the change fixes in a real dashboard, and paste the gate output.

@@ -18,7 +18,7 @@ bun "${CLAUDE_PLUGIN_ROOT}/scripts/notes.ts" add --app . --file <plugin file at 
 
 ## Keep the app out of it
 
-Notes lead to changes in a public repo. Write what went wrong with the plugin, never what the app is:
+A note can lead to a change in a public repo (`dashboard-learn`). Write what went wrong with the plugin, never what the app is:
 
 - No app, company, client or person names, no URLs, no code or data from the app.
 - Use the plugin's sample names: `records`, `overview`, `/admin/metrics`.
@@ -28,4 +28,4 @@ The script refuses names it can recognise, home paths, URLs and emails. It canno
 
 ## Where notes live
 
-In `~/.dashboard-designs/` on this machine, and nowhere else. Nothing is sent. `bun scripts/notes.ts on` turns notes on, and deleting the folder turns them off and forgets them.
+In `~/.dashboard-designs/` on this machine, and nowhere else. Nothing is sent. `bun "${CLAUDE_PLUGIN_ROOT}/scripts/notes.ts" on` turns notes on, and deleting the folder turns them off and forgets them.

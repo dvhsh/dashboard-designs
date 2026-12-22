@@ -11,7 +11,6 @@ A Claude Code plugin. Skills in `skills/` copy files from `templates/` into a da
 - `skills/<name>/SKILL.md`: one skill per stage or feature area.
 - `templates/<stage>/`: files copied into apps. They are real code and must pass the gates of a generated app.
 - `references/`: house rules every skill reads (file headers, folder map, dependencies).
-- `.claude/skills/dashboard-learn/`: turns notes from real use into fixes. For this repo only; it does not ship with the plugin.
 - `scripts/`: helpers skills run with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/<file>.ts`.
 - `tests/`: tests for `scripts/` and for the architecture rules, against `tests/fixtures/`.
 
