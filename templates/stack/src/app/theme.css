@@ -32,7 +32,10 @@
   --text-shadow-*: initial;
   --color-*: initial;
   --ease-*: initial;
+}
 
+/* A block of its own: Biome reads `--spacing-*` above and `--spacing` below as duplicates. */
+@theme {
   /* Spacing: 4px base, each step ×φ, rounded to the nearest 4. p-1 … p-8. */
   --spacing-1: 4px;
   --spacing-2: 8px;
