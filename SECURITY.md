@@ -24,4 +24,4 @@ Only the latest release gets security fixes. An app generated from an older rele
 
 ## Known tradeoffs
 
-Decisions that were weighed and kept, such as the CSP allowing inline scripts, are recorded in `docs/superpowers/reviews/`. A report that one of them is exploitable in practice is welcome.
+Some decisions were weighed and kept, such as the CSP allowing inline scripts (nonces would stop pages prerendering). A report that one of them is exploitable in practice is welcome.
