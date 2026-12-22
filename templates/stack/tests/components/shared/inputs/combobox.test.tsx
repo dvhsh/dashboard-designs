@@ -9,8 +9,8 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { Combobox } from "@/components/shared/inputs/combobox";
 import type { InputItem } from "@/components/shared/inputs/input-item";
-import { press, type, wait } from "../../../_helpers/keys";
-import { render } from "../../../_helpers/render";
+import { press, type } from "../../../_helpers/keys";
+import { render, settle } from "../../../_helpers/render";
 
 const ITEMS: InputItem[] = [
   { id: "cafe-id", label: "Café" },
@@ -32,10 +32,10 @@ describe("Combobox", () => {
   test("submits the chosen key, matched without the accent", async () => {
     const { form, input } = mount(<Combobox name="owner" label="Owner" items={ITEMS} />);
     type(input, "cafe");
-    await wait();
+    await settle();
     press(input, "ArrowDown");
     press(input, "Enter");
-    await wait();
+    await settle();
     expect(new FormData(form).get("owner")).toBe("cafe-id");
   });
 
@@ -73,15 +73,15 @@ describe("Combobox", () => {
       new Promise<InputItem[]>((resolve) => calls.push({ q, signal, resolve }));
     const { input } = mount(<Combobox name="owner" label="Owner" load={load} />);
     type(input, "ca");
-    await wait(400);
+    await settle(400);
     type(input, "caf");
-    await wait(400);
+    await settle(400);
     const [older, newer] = [calls.at(-2), calls.at(-1)];
     expect(older?.signal.aborted).toBe(true);
     newer?.resolve([{ id: "new", label: "Café new" }]);
-    await wait();
+    await settle();
     older?.resolve([{ id: "old", label: "Café old" }]);
-    await wait();
+    await settle();
     const text = document.body.textContent ?? "";
     expect(text).toContain("Café new");
     expect(text).not.toContain("Café old");
