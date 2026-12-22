@@ -34,24 +34,15 @@ const listFiles = (dir: string, prefix = ""): string[] => {
   });
 };
 
-/**
- * Copy every file in `srcDir` into `outDir`, replacing placeholders.
- * Picks one licence file by visibility and writes it as LICENSE.
- * A `.tpl` suffix is dropped, so configs like biome.json can sit in templates without being read as live config.
- * Checks every target first and writes nothing if any already exists.
- * @param srcDir Template folder.
- * @param outDir Project folder.
- * @param vars Placeholder values.
- * @returns Absolute paths of the files written.
- */
-export const renderTemplates = (
+/** Where each template file goes, with one licence picked and `.tpl` dropped. */
+const planFor = (
   srcDir: string,
   outDir: string,
-  vars: RenderVars,
-): string[] => {
+  visibility: RenderVars["visibility"],
+): { from: string; to: string }[] => {
   const licences = Object.values(LICENSE_FOR);
-  const plan = listFiles(srcDir)
-    .filter((f) => !licences.includes(f) || f === LICENSE_FOR[vars.visibility])
+  return listFiles(srcDir)
+    .filter((f) => !licences.includes(f) || f === LICENSE_FOR[visibility])
     .map((f) => ({
       from: path.join(srcDir, f),
       to: path.join(
@@ -59,22 +50,53 @@ export const renderTemplates = (
         licences.includes(f) ? "LICENSE" : f.replace(/\.tpl$/, ""),
       ),
     }));
+};
 
-  const clashes = plan.filter((p) => fs.existsSync(p.to));
-  if (clashes.length > 0)
-    throw new Error(
-      `Refusing to overwrite: ${clashes.map((p) => path.relative(outDir, p.to)).join(", ")} already exists`,
-    );
-
+/** A template's text with its placeholders filled; unknown ones stay. */
+const fill = (file: string, vars: RenderVars): string => {
   // name_snake: for identifiers that allow only letters, digits and _ (Analytics Engine datasets).
   const values: Record<string, string> = {
     ...vars,
     name_snake: vars.name.replace(/[^A-Za-z0-9_]/g, "_"),
   };
+  return fs
+    .readFileSync(file, "utf8")
+    .replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
+};
+
+/**
+ * Copy every file in `srcDir` into `outDir`, replacing placeholders.
+ * Picks one licence file by visibility and writes it as LICENSE.
+ * A `.tpl` suffix is dropped, so configs like biome.json can sit in templates without being read as live config.
+ * Checks every target first and writes nothing if any already exists, unless a layer in `over`
+ * rendered it and nobody has edited it since.
+ * @param srcDir Template folder.
+ * @param outDir Project folder.
+ * @param vars Placeholder values.
+ * @param over Template folders rendered earlier with the same values, whose untouched files this one may replace.
+ * @returns Absolute paths of the files written.
+ */
+export const renderTemplates = (
+  srcDir: string,
+  outDir: string,
+  vars: RenderVars,
+  over: string[] = [],
+): string[] => {
+  const plan = planFor(srcDir, outDir, vars.visibility);
+  const earlier = over.flatMap((dir) => planFor(dir, outDir, vars.visibility));
+  const replaceable = (to: string): boolean =>
+    earlier.some(
+      (e) => e.to === to && fill(e.from, vars) === fs.readFileSync(to, "utf8"),
+    );
+
+  const clashes = plan.filter((p) => fs.existsSync(p.to) && !replaceable(p.to));
+  if (clashes.length > 0)
+    throw new Error(
+      `Refusing to overwrite: ${clashes.map((p) => path.relative(outDir, p.to)).join(", ")} already exists`,
+    );
+
   for (const { from, to } of plan) {
-    const text = fs
-      .readFileSync(from, "utf8")
-      .replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
+    const text = fill(from, vars);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, text);
   }
@@ -100,13 +122,14 @@ if (import.meta.main) {
     (visibility !== "public" && visibility !== "private")
   ) {
     console.error(
-      "Usage: bun render.ts <template-dir> <out-dir> --name <name> --description <text> --visibility public|private [--owner <name>] [--github <handle>] [--created YYYY-MM-DD]",
+      "Usage: bun render.ts <template-dir> <out-dir> --name <name> --description <text> --visibility public|private [--owner <name>] [--github <handle>] [--created YYYY-MM-DD] [--over <earlier template-dir>]",
     );
     process.exit(1);
   }
   const created =
     flag(args, "created") ?? new Date().toISOString().slice(0, 10);
-  const written = renderTemplates(src, out, {
+  const over = flag(args, "over");
+  const vars: RenderVars = {
     name,
     description: flag(args, "description") ?? "",
     year: created.slice(0, 4),
@@ -114,6 +137,7 @@ if (import.meta.main) {
     owner: flag(args, "owner") ?? "David Heffler",
     github: flag(args, "github") ?? "dvhsh",
     visibility,
-  });
+  };
+  const written = renderTemplates(src, out, vars, over ? [over] : []);
   console.log(written.map((f) => path.relative(out, f)).join("\n"));
 }

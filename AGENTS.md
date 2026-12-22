@@ -20,4 +20,4 @@ A Claude Code plugin. Skills in `skills/` copy files from `templates/` into a da
 - Every template change gets a line under `## [Unreleased]` in CHANGELOG.md.
 - New dependencies, in this repo or in templates, need David's OK. See `references/dependencies.md`.
 - No em dashes in prose.
-- Run `bun run check` before saying work is done.
+- Run `bun run check` before saying work is done. After a change to `templates/`, `scripts/` or `skills/dashboard-stack`, also run `bun run e2e <pair>` for each pair it affects: `check` does not run the template tests.

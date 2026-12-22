@@ -9,8 +9,12 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 - `Repo.findPage` (rows and a total) and `Repo.findCursorPage` (keyset, forward and back) on Postgres, D1 and MongoDB, with search, ranges and a sort on any field. They return the `OffsetPage` and `CursorPage` the pagers take. A `sort: true` index backs a sorted field. `scopedRepo` has both. Keyset cursors can stand on a row whose sort value is null.
 - `useEventStream` takes `ended` (close for good once the data says the job finished), `enabled`, and `poll.whileLive` (poll the whole time, for a proxy that buffers frames). `StreamStatus` gains `ended`.
 
+- `bun run e2e <pair>` builds a new app with the commands in the `dashboard-stack` skill and runs its audit, lint, typecheck, `test:ci` and build. CI runs it for all four database and target pairs on every pull request and weekly.
+- `render.ts --over <template-dir>` lets a layer replace files an earlier layer rendered, as long as they have not been edited.
+
 ### Fixed
 
+- `dashboard-stack` step 6 renders the data layers. It stopped with "Refusing to overwrite", because they replace files the stack layer ships (`src/proxy.ts`, `src/i18n/data-messages.ts` and others).
 - `/admin/metrics` on Cloudflare sits in the app shell, like every other dashboard page: it has the menu, the skip link reaches its content, and legal mode's terms check covers it.
 - Cloudflare apps showed the raw key `admin.nav.metrics` in the menu: the browser now gets the namespaces the target names its menu entries from.
 - The benches skip `/admin/metrics` on Cloudflare (it needs a signed-in admin), through `TARGET_BENCH_SKIP` in `target-nav.ts`.
