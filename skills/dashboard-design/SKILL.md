@@ -137,3 +137,7 @@ bun run test tests/architecture
 ```
 
 Then look at it in both colour schemes and with reduced motion on, and confirm the skeleton and the loaded page line up.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

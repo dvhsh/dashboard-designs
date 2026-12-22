@@ -132,3 +132,7 @@ bun run bench:a11y && bun run bench:mobile
 ```
 
 Then open the page and watch items arrive (Live). In devtools, block `*/stream`: the label says Reconnecting and items still arrive by poll. Unblock: Live again, no duplicates. Switch tabs for a minute: Paused, the connection closes, and it catches up on return.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

@@ -71,3 +71,7 @@ Run both apps side by side (a staging domain for the new one) until every row is
 - Never port and redesign in one step. Port first, with the same behaviour, then improve.
 - Old URLs that people bookmarked or that other systems call get redirects, which are part of the checklist.
 - Personal data moves only to places the new app's privacy notes describe.
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.

@@ -21,3 +21,7 @@ bun "${CLAUDE_PLUGIN_ROOT}/scripts/audit.ts" <app folder>
 The audit needs Bun. It lists any rule it could not run, so a short table is never mistaken for a clean app. On a port it runs only the rules that mean the same on any stack. The audit prints why it chose a path (for example `router: react-router-dom`, `ui: @mui/material`, `pages router, not src/app`). When a person wants a different path than the audit suggests, theirs wins. Say what it costs: improving an app on another stack means fighting every rule, and porting an app that is nearly there throws away work.
 
 A private or internal dashboard stops at the feature skills. A dashboard offered to the public also takes the legal layer, `dashboard-legal` (consent, terms, privacy, age floor).
+
+## Notes
+
+Had to work around this skill or a template, or the person corrected the result? Record it when the work is done: `${CLAUDE_PLUGIN_ROOT}/references/notes.md`.
