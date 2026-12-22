@@ -1,11 +1,11 @@
 ---
 name: dashboard-governance
-description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Stage 3 of the dashboard-designs flow. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
+description: Use when adding a page, a cached read or visible copy to a dashboard-designs app, or when no-dashes, reachability, cache-scope or a typed-routes error fails - a page nobody links to, a "use cache" function without its audience in the key, an em or en dash in UI text, an href to a route that does not exist, or the question of Cache Components on Cloudflare Workers. Also use first in a new, empty app folder, to add the licence, AGENTS.md, CI and repo files. Stages 1 and 3 of the dashboard-designs flow; stage 1 comes before dashboard-stack. Triggers on "governance", "reachability", "orphan page", "unlinked page", "use cache", "cache scope", "cache key", "typed routes", "typedRoutes", "Route type", "em dash", "en dash", "copy rule", "cacheComponents on Workers".
 ---
 
 # Dashboard governance
 
-Four rules keep a dashboard honest as it grows: every page is reachable, every cached read names its audience, every link points at a real route, and UI copy reads like a person wrote it. All are architecture checks in `tests/architecture/`; fix the code, never add an allowlist entry for them.
+These rules keep a dashboard honest as it grows: every page is reachable, every cached read names its audience, every link points at a real route, UI copy reads like a person wrote it, and the env example lists every key the app reads. All are architecture checks in `tests/architecture/`, except links, which `next build` and the typecheck check; fix the code, never add an allowlist entry for them.
 
 | File | Use |
 |---|---|
@@ -15,6 +15,17 @@ Four rules keep a dashboard honest as it grows: every page is reachable, every c
 | `tests/architecture/rules/governance.ts` | `no-dashes`, `reachability` |
 | `tests/architecture/rules/server.ts` | `cache-scope` |
 | `next.config.ts` | `typedRoutes: true` |
+
+## New folder (stage 1)
+
+`dashboard-start` sends a new app here before `dashboard-stack`. Ask whether the repo is public (MIT licence) or private (proprietary notice), then render the governance files into the empty folder:
+
+```bash
+bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/governance" . \
+  --name <app> --description "<one line>" --visibility <public or private> --owner "<name>" --github <handle>
+```
+
+It writes the licence, `AGENTS.md`, `CLAUDE.md`, the other repo docs, `.github/`, `.env.example` and the editor and commit configs, and stops if any of them already exists. Then `git init` and make the first commit. Create a GitHub repo (private by default) only after asking. Go on to `dashboard-stack`. The sections below apply once the app exists.
 
 ## 1. Every page is reachable (`reachability`)
 

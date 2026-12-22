@@ -72,13 +72,16 @@ export const resetRecords = (): void => {
 const sortValue = (row: SampleRecord, sort: string): string | number =>
   sort === "amount" ? row.amount : sort === "title" ? row.title : row.createdAt;
 
+/** A row's place in the list. Every sample row has a sort value, so it is never null. */
+type Key = Cursor & { v: string | number };
+
 /** Compares by sort value, then id, both in `dir`: a total order, so keyset pages never skip ties. */
-const compareKey = (a: Cursor, b: Cursor, dir: ListQuery["dir"]): number => {
+const compareKey = (a: Key, b: Key, dir: ListQuery["dir"]): number => {
   const order = a.v < b.v ? -1 : a.v > b.v ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   return dir === "asc" ? order : -order;
 };
 
-const keyOf = (row: SampleRecord, sort: string): Cursor => ({
+const keyOf = (row: SampleRecord, sort: string): Key => ({
   v: sortValue(row, sort),
   id: row.id,
 });
@@ -120,8 +123,10 @@ export const listRecordsByCursor = (
 ): CursorPage<SampleRecord> => {
   const rows = matching(query, signal);
   // A cursor whose value is the wrong type for this sort is crafted or stale: read the first page.
-  const fits = (c: Cursor | null) =>
-    c && typeof c.v === (query.sort === "amount" ? "number" : "string") ? c : null;
+  const fits = (c: Cursor | null): Key | null =>
+    c && c.v !== null && typeof c.v === (query.sort === "amount" ? "number" : "string")
+      ? { v: c.v, id: c.id }
+      : null;
   const after = fits(decodeCursor(query.cursor));
   const before = after ? null : fits(decodeCursor(query.before));
   let start = 0;

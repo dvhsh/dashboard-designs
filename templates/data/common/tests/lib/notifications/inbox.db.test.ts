@@ -74,4 +74,37 @@ describe("inbox", () => {
       next: null,
     });
   });
+
+  test("an API key reads its owner's inbox", async () => {
+    await send("ana", "a", 0);
+    const key: Actor = { kind: "apiKey", id: "k", userId: "ana", role: "user", permissions: {} };
+    expect((await listNotifications(key, { db })).items.map((n) => n.text)).toEqual(["a"]);
+    expect(await unreadCount(key, { db })).toBe(1);
+  });
+
+  test("the system has no inbox: empty, and nothing it does changes one", async () => {
+    await send("ana", "a", 0);
+    const system: Actor = { kind: "system", id: null };
+    expect(await listNotifications(system, { db })).toEqual({ items: [], next: null });
+    expect(await unreadCount(system, { db })).toBe(0);
+    await markRead(system, "all", { db });
+    expect(await unreadCount(ana, { db })).toBe(1);
+    expect(await setPrefs(system, { system: false }, { db })).toEqual({
+      invite: true,
+      system: true,
+    });
+    expect(await getPrefs(system, { db })).toEqual({ invite: true, system: true });
+  });
+
+  test("notifications of the same moment keep one order across pages", async () => {
+    for (const text of ["a", "b", "c"]) await send("ana", text, 0);
+    const all = (await listNotifications(ana, { db })).items.map((n) => n.id);
+    expect(all).toEqual([...all].sort().reverse());
+  });
+
+  test("a second change to the email settings keeps the first, and unknown kinds are dropped", async () => {
+    await setPrefs(ana, { system: false }, { db });
+    const saved = await setPrefs(ana, { invite: false, bogus: true } as never, { db });
+    expect(saved).toEqual({ invite: false, system: false });
+  });
 });

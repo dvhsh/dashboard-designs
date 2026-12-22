@@ -9,10 +9,26 @@
 
 import { NextIntlClientProvider } from "next-intl";
 import { act, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
+import { afterAll } from "vitest";
 import { ENGLISH } from "@/i18n/english";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** Roots this test file rendered. */
+const roots = new Set<Root>();
+
+// An animation still running when jsdom goes away would render into nothing and fail the run.
+afterAll(() => {
+  for (const root of roots) {
+    try {
+      act(() => root.unmount());
+    } catch {
+      // The test cleared the document under a portal: there is nothing left to take down.
+    }
+  }
+  roots.clear();
+});
 
 /**
  * Answers `matchMedia` queries: true for each query in `matching`, false otherwise.
@@ -39,6 +55,7 @@ export const render = (ui: ReactNode) => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
+  roots.add(root);
   // Components render with the English messages, as the app's default locale.
   const wrap = (node: ReactNode) => (
     <NextIntlClientProvider locale="en" messages={ENGLISH}>
@@ -51,6 +68,7 @@ export const render = (ui: ReactNode) => {
     rerender: (next: ReactNode) => act(() => root.render(wrap(next))),
     unmount: () => {
       act(() => root.unmount());
+      roots.delete(root);
       container.remove();
     },
   };

@@ -10,15 +10,25 @@ import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { bindings } from "@/lib/cloudflare/env";
 import {
+  type CleanList,
+  clampPage,
+  cleanList,
+  type Seek,
+  seekOf,
+  toCursorPage,
+} from "@/lib/db/list";
+import {
   assertId,
   assertName,
   type Collection,
+  type CursorPageOptions,
   cleanFields,
   cleanWhere,
   type Db,
   type Doc,
   type FindManyOptions,
   type MigrateAuthDeps,
+  type OffsetPageOptions,
   pageSize,
   type Repo,
   type Scalar,
@@ -115,6 +125,57 @@ const whereSql = (where: Record<string, Scalar>, params: unknown[]): string => {
   return clauses.length > 0 ? clauses.join(" and ") : "1 = 1";
 };
 
+/** What a field sorts by: numbers as numbers, null and missing first. */
+const sortKey = (field: string): string =>
+  field === "id" ? "id" : `json_extract(doc, ${pathOf(assertName(field))})`;
+
+const OPS = { gte: ">=", lt: "<" } as const;
+
+/** SQL for a list's filter, ranges and search. `instr`, not LIKE: D1 caps a LIKE pattern at 50 bytes. */
+const listSql = ({ where, bounds, search }: CleanList, params: unknown[]): string => {
+  const clauses = [whereSql(where, params)];
+  for (const { field, op, value } of bounds) {
+    params.push(value);
+    const path = pathOf(field);
+    clauses.push(
+      `json_extract(doc, ${path}) ${OPS[op]} ? and json_type(doc, ${path}) in ${jsonTypes(value)}`,
+    );
+  }
+  if (search) {
+    const hits = search.fields.map((f) => {
+      params.push(search.text);
+      const path = pathOf(f);
+      return `(json_type(doc, ${path}) = 'text' and instr(lower(json_extract(doc, ${path})), lower(?)) > 0)`;
+    });
+    clauses.push(`(${hits.join(" or ")})`);
+  }
+  return clauses.join(" and ");
+};
+
+/**
+ * The rows past a cursor, as filters to read one after another. SQL null equals nothing and an OR
+ * would scan the index from its start, so the nulls and the rest are separate reads.
+ */
+const pastSql = (
+  from: NonNullable<Seek["from"]>,
+  sortBy: string,
+  desc: boolean,
+): { sql: string; params: unknown[] }[] => {
+  const op = desc ? "<" : ">";
+  const key = sortKey(sortBy);
+  if (sortBy === "id") return [{ sql: `id ${op} ?`, params: [from.id] }];
+  if (from.v === null) {
+    const ties = { sql: `${key} is null and id ${op} ?`, params: [from.id] };
+    return desc ? [ties] : [ties, { sql: `${key} is not null`, params: [] }];
+  }
+  // SQLite seeks an expression index on the plain comparison, not on the row value.
+  const past = {
+    sql: `${key} ${op}= ? and (${key}, id) ${op} (?, ?)`,
+    params: [from.v, from.v, from.id],
+  };
+  return desc ? [past, { sql: `${key} is null`, params: [] }] : [past];
+};
+
 const parse = <T extends Doc>(row: { doc: string } | undefined): T | null =>
   row ? (JSON.parse(row.doc) as T) : null;
 
@@ -167,8 +228,7 @@ const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Q
             return ` and json_extract(doc, ${pathOf(k)}) <= ?`;
           })
           .join("");
-        const key =
-          sortBy === undefined ? "id" : `json_extract(doc, ${pathOf(assertName(sortBy))})`;
+        const key = sortKey(sortBy ?? "id");
         params.push(size);
         const found = await rows(
           `select doc from ${t} where ${filter}${bounds} order by ${key} ${dir}, id ${dir} limit ?`,
@@ -188,6 +248,49 @@ const repoFor = <T extends Doc>(d1: D1Like, collection: Collection<T>, queue?: Q
       );
       const items = found.slice(0, size).map((row) => parse<T>(row) as T);
       return { items, next: found.length > size ? (items.at(-1)?.id ?? null) : null };
+    },
+    findPage: async ({ page, ...options }: OffsetPageOptions<T> = {}) => {
+      const list = cleanList(options);
+      const dir = list.desc ? "desc" : "asc";
+      const params: unknown[] = [];
+      const filter = listSql(list, params);
+      const counted = await d1
+        .prepare(`select count(*) as n from ${t} where ${filter}`)
+        .bind(...params)
+        .all<{ n: number }>();
+      const total = counted.results[0]?.n ?? 0;
+      const at = clampPage(page, total, list.size);
+      const found = await rows(
+        `select doc from ${t} where ${filter} order by ${sortKey(list.sortBy)} ${dir}, id ${dir} limit ? offset ?`,
+        [...params, list.size, (at - 1) * list.size],
+      );
+      return { rows: found.map((row) => parse<T>(row) as T), total, page: at, size: list.size };
+    },
+    findCursorPage: async ({ after, before, ...options }: CursorPageOptions<T> = {}) => {
+      const list = cleanList(options);
+      const seek = seekOf({ after, before });
+      const desc = list.desc !== seek.back;
+      const dir = desc ? "desc" : "asc";
+      const params: unknown[] = [];
+      const filter = listSql(list, params);
+      const parts = seek.from
+        ? pastSql(seek.from, list.sortBy, desc)
+        : [{ sql: "1 = 1", params: [] }];
+      const found: { doc: string }[] = [];
+      for (const part of parts) {
+        if (found.length > list.size) break;
+        found.push(
+          ...(await rows(
+            `select doc from ${t} where ${filter} and ${part.sql} order by ${sortKey(list.sortBy)} ${dir}, id ${dir} limit ?`,
+            [...params, ...part.params, list.size + 1 - found.length],
+          )),
+        );
+      }
+      return toCursorPage(
+        found.map((row) => parse<T>(row) as T),
+        list,
+        seek,
+      );
     },
     insert: async (input) => {
       const id = input.id === undefined ? newId() : assertId(input.id);
@@ -290,6 +393,15 @@ export const ensureSchema = async (
       .run();
     for (const index of collection.indexes ?? []) {
       const fields = index.fields.map(assertName);
+      if (index.sort) {
+        const [f = ""] = fields;
+        const named = indexName(name, [f, "id"]);
+        await d1
+          .prepare(`create index if not exists "${named}" on ${table(name)} (${sortKey(f)}, id)`)
+          .run()
+          .catch(onError);
+        continue;
+      }
       // Unique keys carry the JSON type too: json_extract makes true and 1 equal.
       const columns = fields
         .map((f) =>

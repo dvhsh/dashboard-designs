@@ -32,7 +32,7 @@ For each row:
 
 1. Read the skill.
 2. Copy only its pieces (files, constants, rules) from `templates/` into the app. Keep the app's own names where the skill allows.
-3. Add the skill's architecture rules to the app's `tests/architecture/` (create it from `templates/stack/tests/architecture/` if it is missing), with an allowlist entry per file that still breaks them. Each entry needs its reason, and the list only ever shrinks.
+3. Add the skill's architecture rules to the app's `tests/architecture/` (create it from `templates/stack/tests/architecture/` if it is missing), with an allowlist entry per file that still breaks them. Each entry needs its reason, and the list only ever shrinks. This is the one exception to the skills' "never add an allowlist entry": it covers files that broke the rule before the skill was adopted, never new code.
 4. Fix the files and remove their allowlist entries.
    - Tier 1 and 2 fixes go in now.
    - Tier 3 and 4 on a working screen are fixed when that file is next touched for another reason. Until then the allowlist carries them.

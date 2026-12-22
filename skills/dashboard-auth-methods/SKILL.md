@@ -1,6 +1,6 @@
 ---
 name: dashboard-auth-methods
-description: Use when choosing or changing how people sign in to a dashboard-designs app - passwords, passkeys, passkeys only, emailed sign-in links, or TOTP two-factor with backup codes - when adding a captcha (Turnstile or another service, invisible or interactive) to sign-in, register or the mail forms, when turning SIGN_IN methods on or off, requiring two-factor for admins or everyone, adding passkey sign-in or autofill, managing passkeys or two-factor on Security, recovering a lost passkey or authenticator, or when passkey registration fails on a domain, a preview URL or localhost, the RP ID does not match, a TOTP code is refused, sign-in-methods or auth-client-imports fails, or production refuses to start with passwords off or magic links on. Stage 3 of the dashboard-designs flow. Triggers on "passkey", "passkeys", "webauthn", "passwordless", "passkey only", "sign-in methods", "SIGN_IN", "lost passkey", "add passkey", "rpID", "conditional UI", "autofill sign in", "simplewebauthn", "2fa", "two-factor", "totp", "authenticator app", "backup codes", "magic link", "sign-in link", "passwordless email".
+description: Use when choosing or changing how people sign in to a dashboard-designs app - passwords, passkeys, passkeys only, emailed sign-in links, or TOTP two-factor with backup codes - adding a captcha (Turnstile or another service) to the auth forms, requiring two-factor, recovering a lost passkey or authenticator, or when passkey registration fails on a domain, a preview URL or localhost, the RP ID does not match, a TOTP code is refused, sign-in-methods or auth-client-imports fails, or production refuses to start with passwords off or magic links on. Stage 3 of the dashboard-designs flow. Triggers on "passkey", "webauthn", "passwordless", "sign-in methods", "SIGN_IN", "rpID", "captcha", "turnstile", "conditional UI", "autofill sign in", "simplewebauthn", "2fa", "two-factor", "totp", "authenticator app", "backup codes", "magic link", "sign-in link".
 ---
 
 # Dashboard auth methods
@@ -114,6 +114,6 @@ The WebAuthn ceremonies need a real browser; Vitest covers the server side. By h
 4. With passkeys off, `/lost-passkey` and `/api/auth/passkey/generate-register-options` answer 404.
 5. With the Turnstile test keys set, sign in: the widget shows, sign-in works. With site key `2x00000000000000000000AB`, the form answers "Confirm you're human" every time.
 6. Repeat step 1 in Safari and on a phone, and once on Workers after `wrangler deploy` to a preview.
-6. TOTP `"optional"`: on Security, set up two-factor with a real authenticator app, save the codes, sign out. Sign in with the password: `/verify-2fa` asks for a code. Sign in again with a backup code; use the same code once more: refused.
-7. Magic links on: ask for a link for your email and an unknown one: the same message, one email. Use the link: with TOTP on, it ends at `/verify-2fa`.
-8. TOTP `"required"`: an account without it lands on `/setup-2fa` from any dashboard page; Security has no **Turn off**.
+7. TOTP `"optional"`: on Security, set up two-factor with a real authenticator app, save the codes, sign out. Sign in with the password: `/verify-2fa` asks for a code. Sign in again with a backup code; use the same code once more: refused.
+8. Magic links on: ask for a link for your email and an unknown one: the same message, one email. Use the link: with TOTP on, it ends at `/verify-2fa`.
+9. TOTP `"required"`: an account without it lands on `/setup-2fa` from any dashboard page; Security has no **Turn off**.

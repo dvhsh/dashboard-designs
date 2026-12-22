@@ -22,7 +22,7 @@ Live data lives in the query cache like every other read. A page loads its first
 
 | The data | Use |
 |---|---|
-| Changes when the user acts | `invalidateQueries` after the mutation (dashboard-performance) |
+| Changes when the user acts | a `useMutation` that updates the cache in place (dashboard-performance) |
 | Changes every minute or so, nobody waits on it | `refetchInterval` on the `useQuery` |
 | Arrives in bursts and someone is watching: a log, a thread, a feed, progress | `useEventStream` |
 | One long reply to one request: an AI answer, an export's progress | `readEventStream` on the `fetch` response |
@@ -49,18 +49,24 @@ Ask one question, and only when: nothing in the code or request names the source
 Every item carries a rising `seq`. The route sends what the client missed past `after`, then new items, and cleans up when the client goes.
 
 ```ts
-export const GET = async (req: Request): Promise<Response> => {
-  const user = await requireApiUser(req);              // auth and rate limit first, as any route
-  const after = Number(new URL(req.url).searchParams.get("after")) || 0;
-  const missed = await listBuildLogAfter(user, id, after);
-  return sseResponse(req, (send) => {
-    send({ event: "ready", data: {} });
-    for (const line of missed) send({ event: "log", data: line, id: line.seq });
-    return subscribeBuildLog(id, (line) => send({ event: "log", data: line, id: line.seq }));
-  });
-};
+// src/app/api/builds/[id]/log/stream/route.ts
+export const GET = defineRoute(
+  // auth and rate limit first, as any route
+  { auth: "user", name: "builds.log.stream", limit: { scope: "build-log", limit: 60, windowSeconds: 60 } },
+  async ({ request, actor, params }) => {
+    const id = String(params.id ?? "");
+    const after = Number(new URL(request.url).searchParams.get("after")) || 0;
+    const missed = await listBuildLogAfter(actor as NonNullable<typeof actor>, id, after); // checks access to the build
+    return sseResponse(request, (send) => {
+      send({ event: "ready", data: {} });
+      for (const line of missed) send({ event: "log", data: line, id: line.seq });
+      return subscribeBuildLog(id, (line) => send({ event: "log", data: line, id: line.seq }));
+    });
+  },
+);
 ```
 
+- `defineRoute` comes with the data tier. It sends `no-store, no-transform` on a stream. The sample activity route has no sign-in, so it exports a plain `GET`.
 - `start` returns its cleanup (`() => {}` when there is none). It runs once, when the request aborts or the body is cancelled, so unsubscribe there. If `start` throws, the stream errors and the heartbeat stops.
 - `sseResponse` sets `content-type: text/event-stream`, `cache-control: no-cache, no-transform` and `x-accel-buffering: no` (nginx and Coolify's proxy), and sends a `: ping` every 15 s so idle proxies keep the connection.
 - Keep a JSON route beside it that answers `?after=<seq>` with `{ items }`: the poll fallback.

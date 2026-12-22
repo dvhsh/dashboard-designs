@@ -69,4 +69,17 @@ describe("redactObject", () => {
       when,
     });
   });
+
+  test("a URL is scrubbed, a pattern is written out, and an error may have no stack", () => {
+    const bare = new Error("x");
+    bare.stack = undefined;
+    const out = redactObject({
+      url: new URL("https://x.dev/?token=abc"),
+      pattern: /a+/g,
+      bare,
+    }) as Record<string, unknown>;
+    expect(String(out.url)).not.toContain("abc");
+    expect(out.pattern).toBe("/a+/g");
+    expect(out.bare).toEqual({ name: "Error", message: "x" });
+  });
 });

@@ -13,7 +13,7 @@ Every chart is a figure that reads without the drawing: a title, one summary sen
 | `src/constants/charts.ts` | `CHART_SERIES_MAX` (6), `CHART_HEIGHT` (240), `SPARKLINE_HEIGHT` (28) |
 | `src/lib/charts/format.ts` | `ChartFormat` (`number`, `compact`, `percent` from a 0 to 1 ratio, `currency`, `duration` from ms) and `XFormat` (`category`, `day`, `hour`, `month`; dates in UTC) |
 | `src/lib/charts/series.ts` | `ChartRow`, `ChartSpec`, `seriesConfig` (labels and token colours in order) |
-| `src/lib/charts/summary.ts`, `table.ts` | `summarize(spec)` and `toTable(spec)`: what the figure prints |
+| `src/lib/charts/summary.ts`, `table.ts` | `summarize(spec, t, locale)` and `toTable(spec)`: what the figure prints |
 | `src/lib/charts/contrast.ts` | colour maths; `tests/lib/charts/contrast.test.ts` holds every token to 3:1 on `surface-1` |
 | `src/components/shared/charts/line-chart.tsx`, `area-chart.tsx`, `bar-chart.tsx` | the charts to use |
 | `src/components/shared/charts/sparkline.tsx` | a decorative trend line beside a number |
@@ -41,7 +41,7 @@ Two series on very different scales (visits and signups) flatten the smaller one
 ```tsx
 <Card>
   <LineChart
-    title="Revenue"
+    title={t("revenue.title")}   // "Revenue"
     description="Paid invoices, by day"
     data={rows}                 // [{ day: "2026-12-01", revenue: 4200, refunds: 120 }, …]
     xKey="day"

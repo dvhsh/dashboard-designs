@@ -69,13 +69,13 @@ export const checkShortcutIds = (root: string): Violation[] => {
 
 /**
  * A page route's URL pattern, as Next matches it: route groups `(x)` and parallel slots `@x`
- * dropped, `[x]` one segment, `[...x]` one or more, `[[...x]]` zero or more.
+ * dropped, and `[locale]` too (English is served unprefixed); `[x]` one segment, `[...x]` one or more, `[[...x]]` zero or more.
  */
 const routePattern = (file: string): RegExp => {
   const parts = path.posix
     .dirname(file.replace(/^src\/app\/?/, ""))
     .split("/")
-    .filter((s) => s && s !== "." && !/^\(.*\)$/.test(s) && !s.startsWith("@"));
+    .filter((s) => s && s !== "." && s !== "[locale]" && !/^\(.*\)$/.test(s) && !s.startsWith("@"));
   const source = parts
     .map((s) => {
       if (/^\[\[\.\.\./.test(s)) return "(?:/.*)?";

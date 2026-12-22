@@ -63,13 +63,14 @@ toast(t("draftSaved"), { action: { label: t("view"), run: () => router.push(href
 ## 3. Undo
 
 ```tsx
+const deleteInvoice = useMutation({
+  mutationFn: deleteInvoiceRequest,
+  onSuccess: (_data, id) => removeFromPages<Invoice>(client, queryKeys.invoicesAll(), (i) => i.id === id),
+});
 const removal = useUndoToast<Invoice>({
   getId: (i) => i.id,
   getLabel: (i) => `Invoice ${i.number}`,
-  onCommit: async (i) => {
-    await deleteInvoice(i.id);
-    await client.invalidateQueries({ queryKey: queryKeys.invoicesAll() });
-  },
+  onCommit: (i) => deleteInvoice.mutateAsync(i.id),
 });
 const rows = data.rows.filter((r) => !removal.isPending(r));
 <Press aria-label={`Delete Invoice ${r.number}`} onClick={() => removal.remove(r)}>Delete</Press>
@@ -78,20 +79,15 @@ const rows = data.rows.filter((r) => !removal.isPending(r));
 - The row hides at once; the server is not called until the window closes. Undo puts it back and announces "Restored Invoice 12".
 - Hovering or focusing the toast holds the delete, so Undo never vanishes under the pointer.
 - Leaving the page commits what is pending. A rejected `onCommit` brings the row back and toasts an error.
-- After the delete, invalidate the list's key prefix so totals and pages shift.
+- After the delete, `removeFromPages` takes the row out of every cached page and lowers the totals without a refetch (`dashboard-performance`).
 
-The server deletes for real. Shapes per data tier:
-
-```sql
-DELETE FROM records WHERE id = $1;          -- Postgres; check rowCount for 404
-DELETE FROM records WHERE id = ?;           -- D1; meta.changes for 404
-```
+The server deletes for real, through `Repo` on every database. Workspace data goes through `scopedRepo` (`dashboard-workspaces`):
 
 ```ts
-const { deletedCount } = await col.deleteOne({ _id: id }); // Mongo; 0 is 404
+const removed = await (await getDb()).repo(invoices).remove(id); // false: no such row, answer 404
 ```
 
-Return 204, or 404 for an unknown id. Soft delete (`deleted_at`) when the data must be recoverable later; the Undo toast covers only the next few seconds.
+Check permission first. Return 204, or 404 for an unknown id. Soft delete (a `deletedAt` field) when the data must be recoverable later; the Undo toast covers only the next few seconds.
 
 ## 4. Confirming
 
@@ -99,11 +95,11 @@ Return 204, or 404 for an unknown id. Soft delete (`deleted_at`) when the data m
 <DangerDialog
   open={open}
   onClose={() => setOpen(false)}
-  title="Delete workspace?"
-  body="Every project, file and member is removed. This cannot be undone."
-  confirmLabel="Delete workspace"
+  title={t("title")}            // "Delete workspace?"
+  body={t("body")}              // "Every project, file and member is removed. This cannot be undone."
+  confirmLabel={t("confirm")}   // "Delete workspace"
   confirmText={workspace.slug}
-  successMessage="Workspace deleted"
+  successMessage={t("deleted")} // "Workspace deleted"
   onConfirm={() => deleteWorkspace(workspace.id)}
 />
 ```

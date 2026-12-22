@@ -6,10 +6,19 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Added
 
+- `Repo.findPage` (rows and a total) and `Repo.findCursorPage` (keyset, forward and back) on Postgres, D1 and MongoDB, with search, ranges and a sort on any field. They return the `OffsetPage` and `CursorPage` the pagers take. A `sort: true` index backs a sorted field. `scopedRepo` has both. Keyset cursors can stand on a row whose sort value is null.
 - `useEventStream` takes `ended` (close for good once the data says the job finished), `enabled`, and `poll.whileLive` (poll the whole time, for a proxy that buffers frames). `StreamStatus` gains `ended`.
 
 ### Fixed
 
+- `test:ci` passes in a new app: branch coverage was under the 90% floor. New tests cover auth form failures, webhook URL ranges, cross-workspace endpoint access, upload edge cases and the passkey client.
+- Component tests unmount what they rendered, so an animation finishing after the test environment is gone no longer fails a run at random.
+- The benches build in an app with no `.env`: their placeholder env now has `APP_URL`.
+- `resetPasswordForm` answers a refused password length with a translated message, not an English one.
+- The `nav-routes` rule finds pages under `src/app/[locale]/`. The home page at `src/app/[locale]/page.tsx` matched every one-segment link, so a link to a missing page passed.
+- `useSignOut` moved to `src/components/shared/` and takes the sign-out action, so the shipped settings and account menu components pass the `area-isolation` rule.
+- On Postgres, `findMany` sorts and bounds numbers as numbers, not as text, and puts null and missing first when ascending, as D1 and MongoDB do.
+- `noStore` keeps a `no-transform` already on the response, so an event stream behind `defineRoute` is not compressed or buffered by a proxy.
 - `use-server-exports` no longer flags a wrapped action (`defineAction(...)`) whose `async` handler, or handler typed to return a `Promise`, sits on a later line.
 - `accessible-auth` skips masked fields outside the auth paths that are marked for password managers to ignore (`data-1p-ignore`, `data-lpignore`, `data-bwignore`): those hold stored secrets such as API keys, not sign-in credentials.
 - `url-writes` allows the `useUrlParams` helper wherever the app keeps it, not only at `src/components/shared/use-url-params.ts`.
