@@ -120,7 +120,7 @@ First public release.
 ### Changed
 
 - Coolify compose files forward every runtime env key to the app (mail, captcha, legal and proxy keys were dropped before, so production failed without `RESEND_API_KEY` reaching the container), and pass `APP_URL`, `I18N_LOCALES` and `CAPTCHA_SITE_KEY` as build args; the Dockerfile declares them so `next build` bakes the real values.
-- Performance review (`docs/superpowers/reviews/2026-12-17-performance.md`): the workspace switcher loads `GET /api/workspaces` in the browser, so no page render waits on it. `Repo` gains `updateMany` and `findMany` `sortBy`/`atMost`, on all three databases. The bell counts at most `UNREAD_CAP` (100) unread rows and shows 99+. Mark-all-read is one statement. `notify` trims on about one call in 20. The jobs and webhook crons fetch only due rows and stop starting work after 25 s. `requestActor` reads the session once per request. The command palette loads lazily (`LazyCommandPalette`).
+- Performance review: the workspace switcher loads `GET /api/workspaces` in the browser, so no page render waits on it. `Repo` gains `updateMany` and `findMany` `sortBy`/`atMost`, on all three databases. The bell counts at most `UNREAD_CAP` (100) unread rows and shows 99+. Mark-all-read is one statement. `notify` trims on about one call in 20. The jobs and webhook crons fetch only due rows and stop starting work after 25 s. `requestActor` reads the session once per request. The command palette loads lazily (`LazyCommandPalette`).
 - Generated apps no longer let Biome format markdown (`!**/*.md`), because tables filled from template values cannot be pre-formatted.
 
 ### Security
@@ -131,7 +131,7 @@ First public release.
 - The Cloudflare target adds `public/_headers`: files from Workers Static Assets skipped `next.config.ts` headers, so `_next/static` went out without nosniff or HSTS (and without the immutable cache).
 - The sample `DELETE /api/records/[id]` and `POST /api/records/reset` refuse cross-site requests.
 - `SECURITY.md` for the plugin repo (private vulnerability reporting).
-- Security review (`docs/superpowers/reviews/2026-12-17-security.md`). Off Workers, webhook hosts are resolved before each send, and private addresses are refused (`resolveHost`, `checkResolved`). `clientIp` reads only `TRUSTED_IP_HEADER` (default `x-real-ip`). Deleting a workspace purges its data (`afterDeleteOrganization`). Uploads that are not inline images are served as `application/octet-stream`, and the quota counts every row. Test webhooks are capped at `TEST_SENDS_PER_MINUTE` (5). Passkey enrolments are purged with the account. The Cloudflare target overrides terser to `^5.51.3` (GHSA-6jpm-p5cq-9q44).
+- Security review. Off Workers, webhook hosts are resolved before each send, and private addresses are refused (`resolveHost`, `checkResolved`). `clientIp` reads only `TRUSTED_IP_HEADER` (default `x-real-ip`). Deleting a workspace purges its data (`afterDeleteOrganization`). Uploads that are not inline images are served as `application/octet-stream`, and the quota counts every row. Test webhooks are capped at `TEST_SENDS_PER_MINUTE` (5). Passkey enrolments are purged with the account. The Cloudflare target overrides terser to `^5.51.3` (GHSA-6jpm-p5cq-9q44).
 
 ### Fixed
 
