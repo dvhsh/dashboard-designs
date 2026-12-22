@@ -17,6 +17,8 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 ### Fixed
 
 - `dashboard-stack` step 6 renders the data layers. It stopped with "Refusing to overwrite", because they replace files the stack layer ships (`src/proxy.ts`, `src/i18n/data-messages.ts` and others).
+- A new app passes `bun audit`: `dashboard-stack` overrides `domutils` to a version without GHSA-42h4-gpjh-8xhf. Existing apps need the same override.
+- The command palette's search test waits for the announcement instead of a fixed time, so a busy machine no longer fails it.
 - A new app passes lint on Biome 2.6.12, which reported `--spacing` in `theme.css` as a duplicate of the `--spacing-*` reset.
 - `/admin/metrics` on Cloudflare sits in the app shell, like every other dashboard page: it has the menu, the skip link reaches its content, and legal mode's terms check covers it.
 - Cloudflare apps showed the raw key `admin.nav.metrics` in the menu: the browser now gets the namespaces the target names its menu entries from.
