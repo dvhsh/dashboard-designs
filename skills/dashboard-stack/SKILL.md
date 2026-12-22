@@ -66,13 +66,14 @@ Run the steps in this order. Each one names its check.
 
    Allowlists live in `tests/architecture/config.ts`. Never add an entry to get a check green: fix the code. An entry needs a reason a reviewer would accept.
 
-6. **Database layer.** Render the shared data layer, then the adapter for the chosen database (`mongo`, `postgres` or `d1`):
+6. **Database layer.** Render the shared data layer, then the adapter for the chosen database (`mongo`, `postgres` or `d1`). These layers replace a few files the stack ships as placeholders (`src/proxy.ts`, `src/i18n/data-messages.ts` and others). `--over` allows that only while a file is still exactly as the stack layer rendered it, so pass the same values as in step 5, and run this before any formatting:
 
    ```bash
    for dir in common <mongo|postgres|d1>; do
      bun "${CLAUDE_PLUGIN_ROOT}/scripts/render.ts" "${CLAUDE_PLUGIN_ROOT}/templates/data/$dir" . \
        --name "<name>" --description "<description>" --visibility <public|private> \
-       --owner "<owner>" --github <handle>
+       --owner "<owner>" --github <handle> \
+       --over "${CLAUDE_PLUGIN_ROOT}/templates/stack"
    done
    ```
 
