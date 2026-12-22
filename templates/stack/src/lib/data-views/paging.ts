@@ -33,8 +33,8 @@ export type OffsetPage<T> = { rows: T[]; total: number; page: number; size: numb
 /** One page of a keyset list; a null cursor means there is no page that way. */
 export type CursorPage<T> = { rows: T[]; nextCursor: string | null; prevCursor: string | null };
 
-/** Where a keyset page starts: the sort value and id of the row next to it. */
-export type Cursor = { v: string | number; id: string };
+/** Where a keyset page starts: the sort value (null when the row has none) and id of the row next to it. */
+export type Cursor = { v: string | number | null; id: string };
 
 type Raw = URLSearchParams | Record<string, string | string[] | undefined>;
 
@@ -97,7 +97,8 @@ export const parseListQuery = (
 const toCursor = (x: unknown): Cursor | null => {
   if (typeof x !== "object" || x === null) return null;
   const { v, id } = x as Record<string, unknown>;
-  if (typeof id !== "string" || (typeof v !== "string" && typeof v !== "number")) return null;
+  if (typeof id !== "string") return null;
+  if (v !== null && typeof v !== "string" && typeof v !== "number") return null;
   return { v, id };
 };
 

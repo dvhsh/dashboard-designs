@@ -454,7 +454,9 @@ export const resetPasswordForm = async (form: FormData, deps: FormDeps): Promise
   } catch (error) {
     if (status(error) === 400 && code(error) === "INVALID_TOKEN") return { error: RESET_INVALID };
     if (status(error) === 400)
-      return { fields: { newPassword: `Use ${PASSWORD_MIN} to 128 characters.` } };
+      return {
+        fields: { newPassword: keyWith("account.errors.passwordShort", { min: PASSWORD_MIN }) },
+      };
     throw error;
   }
 };

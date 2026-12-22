@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, test } from "vitest";
-import type { Db } from "@/lib/db/types";
+import { encodeCursor } from "@/lib/data-views/paging";
+import type { Db, Repo } from "@/lib/db/types";
 import { defineCollection } from "@/lib/db/types";
 import { AppError } from "@/lib/errors";
 
@@ -18,6 +19,7 @@ type Thing = {
   tags: string[];
   note?: string | null;
   code?: string | null;
+  amount?: number | null;
 };
 
 /** A collection only the contract uses. */
@@ -25,6 +27,7 @@ export const things = defineCollection<Thing>("contract_things", [
   { fields: ["name"], unique: true },
   { fields: ["org"] },
   { fields: ["code"], unique: true },
+  { fields: ["amount"], sort: true },
 ]);
 
 /**
@@ -248,6 +251,159 @@ export const dbContract = (open: () => Promise<Db>): void => {
         }),
       ).rejects.toMatchObject({ code: "CONFLICT" });
       expect(await db.repo(things).findById("c1")).toBeNull();
+    });
+
+    /** Ten rows: amounts 9, 10 and 100 (text order differs), ties, a null and a missing one. */
+    const seedAmounts = async (repo: Repo<Thing>): Promise<void> => {
+      const amounts = [100, 9, 10, null, 9, undefined, 10, -1, 2.5, 9];
+      for (const [i, amount] of amounts.entries())
+        await repo.insert({ id: `r${i}`, name: `row ${i}`, org: "o", tags: [], amount });
+    };
+    const ASC = ["r3", "r5", "r7", "r8", "r1", "r4", "r9", "r2", "r6", "r0"];
+    const idsOf = (page: { rows: Thing[] }) => page.rows.map((t) => t.id);
+
+    test("findPage: numbers sort as numbers, with a total, and a page past the end is the last", async () => {
+      const repo = (await open()).repo(things);
+      await seedAmounts(repo);
+      const first = await repo.findPage({ sortBy: "amount", limit: 4 });
+      expect(first).toMatchObject({ total: 10, page: 1, size: 4 });
+      expect(idsOf(first)).toEqual(ASC.slice(0, 4));
+      const past = await repo.findPage({ sortBy: "amount", limit: 4, page: 99 });
+      expect(past).toMatchObject({ total: 10, page: 3 });
+      expect(idsOf(past)).toEqual(ASC.slice(8));
+      const desc = await repo.findPage({ sortBy: "amount", order: "desc" });
+      expect(idsOf(desc)).toEqual(ASC.toReversed());
+      expect(await repo.findPage({ where: { org: "none" }, page: 3 })).toEqual({
+        rows: [],
+        total: 0,
+        page: 1,
+        size: 25,
+      });
+    });
+
+    test("findCursorPage: every row once, forward and back, through ties and nulls", async () => {
+      const repo = (await open()).repo(things);
+      await seedAmounts(repo);
+      for (const sortBy of ["amount", undefined] as const)
+        for (const order of ["asc", "desc"] as const)
+          for (const limit of [1, 3]) {
+            const up = sortBy ? ASC : ASC.toSorted();
+            const expected = order === "asc" ? up : up.toReversed();
+            const pages = [await repo.findCursorPage({ sortBy, order, limit })];
+            for (
+              let next: string | null | undefined = pages[0]?.nextCursor;
+              next;
+              next = pages.at(-1)?.nextCursor
+            )
+              pages.push(await repo.findCursorPage({ sortBy, order, limit, after: next }));
+            expect(pages.flatMap(idsOf)).toEqual(expected);
+            expect(pages[0]?.prevCursor).toBeNull();
+            const back = [pages.at(-1) as (typeof pages)[number]];
+            for (
+              let prev: string | null | undefined = back[0]?.prevCursor;
+              prev;
+              prev = back[0]?.prevCursor
+            )
+              back.unshift(await repo.findCursorPage({ sortBy, order, limit, before: prev }));
+            expect(back.flatMap(idsOf)).toEqual(expected);
+          }
+    });
+
+    test("a cursor survives its row being removed; a bad one reads the first page", async () => {
+      const repo = (await open()).repo(things);
+      await seedAmounts(repo);
+      const first = await repo.findCursorPage({ sortBy: "amount", limit: 5 });
+      await repo.remove("r1");
+      const next = await repo.findCursorPage({
+        sortBy: "amount",
+        limit: 5,
+        after: first.nextCursor ?? undefined,
+      });
+      expect(idsOf(next)).toEqual(ASC.slice(5));
+      const bad = [
+        "%%%",
+        encodeCursor({ v: "\0", id: "r1" }),
+        encodeCursor({ v: "\uD800", id: "r1" }),
+        encodeCursor({ v: 1, id: "\0" }),
+      ];
+      for (const after of bad)
+        expect(idsOf(await repo.findCursorPage({ sortBy: "amount", limit: 2, after }))).toEqual(
+          ASC.slice(0, 2),
+        );
+      // The wrong type for the column: an odd page, never an error.
+      const odd = encodeCursor({ v: "text", id: "r1" });
+      await expect(repo.findCursorPage({ sortBy: "amount", after: odd })).resolves.toBeDefined();
+    });
+
+    test("search: contains, any case, any listed field, wildcards taken literally", async () => {
+      const repo = (await open()).repo(things);
+      await repo.insert({ id: "s1", name: "Invoice ALPHA", org: "o", tags: [], note: "x" });
+      await repo.insert({ id: "s2", name: "100% done", org: "o", tags: [], note: "alphabet" });
+      await repo.insert({ id: "s3", name: "a_b\\c (d)", org: "p", tags: [] });
+      const find = async (text: string, where = {}) =>
+        idsOf(await repo.findPage({ where, search: { text, fields: ["name", "note"] } }));
+      expect(await find("alpha")).toEqual(["s1", "s2"]);
+      expect(await find("alpha", { org: "p" })).toEqual([]);
+      expect(await find("%")).toEqual(["s2"]);
+      expect(await find("_")).toEqual(["s3"]);
+      expect(await find("b\\c (")).toEqual(["s3"]);
+      expect(await find(".*")).toEqual([]);
+      expect(await find("  ")).toEqual(["s1", "s2", "s3"]);
+      expect(await find(`${"z".repeat(300)}`)).toEqual([]);
+      const cursor = await repo.findCursorPage({
+        search: { text: "ALPHA", fields: ["name", "note"] },
+        limit: 1,
+      });
+      expect(idsOf(cursor)).toEqual(["s1"]);
+      expect(cursor.nextCursor).not.toBeNull();
+    });
+
+    test("range: from gte up to but not including lt, numbers and ISO dates", async () => {
+      const repo = (await open()).repo(things);
+      await seedAmounts(repo);
+      const mid = await repo.findPage({ sortBy: "amount", range: { amount: { gte: 9, lt: 100 } } });
+      expect(idsOf(mid)).toEqual(["r1", "r4", "r9", "r2", "r6"]);
+      expect(mid.total).toBe(5);
+      for (const day of ["01", "02", "03"])
+        await repo.insert({
+          id: `d${day}`,
+          name: day,
+          org: "d",
+          tags: [],
+          note: `2026-12-${day}T08:00:00.000Z`,
+        });
+      const days = await repo.findPage({
+        range: { note: { gte: "2026-12-02", lt: "2026-12-03" } },
+      });
+      expect(idsOf(days)).toEqual(["d02"]);
+    });
+
+    test("findMany sorts and bounds numbers as numbers", async () => {
+      const repo = (await open()).repo(things);
+      await seedAmounts(repo);
+      const sorted = await repo.findMany({ sortBy: "amount" });
+      expect(sorted.items.map((t) => t.id)).toEqual(ASC);
+      const low = await repo.findMany({ sortBy: "amount", atMost: { amount: 10 } });
+      expect(low.items.map((t) => t.id)).toEqual(ASC.slice(2, 9));
+    });
+
+    test("list options from untrusted input cannot inject", async () => {
+      const repo = (await open()).repo(things);
+      const bad = [
+        { sortBy: "amount') --" },
+        { sortBy: "_id" },
+        { where: { name: { $ne: null } } },
+        { range: { amount: { gte: { $gt: 0 } } } },
+        { range: { "a.b": { gte: 1 } } },
+        { search: { text: "x", fields: ["name'"] } },
+        { search: { text: "x", fields: [] } },
+      ];
+      for (const options of bad) {
+        await expect(repo.findPage(options as never)).rejects.toMatchObject({ code: "VALIDATION" });
+        await expect(repo.findCursorPage(options as never)).rejects.toMatchObject({
+          code: "VALIDATION",
+        });
+      }
     });
 
     test("ping answers", async () => {

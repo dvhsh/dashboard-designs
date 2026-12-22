@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "vitest";
-import { checkWebhookUrl } from "@/lib/webhooks/url";
+import { checkResolved, checkWebhookUrl } from "@/lib/webhooks/url";
 
 const prod = { production: true };
 
@@ -46,8 +46,55 @@ describe("checkWebhookUrl", () => {
     "https://[2001:db8::1]/",
     "https://192.0.2.1/",
     "https://203.0.113.9/",
+    "https://100.64.0.1/",
+    "https://198.18.0.1/",
+    "https://198.19.0.1/",
+    "https://198.51.100.7/",
+    "https://224.0.0.1/",
+    "https://[fe80::1]/",
+    "https://[ff02::1]/",
+    "https://user@hooks.example.com/",
+    "https://:pw@hooks.example.com/",
     "not a url",
   ])("%s is refused", (url) => {
     expect(checkWebhookUrl(url, prod)).not.toBeNull();
+  });
+});
+
+describe("the public side of each blocked range", () => {
+  test.each([
+    "https://100.63.0.1/",
+    "https://100.128.0.1/",
+    "https://172.15.0.1/",
+    "https://172.32.0.1/",
+    "https://198.20.0.1/",
+    "https://223.255.255.1/",
+    "https://[2606:4700::1111]/",
+  ])("%s passes", (url) => {
+    expect(checkWebhookUrl(url, prod)).toBeNull();
+  });
+
+  test("while developing, http is for this machine only", () => {
+    expect(checkWebhookUrl("http://127.0.0.1:4000/", { production: false })).toBeNull();
+    expect(checkWebhookUrl("http://hooks.example.com/", { production: false })).toBe(
+      "webhooks.errors.https",
+    );
+  });
+});
+
+describe("checkResolved", () => {
+  test("one private address among public ones refuses the host", () => {
+    expect(checkResolved(["93.184.216.34", "127.0.0.1"])).toBe("webhooks.errors.private");
+    expect(checkResolved(["2606:4700::1111", "::1"])).toBe("webhooks.errors.private");
+  });
+
+  test("an IPv6 address that cannot be read is refused", () => {
+    expect(checkResolved(["fe80::1%en0"])).toBe("webhooks.errors.private");
+    expect(checkResolved(["1:2:3"])).toBe("webhooks.errors.private");
+  });
+
+  test("public addresses, or none (not resolved), pass", () => {
+    expect(checkResolved(["93.184.216.34", "2606:4700:0:0:0:0:0:1111"])).toBeNull();
+    expect(checkResolved([])).toBeNull();
   });
 });

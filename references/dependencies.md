@@ -20,10 +20,8 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `pino-pretty` | dev | Readable logs in development (Coolify target) |
 | `@opennextjs/cloudflare` | runtime | Next.js on Cloudflare Workers (Cloudflare target) |
 | `wrangler` | dev | Cloudflare CLI: dev server, types, D1 migrations, deploy (Cloudflare target) |
-| `cmdk`                      | runtime | Command palette                            |
 | `@modelcontextprotocol/sdk` | runtime | The dashboard's MCP server                 |
 | `radix-ui`                  | runtime | Pulled in by shadcn primitives             |
-| `sonner`                    | runtime | Toasts                                     |
 | `motion`                    | runtime | Animation, imported as `motion/react`      |
 | `@next/mdx` | runtime | Compiles help pages (`src/content/help/*.mdx`) at build time |
 | `@mdx-js/loader` | runtime | The MDX loader `@next/mdx` runs |
@@ -32,7 +30,7 @@ Avoid new dependencies. Build in-house unless that is unreasonable. Anything not
 | `shiki` | runtime | The highlighter `@shikijs/rehype` runs at build time; no highlighter ships to the browser or Worker |
 | `@types/mdx` | dev | Types for `.mdx` imports |
 | `next-intl` | runtime | Locale routing, the locale cookie, and message formatting on the server and in client components (`dashboard-i18n`) |
-| `react-aria-components` | runtime | Combobox, multi-select, date and range pickers, file drop zone: keyboard, focus and screen-reader handling (`dashboard-inputs`); imported only in `src/components/ui/` |
+| `react-aria-components` | runtime | Combobox, multi-select, date and range pickers, file drop zone: keyboard, focus and screen-reader handling (`dashboard-inputs`); imported only in `src/components/shared/inputs/` |
 | `@internationalized/date` | runtime | Plain `CalendarDate` values for the pickers and `src/lib/dates/` (comes with `react-aria-components`) |
 | `@tanstack/react-query` | runtime | Client cache: cached data first, cancellation, optimistic updates |
 | `@tanstack/react-virtual` | runtime | Virtualized long lists |

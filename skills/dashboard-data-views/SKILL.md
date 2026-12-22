@@ -57,32 +57,32 @@ Pagers warm the page under the pointer: `OffsetPager` takes `queryFor(page)` and
 | **Offset** (`?page=`) | the default; a total is cheap; users jump to page n | `OffsetPage { rows, total, page, size }`, `OffsetPager` |
 | **Cursor** (`?cursor=`/`?before=`) | large or append-heavy tables, feeds, logs; no total needed; deep pages must stay fast | `CursorPage { rows, nextCursor, prevCursor }`, `CursorPager` |
 
-A page past the end is clamped to the last page. Keyset order is the sort value then the id, in the same direction, so ties never skip or repeat a row. A bad cursor reads the first page, and so does a cursor whose value has the wrong type for the sort (a string against a number column): check the type per sort key before it reaches a query parameter.
+A page past the end is clamped to the last page. Keyset order is the sort value then the id, in the same direction, so ties never skip or repeat a row. A bad cursor reads the first page.
 
-### Query shapes
+### Reading the page
 
-Postgres (Drizzle or SQL), offset:
-
-```sql
-SELECT * FROM records WHERE title ILIKE $1 ORDER BY amount ASC, id ASC LIMIT $2 OFFSET $3;
-SELECT count(*) FROM records WHERE title ILIKE $1;
-```
-
-Postgres keyset (next page after `(v, id)`; `<` for desc):
-
-```sql
-SELECT * FROM records WHERE (amount, id) > ($1, $2) ORDER BY amount, id LIMIT $3;
-```
-
-D1 is SQLite: the same SQL with `LIKE` (case-insensitive for ASCII) and row values `(amount, id) > (?, ?)`. Mongo:
+`Repo` answers both, in the shapes the pagers take. The same call works on Postgres, D1 and MongoDB (`dashboard-stack`):
 
 ```ts
-col.find(filter).sort({ amount: 1, _id: 1 }).skip((page - 1) * size).limit(size); // offset
-col.find({ ...filter, $or: [{ amount: { $gt: v } }, { amount: v, _id: { $gt: id } }] })
-  .sort({ amount: 1, _id: 1 }).limit(size); // keyset
+const invoices = scopedRepo(await getDb(), invoiceCollection, orgId); // or db.repo(collection) for data with no workspace
+const options = {
+  where: { status: "open" },
+  search: { text: query.q, fields: ["number", "customer"] as const },
+  range: { createdAt: { gte: query.createdFrom, lt: query.createdTo && dayAfterIso(query.createdTo) } },
+  sortBy: query.sort as "createdAt" | "amount", // parseListQuery allowed only the listed sorts
+  order: query.dir,
+  limit: query.size,
+};
+await invoices.findPage({ ...options, page: query.page });                             // OffsetPage
+await invoices.findCursorPage({ ...options, after: query.cursor, before: query.before }); // CursorPage
 ```
 
-Index the sort column with the id (`(amount, id)`). Pass the request's `signal` (Drizzle and the Mongo driver accept one; D1 checks `signal.throwIfAborted()` before the call). Allow only the sort keys `parseListQuery` lists: never put a URL value straight into `ORDER BY`.
+- Declare a sort index for each field a big list sorts by: `defineCollection("invoices", [{ fields: ["amount"], sort: true }])`. Without one, every page sorts all the matching rows.
+- Numbers sort as numbers. Null and missing come first when ascending. Keep a field to one type: the databases order mixed types differently.
+- Search is "contains", ignoring case (on D1, only for ASCII letters). It reads every row the other filters leave, so narrow big tables with `where` or `range` first.
+- `findPage` counts on every call. When the total is slow or nobody needs it, use `findCursorPage`.
+- `findMany` is for work through all rows by id, not for list pages.
+- Something these cannot express (a join, a sum, full-text search) is a new `Repo` method: add it to `src/lib/db/types.ts` and `adapter.ts`, with cases in `tests/_helpers/db-contract.ts`. Only the adapter may import a driver (`db-driver-isolation`).
 
 ## 4. Tables
 

@@ -8,7 +8,7 @@ A Claude Code plugin. Skills in `skills/` copy files from `templates/` into a da
 
 ## Layout
 
-- `skills/<name>/SKILL.md`: one skill per stage.
+- `skills/<name>/SKILL.md`: one skill per stage or feature area.
 - `templates/<stage>/`: files copied into apps. They are real code and must pass the gates of a generated app.
 - `references/`: house rules every skill reads (file headers, folder map, dependencies).
 - `scripts/`: helpers skills run with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/<file>.ts`.
@@ -16,7 +16,7 @@ A Claude Code plugin. Skills in `skills/` copy files from `templates/` into a da
 
 ## Rules
 
-- Never pin a version number in a skill or template. Skills resolve "latest" at run time and read docs through Context7.
+- Never pin a version number in a skill or template. Skills resolve "latest" at run time and read docs through Context7. The one exception is a minimum version that fixes a security advisory, with the advisory ID beside it.
 - Every template change gets a line under `## [Unreleased]` in CHANGELOG.md.
 - New dependencies, in this repo or in templates, need David's OK. See `references/dependencies.md`.
 - No em dashes in prose.

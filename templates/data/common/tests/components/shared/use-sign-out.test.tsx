@@ -7,17 +7,15 @@
  */
 
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { useSignOut } from "@/components/shared/use-sign-out";
 import { act, render } from "../../_helpers/render";
 
 const signOutAction = vi.fn(async () => "/de/sign-in");
-vi.mock("@/app/[locale]/(dashboard)/settings/actions", () => ({ signOutAction }));
-
-const { useSignOut } = await import("@/components/auth/use-sign-out");
 
 const go = vi.fn();
 let signOut: () => Promise<void> = async () => {};
 const Probe = () => {
-  signOut = useSignOut(go);
+  signOut = useSignOut(signOutAction, go);
   return null;
 };
 

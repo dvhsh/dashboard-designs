@@ -33,4 +33,16 @@ describe("reportError", () => {
     });
     expect(() => reportError("error", new Error("x"), {}, log)).not.toThrow();
   });
+
+  test("anything thrown gets a description, even what JSON cannot write", () => {
+    const log = fakeLog();
+    const said = (err: unknown) => {
+      reportError("error", err, {}, log);
+      return vi.mocked(log.error).mock.lastCall?.at(-1);
+    };
+    expect(said({ a: 1 })).toBe(`{"a":1}`);
+    expect(said(undefined)).toBe("undefined");
+    expect(said(BigInt(10))).toBe("10");
+    expect(said(new RangeError())).toBe("RangeError");
+  });
 });

@@ -30,6 +30,28 @@ describe("scopedRepo", () => {
     expect(await b.findOne({ name: "a1" })).toBeNull();
   });
 
+  test("lists and totals count only the workspace's rows, whatever orgId is passed", async () => {
+    const a = scopedRepo(db, things, "org-a");
+    const b = scopedRepo(db, things, "org-b");
+    await a.insert({ name: "shared a" });
+    await b.insert({ name: "shared b" });
+    const options = {
+      where: { orgId: "org-b" },
+      search: { text: "shared", fields: ["name" as const] },
+    };
+    const page = await a.findPage(options);
+    expect(page.total).toBe(1);
+    expect(page.rows.map((t) => t.name)).toEqual(["shared a"]);
+    expect((await a.findCursorPage(options)).rows.map((t) => t.name)).toEqual(["shared a"]);
+  });
+
+  test("a sort index takes one field and cannot be unique", () => {
+    expect(() => defineOrgCollection("x", [{ fields: ["a", "b"], sort: true }])).toThrow("sort");
+    expect(() => defineOrgCollection("x", [{ fields: ["a"], sort: true, unique: true }])).toThrow(
+      "sort",
+    );
+  });
+
   test("another workspace cannot change or remove a row by its id", async () => {
     const a = scopedRepo(db, things, "org-a");
     const b = scopedRepo(db, things, "org-b");

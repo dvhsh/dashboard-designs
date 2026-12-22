@@ -1,6 +1,6 @@
 ---
 name: dashboard-polish
-description: Use before shipping a page in a dashboard-designs app, or when reviewing one that works but looks unfinished - too many alignment edges, no link preview, janky animation, greys of different hues, a button label that wraps, a gradient with bands, zeros that read as O, overlapping items that fade through each other, a selection or highlight that does not stand out, a missing focus ring, sideways scroll, thin small text, colour-only urgency, a full-screen layout that jumps on a phone, grey shadows on a coloured surface, quote marks that break the text edge, a heading with one word on its last line, a hairline that looks muddy on a tinted surface, an icon that looks off-centre, or a form that only says what is wrong after submit. Also when thin-text, preview-image or focus-ring fails. Stage 3 of the dashboard-designs flow. Triggers on "polish", "before publish", "finishing pass", "looks unfinished", "og image", "preview image", "link preview", "svh", "dvh", "slashed zero", "hanging punctuation", "text-wrap", "balance", "orphan", "optical centering", "alpha border", "inline validation", "eased gradient", "tinted shadow", "focus ring", "font-light", "thin text".
+description: Use before shipping a page in a dashboard-designs app, or when reviewing one that works but looks unfinished - alignment, link previews, text wrapping and weight, muddy greys, gradients, borders or shadows, a weak selection or focus ring, sideways scroll, colour-only urgency, a layout that jumps on a phone, an off-centre icon, or a form that only says what is wrong after submit. Also when thin-text, preview-image or focus-ring fails. Stage 3 of the dashboard-designs flow. Triggers on "polish", "before publish", "finishing pass", "looks unfinished", "og image", "preview image", "link preview", "svh", "dvh", "slashed zero", "hanging punctuation", "text-wrap", "balance", "orphan", "optical centering", "alpha border", "inline validation", "eased gradient", "tinted shadow", "focus ring", "font-light", "thin text".
 ---
 
 # Dashboard polish
@@ -33,7 +33,7 @@ The last pass over a page, after it works and passes every other rule. Twenty-on
 
 ## 1. Alignment lines
 
-Every distinct left edge is a line the eye has to track. Put labels, values and buttons in a section on one edge. Use one gutter, the page's `px-4`, not a mix of `px-3` and `px-5`. Centre only a lone empty state or a dialog. A card's content lines up with the page heading, not with the card's border. Before shipping, trace the left edges down the page; three or four is plenty.
+Every distinct left edge is a line the eye has to track. Put labels, values and buttons in a section on one edge. Use one gutter, the page's `p-5`, not a mix of `px-3`, `px-4` and `px-5`. Centre only a lone empty state or a dialog. A card's content lines up with the page heading, not with the card's border. Before shipping, trace the left edges down the page; three or four is plenty.
 
 ## 2. Meta tags and the preview image
 
@@ -77,7 +77,7 @@ Every value comes from `theme.css`. `dashboard-design` already fails raw colours
 
 ## 11. Keep the focus ring
 
-Every focusable control shows where focus is. `outline-none` alone fails `focus-ring`. Put a replacement in the same class list: `focus-visible:ring-2` (with `focus-visible:ring-inset` inside a box), a `focus-visible:outline-*`, a border or a shadow. A border colour change on a 1 px border is too faint to count; prefer the ring. `outline-hidden` counts as removing it too. Check by tabbing through the page; every stop must show.
+Every focusable control shows where focus is. `outline-none` alone fails `focus-ring`. Put a replacement in the same class list: a `focus-visible:outline-*`, or `focus-visible:ring-2` (with `focus-visible:ring-inset` inside a box) plus `forced-colors:outline`. Without one of those outlines, `focus-outline` (`dashboard-a11y`) fails: a ring alone vanishes in high contrast. A border colour change on a 1 px border is too faint to count; prefer the ring. `outline-hidden` counts as removing it too. Check by tabbing through the page; every stop must show.
 
 ## 12. Nothing scrolls sideways
 

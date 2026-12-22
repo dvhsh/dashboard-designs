@@ -45,6 +45,9 @@ export const scopedRepo = <T extends Doc & { orgId: string }>(
     findById: mine,
     findOne: (w) => repo.findOne(where(w)),
     findMany: (options = {}) => repo.findMany({ ...options, where: where(options.where) }),
+    findPage: (options = {}) => repo.findPage({ ...options, where: where(options.where) }),
+    findCursorPage: (options = {}) =>
+      repo.findCursorPage({ ...options, where: where(options.where) }),
     insert: (doc) => repo.insert({ ...doc, orgId } as unknown as Omit<T, "id">),
     update: async (id, patch) =>
       (await mine(id))

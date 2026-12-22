@@ -41,8 +41,13 @@ export const withHeaders = (response: Response, headers: Record<string, string>)
 };
 
 /**
- * Mark a response as never cacheable (auth, per-user and mutation responses).
+ * Mark a response as never cacheable (auth, per-user and mutation responses). A `no-transform`
+ * already on it stays: an event stream needs it so proxies do not compress and buffer frames.
  * @param response Response to mark.
  */
 export const noStore = (response: Response): Response =>
-  withHeaders(response, { "Cache-Control": "no-store" });
+  withHeaders(response, {
+    "Cache-Control": /\bno-transform\b/i.test(response.headers.get("Cache-Control") ?? "")
+      ? "no-store, no-transform"
+      : "no-store",
+  });
