@@ -4,11 +4,16 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Upgrading an app made with 1.0.0
+
+Apps do not update themselves. Run `bun audit` in each one. If it lists `domutils`, add `"overrides": { "domutils": "^4.1.0" }` to `package.json` and run `bun install`. For lint on Biome 2.6.12, move the `--*: initial` resets in `src/app/theme.css` into an `@theme` block of their own. To use the new list pages, copy the changed files in `src/lib/db/`, `src/lib/data-views/paging.ts` and their tests from the templates.
+
 ### Added
 
 - `Repo.findPage` (rows and a total) and `Repo.findCursorPage` (keyset, forward and back) on Postgres, D1 and MongoDB, with search, ranges and a sort on any field. They return the `OffsetPage` and `CursorPage` the pagers take. A `sort: true` index backs a sorted field. `scopedRepo` has both. Keyset cursors can stand on a row whose sort value is null.
 - `useEventStream` takes `ended` (close for good once the data says the job finished), `enabled`, and `poll.whileLive` (poll the whole time, for a proxy that buffers frames). `StreamStatus` gains `ended`.
-
 - `bun run e2e <pair>` builds a new app with the commands in the `dashboard-stack` skill and runs its audit, lint, typecheck, `test:ci` and build. CI runs it for all four database and target pairs on every pull request and weekly.
 - Notes: once turned on, skills record workarounds and corrections in `~/.dashboard-designs/`, on your machine only. A note that names the app, or holds a home path, URL or email, is refused.
 - `dashboard-learn` skill: turns notes into an issue or a tested pull request, for the maintainer or from anyone's fork. `notes.ts scan` first looks for private names in everything a push would publish, and nothing is posted without your yes.
