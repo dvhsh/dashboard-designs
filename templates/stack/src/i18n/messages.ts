@@ -6,6 +6,7 @@
  * @whererun [SERVER]
  */
 
+import { TARGET_NAV } from "@/constants/target-nav";
 import { ENGLISH } from "./english";
 import { pseudoTree } from "./pseudo";
 import { PSEUDO } from "./routing";
@@ -18,7 +19,8 @@ export const NAMESPACES = Object.keys(ENGLISH) as Namespace[];
 
 /**
  * Namespaces sent to the browser on every page: the app shell's and those of the shared components
- * (src/components/shared), which any page may render.
+ * (src/components/shared), which any page may render, and those the deploy target names its menu
+ * entries from.
  */
 export const SHELL: Namespace[] = [
   "common",
@@ -29,6 +31,7 @@ export const SHELL: Namespace[] = [
   "help",
   "errors",
   "inputs",
+  ...new Set(TARGET_NAV.map((item) => item.label.split(".")[0] as Namespace)),
 ];
 
 /** Nested message tree. */

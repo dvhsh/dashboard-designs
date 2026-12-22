@@ -81,7 +81,12 @@ const visit = async (
   else await context.route(BLOCKED_ROUTE, (r) => r.abort());
   const page = await context.newPage();
   try {
-    await page.goto(`${url}${route}`, { waitUntil: "networkidle" });
+    try {
+      await page.goto(`${url}${route}`, { waitUntil: "networkidle" });
+    } catch (error) {
+      // One page that never settles is a finding, not the end of the run.
+      return [`did not load: ${(error as Error).message.split("\n")[0]}`];
+    }
     return await probe(page);
   } finally {
     await context.close();

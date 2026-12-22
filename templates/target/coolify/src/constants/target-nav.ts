@@ -10,3 +10,6 @@ import type { NavItem } from "@/constants/nav";
 
 /** Nav entries for pages the target adds. */
 export const TARGET_NAV: NavItem[] = [];
+
+/** TARGET_NAV pages the bench cannot load, with why (bench/lib/routes.ts). */
+export const TARGET_BENCH_SKIP: Record<string, string> = {};

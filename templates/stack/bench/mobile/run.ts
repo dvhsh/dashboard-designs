@@ -125,6 +125,9 @@ const audit = async (browser: Browser, url: string, size: BenchSize, route: stri
     } catch (error) {
       return [`timeout: ${(error as Error).message.split("\n")[0]}`];
     }
+    // With no CSS every measurement below is noise: name the cause instead.
+    if (await page.evaluate(() => document.styleSheets.length === 0))
+      return ["the page loaded without its stylesheet"];
     const found = await layoutFindings(page, size.touch);
     const dir = join(SHOTS, size.name);
     mkdirSync(dir, { recursive: true });
