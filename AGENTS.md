@@ -20,5 +20,5 @@ A Claude Code plugin. Skills in `skills/` copy files from `templates/` into a da
 - Every template change gets a line under `## [Unreleased]` in CHANGELOG.md.
 - New dependencies, in this repo or in templates, need David's OK. See `references/dependencies.md`.
 - No em dashes in prose.
-- This repo is public. Never name or describe a private app in code, tests, commits or pull requests. Where notes are on, run `bun scripts/notes.ts scan` before pushing. Plans, specs and reviews stay in `docs/superpowers/`, which git ignores.
+- This repo is public. Never name or describe a private app in code, tests, commits or pull requests. `git config core.hooksPath .githooks` makes every push run `bun scripts/notes.ts scan` first. Never push with `--no-verify`. Plans, specs and reviews stay in `docs/superpowers/`, which git ignores.
 - Run `bun run check` before saying work is done. After a change to `templates/`, `scripts/` or `skills/dashboard-stack`, also run `bun run e2e <pair>` for each pair it affects: `check` does not run the template tests.

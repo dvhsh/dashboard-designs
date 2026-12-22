@@ -93,6 +93,7 @@ describe("addNote", () => {
     "quuxcorp needs a wider table",
     "wibbleco/zorbly has two menus",
     `Broken in ${"/Users/"}someone/code/app`,
+    `Broken in ${"~/"}Documents/dev/thing`,
     "See https://internal.host/ticket/1",
     `Asked by jo@${"client.io"}`,
   ])("refuses %s", (problem) => {
@@ -197,6 +198,16 @@ describe("scan", () => {
     expect(leaks).toEqual([
       { where: expect.stringMatching(/changes$/), found: "Zorbly" },
     ]);
+  });
+
+  test("a pushed commit is checked on its own, not work left in the folder", () => {
+    fs.writeFileSync(path.join(repo, "a.md"), "zorbly\n");
+    commit("bad");
+    const bad = git(repo, "rev-parse", "HEAD").trim();
+    git(repo, "checkout", "-q", "main");
+    fs.writeFileSync(path.join(repo, "loose.md"), "zorbly\n");
+    expect(scan(repo, "main", {}, "main").leaks).toEqual([]);
+    expect(scan(repo, "main", {}, bad).leaks).toHaveLength(1);
   });
 
   test("looks at messages, the branch, loose files, file names and extra text", () => {

@@ -39,6 +39,16 @@ To work in an app by hand instead:
 
 When you change a template file in the app, copy the change back into `templates/` by hand. Templates keep `{{owner}}`, `{{github}}` and `{{created}}` placeholders in their file headers; never copy an app's filled-in header back.
 
+## Keep private projects out
+
+This repo is public. If you turned notes on, run this once in your checkout:
+
+```
+git config core.hooksPath .githooks
+```
+
+Every push is then checked for the names on your private list, in the files, the history and the commit messages, and stops if it finds one. `tests/published.test.ts` checks for everyone that no planning docs or home folder paths are committed.
+
 ## Code rules
 
 - Arrow functions only. Never the `function` keyword.
