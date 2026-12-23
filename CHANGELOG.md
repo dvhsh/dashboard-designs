@@ -4,6 +4,10 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Fixed
+
+- Webhook tests no longer set off GitHub secret scanning in this repo or in new apps. The key was the public Standard Webhooks example, not a real secret.
+
 ## [1.1.0] - 2026-12-22
 
 ### Upgrading an app made with 1.0.0

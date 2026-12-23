@@ -22,7 +22,7 @@ beforeEach(async () => {
 const setup = async (attempts = 0) => {
   const endpoint = await scopedRepo(db, webhookEndpoints, "org").insert({
     url: "https://hooks.example.com/in",
-    secret: "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+    secret: "whsec_dGVzdA==",
     events: ["project.created"],
     enabled: true,
     createdAt: T0.toISOString(),
