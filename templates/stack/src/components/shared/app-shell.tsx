@@ -39,12 +39,13 @@ export const AppShell = ({
         <NavDrawer account={account} />
         {status ? <div className="ms-auto flex items-center">{status}</div> : null}
       </header>
-      <aside className="border-border hidden w-3xs shrink-0 border-r p-4 lg:block">
+      {/* As tall as the screen and stuck to it: the footer stays at the bottom, a long page list scrolls. */}
+      <aside className="border-border sticky top-0 hidden h-svh w-3xs shrink-0 flex-col overflow-y-auto border-r p-4 lg:flex">
         {status ? <div className="mb-4">{status}</div> : null}
-        <nav aria-label={t("shell.mainNav")}>
+        <nav aria-label={t("shell.mainNav")} className="-m-1 min-h-8 flex-1 overflow-y-auto p-1">
           <NavList />
         </nav>
-        <footer className="mt-6 flex flex-col gap-3 text-sm">
+        <footer className="flex shrink-0 flex-col gap-3 pt-4 text-sm">
           {account}
           <LanguageMenu />
           <Link href="/accessibility" className="text-muted-fg">

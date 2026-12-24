@@ -77,7 +77,7 @@ export const Dialog = ({
     >
       {open &&
         wrap(
-          <div className="flex flex-col gap-4">
+          <div className="flex min-h-full flex-col gap-4">
             <h2 id={`${id}-title`} className="text-lg font-semibold">
               {title}
             </h2>

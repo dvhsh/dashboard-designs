@@ -6,6 +6,7 @@ All notable changes to this plugin are recorded here. The format follows [Keep a
 
 ### Fixed
 
+- The account and settings footer stays at the bottom of the sidebar and the phone drawer. Before, it sat right under the page list and scrolled away on long pages. A long page list now scrolls by itself, and `bench:mobile` fails when a footer is out of place. Apps made earlier: copy `app-shell.tsx`, `nav-drawer.tsx`, `ui/dialog.tsx` and `bench/mobile/run.ts` from the templates.
 - Webhook tests no longer set off GitHub secret scanning in this repo or in new apps. The key was the public Standard Webhooks example, not a real secret.
 
 ## [1.1.0] - 2026-12-22

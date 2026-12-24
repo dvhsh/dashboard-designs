@@ -2,7 +2,7 @@
  * @file run.ts
  * @author {{owner}} (@{{github}})
  * @created {{created}}
- * @description Mobile layout audit: every route at phone, tablet and desktop. Fails on sideways scroll, content past the screen edge, tap targets under 44 px on touch screens, a broken phone menu, timeouts and error pages. Screenshots go to bench/mobile/shots/. Usage: bun run bench:mobile [--build].
+ * @description Mobile layout audit: every route at phone, tablet and desktop. Fails on sideways scroll, content past the screen edge, tap targets under 44 px on touch screens, a broken phone menu, a sidebar or drawer footer that is not at the bottom, timeouts and error pages. Screenshots go to bench/mobile/shots/. Usage: bun run bench:mobile [--build].
  * @whererun [SERVER]
  */
 
@@ -86,7 +86,38 @@ const layoutFindings = async (page: Page, touch: boolean): Promise<string[]> => 
   return [...new Set([...overflow, ...small])];
 };
 
-/** At phone size: Menu opens the drawer, Escape closes it. */
+/** Room allowed between a footer and the bottom of the screen: the panel's padding. */
+const FOOTER_GAP_PX = 32;
+
+/**
+ * A finding when a footer is not at the bottom of the screen.
+ * @param page The page, already scrolled where it should be measured.
+ * @param selector The footer.
+ * @param name What to call it in the finding.
+ */
+const footerFindings = async (page: Page, selector: string, name: string): Promise<string[]> => {
+  const box = await page.locator(selector).boundingBox();
+  if (!box) return [`${name} footer not visible`];
+  const gap = await page.evaluate((bottom) => window.innerHeight - bottom, box.y + box.height);
+  return gap < -1 || gap > FOOTER_GAP_PX
+    ? [`${name} footer is ${Math.round(gap)}px from the bottom of the screen`]
+    : [];
+};
+
+/** On wide screens: the sidebar footer stays at the bottom, on a short page and down a long one. */
+const sidebarFindings = async (page: Page): Promise<string[]> => {
+  if (!(await page.locator("aside > footer").isVisible())) return []; // a page outside the shell
+  const atTop = await footerFindings(page, "aside > footer", "sidebar");
+  await page.evaluate(() => {
+    const main = document.querySelector("main");
+    if (main) main.style.minHeight = `${window.innerHeight * 3}px`;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+  });
+  const scrolled = await footerFindings(page, "aside > footer", "sidebar (scrolled)");
+  return [...atTop, ...scrolled];
+};
+
+/** At phone size: Menu opens the drawer with its footer at the bottom, Escape closes it. */
 const menuFindings = async (page: Page): Promise<string[]> => {
   const menu = page.getByRole("button", { name: "Menu" });
   if (!(await menu.isVisible())) return ["Menu button not visible"];
@@ -97,13 +128,14 @@ const menuFindings = async (page: Page): Promise<string[]> => {
   } catch {
     return ["Menu did not open the drawer"];
   }
+  const footer = await footerFindings(page, "dialog[open] footer", "drawer");
   await page.keyboard.press("Escape");
   try {
     await drawer.waitFor({ state: "detached", timeout: 2000 });
   } catch {
-    return ["Escape did not close the drawer"];
+    return [...footer, "Escape did not close the drawer"];
   }
-  return [];
+  return footer;
 };
 
 const audit = async (browser: Browser, url: string, size: BenchSize, route: string) => {
@@ -133,6 +165,7 @@ const audit = async (browser: Browser, url: string, size: BenchSize, route: stri
     mkdirSync(dir, { recursive: true });
     await page.screenshot({ path: join(dir, `${shotName(route)}.png`), fullPage: true });
     if (size.name === "phone") found.push(...(await menuFindings(page)));
+    else found.push(...(await sidebarFindings(page)));
     return found.length > MAX_LISTED
       ? [...found.slice(0, MAX_LISTED), `...and ${found.length - MAX_LISTED} more`]
       : found;

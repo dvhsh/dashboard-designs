@@ -44,7 +44,7 @@ export const NavDrawer = ({ account }: { account?: ReactNode }) => {
         <nav aria-label={t("shell.mainNav")}>
           <NavList layered onNavigate={() => setOpen(false)} />
         </nav>
-        <footer className="mt-6 flex flex-col gap-3 text-sm">
+        <footer className="mt-auto flex flex-col gap-3 pt-4 text-sm">
           {account}
           <LanguageMenu />
           <Link href="/accessibility" className="text-muted-fg" onClick={() => setOpen(false)}>

@@ -95,7 +95,7 @@ Red is not a message: some people can't see it, and screen readers don't read it
 
 On a phone the browser bar shows and hides as you scroll. `vh` and `h-screen` are taller than the screen while it shows (fails `viewport-units`).
 
-- **`svh`** is the height with the bar shown. It never changes, so nothing jumps. Use it for page frames, full-height layouts and scroll boxes inside a page: `AppShell` is `min-h-svh`, `DataTable` and `WindowedList` default to `max-h-svh`.
+- **`svh`** is the height with the bar shown. It never changes, so nothing jumps. Use it for page frames, full-height layouts and scroll boxes inside a page: `AppShell` is `min-h-svh`, its sidebar is `sticky top-0 h-svh` so the account footer stays at the bottom, `DataTable` and `WindowedList` default to `max-h-svh`.
 - **`dvh`** follows the bar as it moves. Use it for things pinned to the visible area that must reach its edge, like sheets, drawers and the palette list (`h-dvh`, `max-h-dvh`).
 
 ## 16. Tint shadows on colour
